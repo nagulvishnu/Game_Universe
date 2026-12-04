@@ -7,6 +7,7 @@ import { SettingsProvider } from "./SettingsProvider";
 import { UIProvider } from "./UIProvider";
 import { MainNavigation } from "@/components/nav/MainNavigation";
 import { Cursor } from "@/components/ui/Cursor";
+import { Footer } from "@/components/ui/Footer";
 import { LaunchOverlay } from "@/components/ui/LaunchOverlay";
 import { DetailsPanel } from "@/components/games/DetailsPanel";
 import { SettingsDrawer } from "@/components/ui/SettingsDrawer";
@@ -34,6 +35,7 @@ export function AppProviders({
           <main id="main" tabIndex={-1}>
             {children}
           </main>
+          <Footer />
           <DetailsPanel />
           <SettingsDrawer />
           <LaunchOverlay />

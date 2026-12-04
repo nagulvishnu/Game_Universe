@@ -23,7 +23,8 @@ interface Star {
  * changes, so it costs almost nothing on any device.
  */
 export function ParticleEnvironment() {
-  const { reducedMotion } = useSettings();
+  const { reducedMotion, settings } = useSettings();
+  const particlesEnabled = settings.particles;
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -31,6 +32,11 @@ export function ParticleEnvironment() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    if (!particlesEnabled) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
 
     let width = 0;
     let height = 0;
@@ -146,7 +152,7 @@ export function ParticleEnvironment() {
       document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, particlesEnabled]);
 
   return (
     <div className="gu-void" aria-hidden data-testid="particle-environment">

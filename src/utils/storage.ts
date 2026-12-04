@@ -9,7 +9,15 @@ export const HUB_PREFIX = "gu-";
 export const HUB_KEYS = {
   settings: "gu-settings",
   lastGame: "gu-last-game",
+  favorites: "gu-favorites",
+  recentGames: "gu-recent-games",
 } as const;
+
+export interface RecentPlayEntry {
+  id: string;
+  plays: number;
+  lastPlayedAt: number;
+}
 
 function assertHubKey(key: string) {
   if (!key.startsWith(HUB_PREFIX)) throw new Error(`Hub storage keys must start with "${HUB_PREFIX}": ${key}`);

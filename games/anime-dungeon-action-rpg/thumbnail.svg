@@ -1,23 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Tower of Infinity: Anime Dungeon RPG">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Tower of Infinity: Anime Dungeon RPG">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.36" y2="1"><stop offset="0%" stop-color="hsla(92, 70%, 12%, 1)"/><stop offset="100%" stop-color="hsla(202, 61%, 27%, 1)"/></linearGradient>
-    <radialGradient id="glow" cx="32%" cy="50%" r="65%"><stop offset="0%" stop-color="hsla(323, 92%, 66%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(202, 61%, 27%, 1)" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="hsla(323, 92%, 66%, 1)" stop-opacity="0.0"/><stop offset="50%" stop-color="hsla(323, 92%, 66%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(56, 93%, 57%, 1)" stop-opacity="0.0"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#040510"/>
+      <stop offset="52%" stop-color="#130d33"/>
+      <stop offset="100%" stop-color="#091b2e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="48%" cy="47%" r="62%">
+      <stop offset="0%" stop-color="#9d7bff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#35e6ff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#040510" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e879f9"/>
+      <stop offset="55%" stop-color="#9d7bff"/>
+      <stop offset="100%" stop-color="#35e6ff"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#35e6ff" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#9d7bff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#e879f9" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
   </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="212" y="418" width="194.36782762408257" height="4.077354002278298" rx="3" fill="hsla(56, 93%, 57%, 1)" opacity="0.1447302073892206" transform="rotate(326 600 210)"/><rect x="4" y="342" width="102.94313114136457" height="3.5016871388070285" rx="3" fill="hsla(323, 92%, 66%, 1)" opacity="0.1972028393857181" transform="rotate(117 600 210)"/><rect x="908" y="243" width="63.5022359713912" height="6.783223344478756" rx="3" fill="hsla(56, 93%, 57%, 1)" opacity="0.1926160963997245" transform="rotate(292 600 210)"/><rect x="1126" y="324" width="148.81572626531124" height="7.329238599631935" rx="3" fill="hsla(323, 92%, 66%, 1)" opacity="0.14445833737030625" transform="rotate(279 600 210)"/>
-  <circle cx="833.3" cy="374.5" r="2.38" fill="#fff" opacity="0.26"/><circle cx="1135.7" cy="84.3" r="1.51" fill="#fff" opacity="0.43"/><circle cx="596.2" cy="322.6" r="1.52" fill="#fff" opacity="0.66"/><circle cx="181.2" cy="17.3" r="1.44" fill="#fff" opacity="0.57"/><circle cx="244.7" cy="258.2" r="1.35" fill="#fff" opacity="0.45"/><circle cx="1028.3" cy="325.1" r="0.82" fill="#fff" opacity="0.38"/><circle cx="945.7" cy="204.2" r="1.72" fill="#fff" opacity="0.31"/><circle cx="278.5" cy="114.1" r="1.45" fill="#fff" opacity="0.63"/><circle cx="168.8" cy="227.9" r="2.58" fill="#fff" opacity="0.51"/><circle cx="544.2" cy="329.5" r="2.25" fill="#fff" opacity="0.34"/><circle cx="365.4" cy="44.5" r="1.76" fill="#fff" opacity="0.28"/><circle cx="419.6" cy="334.7" r="2.36" fill="#fff" opacity="0.67"/><circle cx="67.0" cy="83.7" r="0.94" fill="#fff" opacity="0.45"/><circle cx="578.6" cy="412.0" r="0.99" fill="#fff" opacity="0.52"/><circle cx="1158.9" cy="244.5" r="2.81" fill="#fff" opacity="0.48"/><circle cx="86.2" cy="116.4" r="2.05" fill="#fff" opacity="0.47"/><circle cx="850.3" cy="149.7" r="1.32" fill="#fff" opacity="0.76"/><circle cx="50.2" cy="385.0" r="1.81" fill="#fff" opacity="0.85"/><circle cx="498.7" cy="211.1" r="2.35" fill="#fff" opacity="0.34"/><circle cx="919.4" cy="108.9" r="1.19" fill="#fff" opacity="0.27"/><circle cx="1196.9" cy="28.0" r="2.78" fill="#fff" opacity="0.56"/><circle cx="1140.9" cy="377.6" r="1.69" fill="#fff" opacity="0.64"/><circle cx="540.2" cy="149.2" r="1.65" fill="#fff" opacity="0.46"/><circle cx="771.1" cy="175.3" r="1.97" fill="#fff" opacity="0.54"/><circle cx="561.7" cy="121.9" r="2.13" fill="#fff" opacity="0.80"/><circle cx="600" cy="280" r="101.4138170843944" fill="none" stroke="hsla(323, 92%, 66%, 1)" stroke-opacity="0.18" stroke-width="2"/><circle cx="600" cy="280" r="158.37702091783285" fill="none" stroke="hsla(323, 92%, 66%, 1)" stroke-opacity="0.3" stroke-width="3"/><circle cx="600" cy="280" r="205.04779620096087" fill="none" stroke="hsla(323, 92%, 66%, 1)" stroke-opacity="0.42" stroke-width="4"/>
-    <g transform="translate(600,280)">
-      <path d="M0 -150 L25 -35 L140 -15 L38 35 L65 140 L0 80 L-65 140 L-38 35 L-140 -15 L-25 -35 Z" fill="hsla(202, 61%, 27%, 1)" opacity="0.22" stroke="hsla(323, 92%, 66%, 1)" stroke-width="4"/>
-      <g transform="translate(-50,20) rotate(-20)"><rect x="-9" y="-150" width="18" height="200" rx="6" fill="#cbd5e1"/><rect x="-34" y="40" width="68" height="14" rx="6" fill="hsla(56, 93%, 57%, 1)"/><rect x="-10" y="54" width="20" height="44" rx="6" fill="#78350f"/></g>
-      <g transform="translate(70,10)"><ellipse rx="65" ry="90" fill="hsla(202, 61%, 27%, 1)" opacity="0.85" stroke="hsla(323, 92%, 66%, 1)" stroke-width="5"/><path d="M0 -90 L65 0 L0 90 L-65 0 Z" fill="hsla(323, 92%, 66%, 1)" opacity="0.25"/></g>
-      <circle cx="-220" cy="120" r="4" fill="hsla(323, 92%, 66%, 1)" opacity="0.7"/><circle cx="-110" cy="140" r="4" fill="hsla(323, 92%, 66%, 1)" opacity="0.7"/><circle cx="0" cy="120" r="4" fill="hsla(323, 92%, 66%, 1)" opacity="0.7"/><circle cx="110" cy="140" r="4" fill="hsla(323, 92%, 66%, 1)" opacity="0.7"/><circle cx="220" cy="120" r="4" fill="hsla(323, 92%, 66%, 1)" opacity="0.7"/>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="1009.5" cy="317.5" r="1.85" fill="#eef6ff" opacity="0.56"/><circle cx="340.5" cy="486.3" r="2.49" fill="#eef6ff" opacity="0.42"/><circle cx="74.8" cy="305.8" r="2.34" fill="#eef6ff" opacity="0.41"/><circle cx="247.8" cy="28.3" r="1.36" fill="#eef6ff" opacity="0.44"/><circle cx="386.0" cy="156.5" r="0.71" fill="#eef6ff" opacity="0.83"/><circle cx="283.1" cy="25.9" r="1.17" fill="#eef6ff" opacity="0.29"/><circle cx="1058.4" cy="35.2" r="1.05" fill="#eef6ff" opacity="0.61"/><circle cx="549.1" cy="367.3" r="1.86" fill="#eef6ff" opacity="0.76"/><circle cx="804.5" cy="112.8" r="2.74" fill="#eef6ff" opacity="0.29"/><circle cx="370.1" cy="463.5" r="0.81" fill="#eef6ff" opacity="0.69"/><circle cx="435.9" cy="117.7" r="1.10" fill="#eef6ff" opacity="0.21"/><circle cx="103.7" cy="457.8" r="2.02" fill="#eef6ff" opacity="0.59"/><circle cx="234.5" cy="142.0" r="2.09" fill="#eef6ff" opacity="0.70"/><circle cx="753.0" cy="545.1" r="2.28" fill="#eef6ff" opacity="0.56"/><circle cx="364.9" cy="27.8" r="1.45" fill="#eef6ff" opacity="0.74"/><circle cx="1162.6" cy="65.6" r="1.06" fill="#eef6ff" opacity="0.37"/><circle cx="712.5" cy="126.0" r="1.13" fill="#eef6ff" opacity="0.71"/><circle cx="935.7" cy="485.6" r="2.63" fill="#eef6ff" opacity="0.88"/><circle cx="782.1" cy="454.1" r="2.42" fill="#eef6ff" opacity="0.72"/><circle cx="821.2" cy="359.5" r="0.95" fill="#eef6ff" opacity="0.87"/><circle cx="1129.1" cy="319.0" r="2.32" fill="#eef6ff" opacity="0.34"/><circle cx="608.0" cy="426.5" r="1.73" fill="#eef6ff" opacity="0.64"/><circle cx="103.5" cy="264.5" r="1.74" fill="#eef6ff" opacity="0.30"/><circle cx="996.5" cy="432.2" r="1.19" fill="#eef6ff" opacity="0.23"/><circle cx="387.3" cy="64.6" r="0.71" fill="#eef6ff" opacity="0.83"/><circle cx="1147.3" cy="22.3" r="1.98" fill="#eef6ff" opacity="0.47"/><circle cx="824.9" cy="265.5" r="1.72" fill="#eef6ff" opacity="0.67"/><circle cx="565.3" cy="249.9" r="1.58" fill="#eef6ff" opacity="0.59"/><circle cx="879.3" cy="286.3" r="1.30" fill="#eef6ff" opacity="0.86"/><circle cx="1094.2" cy="256.7" r="0.71" fill="#eef6ff" opacity="0.43"/><circle cx="667.1" cy="71.0" r="2.40" fill="#eef6ff" opacity="0.25"/><circle cx="297.1" cy="238.0" r="2.68" fill="#eef6ff" opacity="0.27"/><circle cx="121.4" cy="322.0" r="2.09" fill="#eef6ff" opacity="0.48"/><circle cx="1147.8" cy="295.8" r="2.74" fill="#eef6ff" opacity="0.26"/><circle cx="161.2" cy="473.7" r="0.86" fill="#eef6ff" opacity="0.83"/><circle cx="389.9" cy="220.8" r="2.55" fill="#eef6ff" opacity="0.51"/><circle cx="67.9" cy="281.0" r="1.27" fill="#eef6ff" opacity="0.72"/><circle cx="1126.5" cy="536.5" r="1.28" fill="#eef6ff" opacity="0.50"/><circle cx="864.1" cy="217.9" r="1.34" fill="#eef6ff" opacity="0.88"/><circle cx="55.7" cy="304.6" r="1.31" fill="#eef6ff" opacity="0.88"/><circle cx="585.9" cy="91.9" r="0.80" fill="#eef6ff" opacity="0.84"/><circle cx="1136.7" cy="58.0" r="0.83" fill="#eef6ff" opacity="0.21"/>
+  
+        <!-- Arcane runic rings -->
+        <circle cx="600" cy="340" r="230" fill="none" stroke="#9d7bff" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="14 10"/>
+        <circle cx="600" cy="340" r="175" fill="none" stroke="#35e6ff" stroke-opacity="0.45" stroke-width="2.5"/>
+        <!-- Monolith Portal Gate -->
+        <g transform="translate(600, 380)">
+          <polygon points="-135,230 -105,-185 -55,-225 -55,230" fill="#090c1d" stroke="#9d7bff" stroke-width="2.5"/>
+          <polygon points="135,230 105,-185 55,-225 55,230" fill="#090c1d" stroke="#9d7bff" stroke-width="2.5"/>
+          <polygon points="-115,-175 0,-255 115,-175 68,-145 0,-195 -68,-145" fill="#0d1229" stroke="#35e6ff" stroke-width="2.5"/>
+          <ellipse cx="0" cy="10" rx="52" ry="165" fill="url(#beam)"/>
+          <ellipse cx="0" cy="10" rx="22" ry="120" fill="#ffffff" opacity="0.82"/>
+        </g>
+        <!-- Floating crystal shards -->
+        <polygon points="270,250 292,195 312,255 290,295" fill="#9d7bff" opacity="0.75"/>
+        <polygon points="905,230 928,175 948,238 925,278" fill="#35e6ff" opacity="0.75"/>
+        <polygon points="0,750 0,615 120,584 240,587 360,593 480,565 600,580 720,584 840,590 960,588 1080,613 1200,631 1200,750" fill="#050713" opacity="0.96"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#9d7bff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
     </g>
-  <rect x="18" y="18" width="1164" height="384" rx="18" fill="none" stroke="hsla(323, 92%, 66%, 1)" stroke-opacity="0.18" stroke-width="2"/>
-  <rect x="0" y="430" width="1200" height="200" fill="#020617" opacity="0.35"/>
-  <rect x="120" y="455" width="960" height="3" rx="2" fill="url(#bar)"/>
-  <text x="600" y="535" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="52" font-weight="800" letter-spacing="2" fill="#f8fafc">Tower of Infinity: Anime Dungeon RPG</text>
-  <text x="600" y="582" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="24" font-weight="700" letter-spacing="8" fill="hsla(323, 92%, 66%, 1)">RPG • 3D</text>
-  <rect x="1.5" y="1.5" width="1197" height="627" fill="none" stroke="hsla(323, 92%, 66%, 1)" stroke-opacity="0.45" stroke-width="3"/>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#9d7bff" stroke-opacity="0.22" stroke-width="2"/>
+  
 </svg>

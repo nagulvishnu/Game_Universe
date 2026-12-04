@@ -34,13 +34,22 @@ export function useHubJSON<T>(key: string, parse: (raw: string | null) => T, ser
 export function useMediaQuery(query: string, serverValue = false): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {
+      if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+        return () => {};
+      }
       const mq = window.matchMedia(query);
       mq.addEventListener("change", onChange);
       return () => mq.removeEventListener("change", onChange);
     },
     [query],
   );
-  const get = useCallback(() => window.matchMedia(query).matches, [query]);
+  const get = useCallback(
+    () =>
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia(query).matches
+        : serverValue,
+    [query, serverValue],
+  );
   return useSyncExternalStore(subscribe, get, () => serverValue);
 }
 

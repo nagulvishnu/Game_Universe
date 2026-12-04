@@ -1,20 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Granny's House">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Granny's House">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.84" y2="1"><stop offset="0%" stop-color="hsla(244, 61%, 20%, 1)"/><stop offset="100%" stop-color="hsla(34, 66%, 20%, 1)"/></linearGradient>
-    <radialGradient id="glow" cx="44%" cy="23%" r="65%"><stop offset="0%" stop-color="hsla(180, 85%, 66%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(34, 66%, 20%, 1)" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="hsla(180, 85%, 66%, 1)" stop-opacity="0.0"/><stop offset="50%" stop-color="hsla(180, 85%, 66%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(245, 83%, 56%, 1)" stop-opacity="0.0"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#050308"/>
+      <stop offset="52%" stop-color="#180712"/>
+      <stop offset="100%" stop-color="#0b0d17"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="52%" cy="43%" r="62%">
+      <stop offset="0%" stop-color="#ff2d55" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#ffb36b" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#050308" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9d4edd"/>
+      <stop offset="55%" stop-color="#ff2d55"/>
+      <stop offset="100%" stop-color="#ffb36b"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffb36b" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#ff2d55" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#9d4edd" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
   </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="316" y="367" width="57.664949670434" height="7.361265186686069" rx="3" fill="hsla(245, 83%, 56%, 1)" opacity="0.10117077616974712" transform="rotate(305 600 210)"/><rect x="341" y="353" width="66.35384038090706" height="6.634245532099158" rx="3" fill="hsla(180, 85%, 66%, 1)" opacity="0.11256420788355172" transform="rotate(38 600 210)"/><rect x="347" y="117" width="122.14982893317938" height="7.429281645920128" rx="3" fill="hsla(245, 83%, 56%, 1)" opacity="0.11040291816927493" transform="rotate(235 600 210)"/>
-  <circle cx="980" cy="110" r="55" fill="#e5e7eb" opacity="0.7"/><g stroke="hsla(244, 30%, 8%, 1)" stroke-width="10" fill="none" opacity="0.7"><path d="M70 380 L110 300 L90 320 L130 230"/><path d="M1120 380 L1080 290 L1100 320 L1060 220"/></g>
-    <g transform="translate(600,340)"><polygon points="-230,110 -230,-70 0,-180 230,-70 230,110" fill="#111827" stroke="#374151" stroke-width="6"/><rect x="-45" y="0" width="90" height="110" fill="#020617"/>
-      <rect x="-137.12578911799937" y="-30" width="70" height="70" fill="#f59e0b" opacity="0.8115512835793197"/><rect x="88.46190960612148" y="-30" width="70" height="70" fill="#f59e0b" opacity="0.2844696363201365"/>
-      <g opacity="0.8" transform="translate(150,-120)"><circle r="16" fill="#0b1020"/><circle cx="-5" cy="-2" r="3" fill="#ef4444"/><circle cx="5" cy="-2" r="3" fill="#ef4444"/></g></g>
-  <rect x="18" y="18" width="1164" height="384" rx="18" fill="none" stroke="hsla(180, 85%, 66%, 1)" stroke-opacity="0.18" stroke-width="2"/>
-  <rect x="0" y="430" width="1200" height="200" fill="#020617" opacity="0.35"/>
-  <rect x="120" y="455" width="960" height="3" rx="2" fill="url(#bar)"/>
-  <text x="600" y="535" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="62" font-weight="800" letter-spacing="4" fill="#f8fafc">Granny's House</text>
-  <text x="600" y="582" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="24" font-weight="700" letter-spacing="8" fill="hsla(180, 85%, 66%, 1)">HORROR • 3D</text>
-  <rect x="1.5" y="1.5" width="1197" height="627" fill="none" stroke="hsla(180, 85%, 66%, 1)" stroke-opacity="0.45" stroke-width="3"/>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="460.0" cy="156.3" r="1.20" fill="#eef6ff" opacity="0.67"/><circle cx="576.6" cy="468.8" r="1.23" fill="#eef6ff" opacity="0.81"/><circle cx="381.3" cy="269.8" r="0.89" fill="#eef6ff" opacity="0.33"/><circle cx="778.1" cy="179.9" r="0.85" fill="#eef6ff" opacity="0.64"/><circle cx="1137.5" cy="43.5" r="2.42" fill="#eef6ff" opacity="0.28"/><circle cx="585.6" cy="546.5" r="1.74" fill="#eef6ff" opacity="0.75"/><circle cx="524.1" cy="235.1" r="0.93" fill="#eef6ff" opacity="0.77"/><circle cx="409.1" cy="547.8" r="1.88" fill="#eef6ff" opacity="0.66"/><circle cx="1036.8" cy="153.2" r="2.21" fill="#eef6ff" opacity="0.45"/><circle cx="240.1" cy="455.8" r="2.37" fill="#eef6ff" opacity="0.48"/><circle cx="349.7" cy="369.0" r="0.91" fill="#eef6ff" opacity="0.40"/><circle cx="1005.3" cy="120.9" r="1.36" fill="#eef6ff" opacity="0.40"/><circle cx="558.3" cy="492.4" r="2.70" fill="#eef6ff" opacity="0.33"/><circle cx="820.1" cy="559.1" r="1.17" fill="#eef6ff" opacity="0.75"/><circle cx="974.9" cy="435.5" r="2.70" fill="#eef6ff" opacity="0.63"/><circle cx="533.1" cy="283.8" r="2.33" fill="#eef6ff" opacity="0.88"/><circle cx="958.4" cy="124.4" r="1.13" fill="#eef6ff" opacity="0.65"/><circle cx="915.2" cy="234.0" r="1.26" fill="#eef6ff" opacity="0.69"/><circle cx="118.9" cy="336.3" r="2.16" fill="#eef6ff" opacity="0.34"/><circle cx="87.4" cy="441.4" r="1.20" fill="#eef6ff" opacity="0.60"/><circle cx="333.5" cy="276.6" r="1.80" fill="#eef6ff" opacity="0.71"/><circle cx="231.6" cy="429.8" r="1.60" fill="#eef6ff" opacity="0.46"/><circle cx="11.6" cy="130.0" r="2.19" fill="#eef6ff" opacity="0.42"/><circle cx="590.6" cy="298.2" r="2.58" fill="#eef6ff" opacity="0.64"/><circle cx="172.6" cy="422.1" r="2.72" fill="#eef6ff" opacity="0.55"/><circle cx="712.8" cy="9.9" r="2.35" fill="#eef6ff" opacity="0.52"/><circle cx="1186.1" cy="347.6" r="1.16" fill="#eef6ff" opacity="0.49"/><circle cx="617.8" cy="497.8" r="2.22" fill="#eef6ff" opacity="0.33"/><circle cx="862.9" cy="361.8" r="1.82" fill="#eef6ff" opacity="0.70"/><circle cx="73.8" cy="324.1" r="2.61" fill="#eef6ff" opacity="0.21"/><circle cx="249.4" cy="162.4" r="1.21" fill="#eef6ff" opacity="0.77"/><circle cx="431.1" cy="20.7" r="2.27" fill="#eef6ff" opacity="0.24"/><circle cx="1116.8" cy="267.7" r="1.66" fill="#eef6ff" opacity="0.87"/><circle cx="594.8" cy="114.4" r="0.71" fill="#eef6ff" opacity="0.72"/><circle cx="904.3" cy="523.8" r="2.34" fill="#eef6ff" opacity="0.32"/><circle cx="926.1" cy="239.7" r="2.62" fill="#eef6ff" opacity="0.81"/><circle cx="877.3" cy="203.3" r="0.74" fill="#eef6ff" opacity="0.45"/><circle cx="189.0" cy="218.0" r="1.33" fill="#eef6ff" opacity="0.69"/><circle cx="234.6" cy="340.9" r="1.28" fill="#eef6ff" opacity="0.45"/><circle cx="872.9" cy="397.3" r="1.07" fill="#eef6ff" opacity="0.38"/><circle cx="642.2" cy="450.5" r="2.19" fill="#eef6ff" opacity="0.83"/><circle cx="572.5" cy="358.4" r="2.33" fill="#eef6ff" opacity="0.28"/>
+  
+        <circle cx="770" cy="235" r="155" fill="#ff2d55" opacity="0.24" filter="url(#soft)"/>
+        <circle cx="770" cy="235" r="108" fill="url(#sun)"/>
+        <polygon points="0,750 0,545 150,519 300,488 450,459 600,459 750,516 900,506 1050,534 1200,529 1200,750" fill="#140814" opacity="0.88"/>
+        <!-- Gothic Manor Silhouette -->
+        <g transform="translate(560, 520)" fill="#07050c" stroke="#ff2d55" stroke-opacity="0.28" stroke-width="1.5">
+          <rect x="-150" y="-130" width="300" height="190"/>
+          <polygon points="-175,-130 0,-245 175,-130"/>
+          <rect x="-55" y="-235" width="110" height="110"/>
+          <polygon points="-72,-235 0,-325 72,-235"/>
+          <rect x="-135" y="-195" width="46" height="75"/>
+          <polygon points="-145,-195 -112,-255 -79,-195"/>
+          <!-- Glowing eerie windows -->
+          <rect x="-18" y="-205" width="36" height="52" rx="18" fill="#ffb36b" stroke="none"/>
+          <rect x="-105" y="-95" width="28" height="44" rx="4" fill="#ff2d55" opacity="0.85" stroke="none"/>
+          <rect x="77" y="-95" width="28" height="44" rx="4" fill="#ff2d55" opacity="0.65" stroke="none"/>
+        </g>
+        <!-- Twisted foreground silhouettes & mist -->
+        <ellipse cx="600" cy="610" rx="540" ry="58" fill="#ff2d55" opacity="0.16" filter="url(#soft)"/>
+        <path d="M0 750 L0 460 Q90 420 150 310 L165 320 Q120 425 190 470 L130 510 L140 750 Z" fill="#040308"/>
+        <rect x="0" y="620" width="1200" height="130" fill="#040308"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#ff2d55" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#ff2d55" stroke-opacity="0.22" stroke-width="2"/>
+  
 </svg>
