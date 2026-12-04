@@ -13,7 +13,7 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input, [tabindex]:not([tabin
 
 /** Cinematic "game information screen". */
 export function DetailsPanel() {
-  const { detailsId, closeDetails, launch } = useUI();
+  const { detailsId, closeDetails, launch, isFavorite, toggleFavorite, getPlayCount } = useUI();
   const { getGame } = useGames();
   const game = detailsId ? getGame(detailsId) : undefined;
   const panelRef = useRef<HTMLElement>(null);
@@ -54,14 +54,17 @@ export function DetailsPanel() {
   if (!game) return null;
   const theme = getGameTheme(game);
   const playable = isPlayable(game);
+  const favorited = isFavorite ? isFavorite(game.id) : false;
+  const plays = getPlayCount ? getPlayCount(game.id) : 0;
 
   const rows: Array<[string, string | undefined]> = [
     ["Genre", game.genre],
     ["Category", game.category],
+    ["World Biome", theme.world],
     ["Version", game.version],
     ["Developer", game.developer],
     ["Release", game.releaseDate],
-    ["World", theme.world],
+    ["Sessions", plays > 0 ? `${plays} played` : undefined],
   ];
 
   return (
@@ -76,27 +79,40 @@ export function DetailsPanel() {
         style={themeStyle(game)}
         data-testid="details-panel"
       >
-        <div className="gu-corners relative">
+        <div className="relative shrink-0 overflow-hidden">
           <GameArt game={game} variant="banner" className="aspect-[16/9] w-full" />
           <div className="gu-scanlines" />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#13151f] to-transparent" />
-          <div className="absolute bottom-3 left-5">
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#10151f] via-[#10151f]/55 to-transparent" />
+          <button
+            type="button"
+            className="gu-iconbtn absolute right-4 top-4 z-10 bg-[#050812]/75 backdrop-blur-md"
+            onClick={closeDetails}
+            aria-label="Close details"
+          >
+            ×
+          </button>
+          <div className="absolute bottom-3 left-5 flex flex-wrap items-center gap-2">
             <StatusBadge game={game} />
+            {game.flagship && (
+              <span className="gu-badge" style={{ color: "#ffd24d" }}>
+                ★ Flagship
+              </span>
+            )}
           </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-6 px-7 pb-8 pt-5">
           <div>
             <p className="gu-kicker" style={{ color: "var(--c1)" }}>
-              {`${game.category} // ${game.genre}`}
+              {`${game.category} // ${game.genre} // ${theme.world}`}
             </p>
             <h2 id="details-title" className="gu-title gu-glow-text mt-2 text-3xl sm:text-4xl">
               {game.title}
             </h2>
-            <p className="mt-4 text-lg text-[#c0c6d8]">{game.description}</p>
+            <p className="mt-4 text-[1.06rem] leading-relaxed text-[#c3cadc]">{game.description}</p>
           </div>
 
-          <dl>
+          <dl className="rounded-xl border border-[var(--gu-line)] bg-white/[0.02] px-4 py-1">
             {rows
               .filter(([, v]) => v)
               .map(([k, v]) => (
@@ -105,15 +121,21 @@ export function DetailsPanel() {
                   <dd>{v}</dd>
                 </div>
               ))}
-            <div className="gu-details-row">
+            <div className="gu-details-row border-b-0">
               <dt>Status</dt>
-              <dd>{game.status === "playable" ? "Playable" : game.status === "development" ? "In development" : "Coming soon"}</dd>
+              <dd>
+                {game.status === "playable"
+                  ? "Playable"
+                  : game.status === "development"
+                    ? "In development"
+                    : "Coming soon"}
+              </dd>
             </div>
           </dl>
 
           {game.tags.length > 0 && (
             <div>
-              <h3 className="gu-kicker mb-3" style={{ color: "#79809a" }}>
+              <h3 className="gu-kicker mb-3" style={{ color: "#7f88a4" }}>
                 Tags
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -128,7 +150,7 @@ export function DetailsPanel() {
 
           {game.controls.length > 0 && (
             <div>
-              <h3 className="gu-kicker mb-3" style={{ color: "#79809a" }}>
+              <h3 className="gu-kicker mb-3" style={{ color: "#7f88a4" }}>
                 Controls
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -144,13 +166,28 @@ export function DetailsPanel() {
           <div className="mt-auto flex flex-wrap gap-3 pt-4">
             <button
               type="button"
-              className="gu-btn gu-btn--primary"
+              className="gu-btn gu-btn--primary flex-1 sm:flex-initial"
               disabled={!playable}
               onClick={(e) => launch(game.id, originFromElement(e.currentTarget))}
               data-cursor="play"
             >
-              {playable ? "▶ Play game" : game.status === "development" ? "In development" : "Coming soon"}
+              {playable
+                ? "▶ Play game"
+                : game.status === "development"
+                  ? "In development"
+                  : "Coming soon"}
             </button>
+            {toggleFavorite && (
+              <button
+                type="button"
+                className="gu-btn"
+                aria-pressed={favorited}
+                onClick={() => toggleFavorite(game.id)}
+                data-testid="details-favorite"
+              >
+                {favorited ? "★ Favorited" : "☆ Favorite"}
+              </button>
+            )}
             <button ref={closeRef} type="button" className="gu-btn" onClick={closeDetails}>
               Close
             </button>

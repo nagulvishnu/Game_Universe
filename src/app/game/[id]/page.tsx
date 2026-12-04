@@ -11,7 +11,25 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const game = getGame(decodeURIComponent(id));
-  return { title: game ? `Playing ${game.title}` : "Game unavailable" };
+  if (!game) {
+    return { title: "Game unavailable" };
+  }
+  const image = game.bannerUrl ?? game.thumbnailUrl ?? undefined;
+  return {
+    title: `Playing ${game.title}`,
+    description: game.description,
+    openGraph: {
+      title: `${game.title} | Game Universe`,
+      description: game.description,
+      images: image ? [{ url: image, alt: game.title }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${game.title} | Game Universe`,
+      description: game.description,
+      images: image ? [image] : undefined,
+    },
+  };
 }
 
 // Dynamic route: any registered game resolves from the registry — no per-game routes.

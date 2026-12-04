@@ -1,19 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Beyclash Arena">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Beyclash Arena">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.17" y2="1"><stop offset="0%" stop-color="hsla(169, 58%, 10%, 1)"/><stop offset="100%" stop-color="hsla(256, 66%, 21%, 1)"/></linearGradient>
-    <radialGradient id="glow" cx="49%" cy="29%" r="65%"><stop offset="0%" stop-color="hsla(35, 88%, 61%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(256, 66%, 21%, 1)" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="hsla(35, 88%, 61%, 1)" stop-opacity="0.0"/><stop offset="50%" stop-color="hsla(35, 88%, 61%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(107, 81%, 65%, 1)" stop-opacity="0.0"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#040a18"/>
+      <stop offset="52%" stop-color="#0c2642"/>
+      <stop offset="100%" stop-color="#181338"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="57%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#35e6ff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#52ffa8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#040a18" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd24d"/>
+      <stop offset="55%" stop-color="#35e6ff"/>
+      <stop offset="100%" stop-color="#52ffa8"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#52ffa8" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#35e6ff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ffd24d" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
   </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="200" y="35" width="69.82295487076044" height="7.940826166421175" rx="3" fill="hsla(107, 81%, 65%, 1)" opacity="0.12097480300813913" transform="rotate(114 600 210)"/><rect x="13" y="234" width="193.80563374608755" height="2.282049337401986" rx="3" fill="hsla(35, 88%, 61%, 1)" opacity="0.17947311752475797" transform="rotate(117 600 210)"/><rect x="365" y="199" width="60.34858826547861" height="2.649713695514947" rx="3" fill="hsla(107, 81%, 65%, 1)" opacity="0.17126655633561313" transform="rotate(94 600 210)"/><rect x="473" y="273" width="190.6393549591303" height="2.928844113368541" rx="3" fill="hsla(35, 88%, 61%, 1)" opacity="0.12459038524888455" transform="rotate(352 600 210)"/>
-  <circle cx="600" cy="280" r="95.49195574130863" fill="none" stroke="hsla(35, 88%, 61%, 1)" stroke-opacity="0.18" stroke-width="2"/><circle cx="600" cy="280" r="158.8406980363652" fill="none" stroke="hsla(35, 88%, 61%, 1)" stroke-opacity="0.3" stroke-width="3"/><circle cx="600" cy="280" r="218.32612419500947" fill="none" stroke="hsla(35, 88%, 61%, 1)" stroke-opacity="0.42" stroke-width="4"/><circle cx="600" cy="280" r="272.3903638776392" fill="none" stroke="hsla(35, 88%, 61%, 1)" stroke-opacity="0.54" stroke-width="5"/><g transform="translate(460,300)"><circle cx="0" cy="-110" r="32" fill="#fde68a"/><rect x="-26" y="-78" width="52" height="100" rx="18" fill="hsla(256, 66%, 21%, 1)"/><rect x="-80" y="-60" width="60" height="16" rx="8" fill="hsla(256, 66%, 21%, 1)" transform="rotate(-25)"/><rect x="20" y="-70" width="70" height="16" rx="8" fill="hsla(256, 66%, 21%, 1)" transform="rotate(35)"/><rect x="-22" y="20" width="18" height="80" rx="9" fill="#1e293b"/><rect x="4" y="20" width="18" height="80" rx="9" fill="#1e293b"/></g>
-    <g transform="translate(740,300) scale(-1,1)"><circle cx="0" cy="-110" r="32" fill="#fca5a5"/><rect x="-26" y="-78" width="52" height="100" rx="18" fill="hsla(107, 81%, 65%, 1)"/><rect x="-80" y="-60" width="60" height="16" rx="8" fill="hsla(107, 81%, 65%, 1)" transform="rotate(-25)"/><rect x="20" y="-70" width="70" height="16" rx="8" fill="hsla(107, 81%, 65%, 1)" transform="rotate(35)"/><rect x="-22" y="20" width="18" height="80" rx="9" fill="#1e293b"/><rect x="4" y="20" width="18" height="80" rx="9" fill="#1e293b"/></g>
-    <g fill="hsla(35, 88%, 61%, 1)" opacity="0.8"><path d="M600 240 l26 18 -26 18 -10-18z"/><path d="M600 240 l-26 18 26 18 10-18z"/></g>
-  <rect x="18" y="18" width="1164" height="384" rx="18" fill="none" stroke="hsla(35, 88%, 61%, 1)" stroke-opacity="0.18" stroke-width="2"/>
-  <rect x="0" y="430" width="1200" height="200" fill="#020617" opacity="0.35"/>
-  <rect x="120" y="455" width="960" height="3" rx="2" fill="url(#bar)"/>
-  <text x="600" y="535" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="62" font-weight="800" letter-spacing="4" fill="#f8fafc">Beyclash Arena</text>
-  <text x="600" y="582" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="24" font-weight="700" letter-spacing="8" fill="hsla(35, 88%, 61%, 1)">ACTION • 3D</text>
-  <rect x="1.5" y="1.5" width="1197" height="627" fill="none" stroke="hsla(35, 88%, 61%, 1)" stroke-opacity="0.45" stroke-width="3"/>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="370.6" cy="249.4" r="2.29" fill="#eef6ff" opacity="0.87"/><circle cx="1084.9" cy="462.3" r="1.38" fill="#eef6ff" opacity="0.74"/><circle cx="1181.6" cy="309.9" r="2.58" fill="#eef6ff" opacity="0.40"/><circle cx="366.3" cy="202.4" r="2.16" fill="#eef6ff" opacity="0.41"/><circle cx="67.4" cy="379.7" r="1.13" fill="#eef6ff" opacity="0.45"/><circle cx="305.1" cy="544.8" r="1.68" fill="#eef6ff" opacity="0.26"/><circle cx="857.7" cy="253.3" r="2.65" fill="#eef6ff" opacity="0.78"/><circle cx="714.5" cy="309.6" r="1.99" fill="#eef6ff" opacity="0.46"/><circle cx="24.6" cy="116.6" r="2.76" fill="#eef6ff" opacity="0.30"/><circle cx="599.8" cy="122.4" r="1.35" fill="#eef6ff" opacity="0.23"/><circle cx="1043.1" cy="48.9" r="0.82" fill="#eef6ff" opacity="0.68"/><circle cx="1127.0" cy="218.1" r="1.12" fill="#eef6ff" opacity="0.34"/><circle cx="891.6" cy="35.7" r="1.91" fill="#eef6ff" opacity="0.83"/><circle cx="888.5" cy="208.6" r="2.38" fill="#eef6ff" opacity="0.59"/><circle cx="543.8" cy="520.2" r="0.83" fill="#eef6ff" opacity="0.37"/><circle cx="58.9" cy="458.9" r="1.39" fill="#eef6ff" opacity="0.31"/><circle cx="763.9" cy="302.5" r="1.97" fill="#eef6ff" opacity="0.58"/><circle cx="105.6" cy="91.5" r="1.62" fill="#eef6ff" opacity="0.87"/><circle cx="1164.7" cy="491.1" r="1.11" fill="#eef6ff" opacity="0.35"/><circle cx="169.6" cy="507.8" r="2.65" fill="#eef6ff" opacity="0.44"/><circle cx="13.1" cy="96.8" r="1.77" fill="#eef6ff" opacity="0.70"/><circle cx="76.9" cy="377.2" r="2.70" fill="#eef6ff" opacity="0.50"/><circle cx="256.3" cy="196.6" r="2.77" fill="#eef6ff" opacity="0.62"/><circle cx="782.9" cy="329.9" r="0.71" fill="#eef6ff" opacity="0.32"/><circle cx="1166.2" cy="277.6" r="2.43" fill="#eef6ff" opacity="0.76"/><circle cx="158.1" cy="439.1" r="0.93" fill="#eef6ff" opacity="0.87"/><circle cx="950.8" cy="553.4" r="1.73" fill="#eef6ff" opacity="0.31"/><circle cx="748.6" cy="487.1" r="2.57" fill="#eef6ff" opacity="0.78"/><circle cx="1083.3" cy="429.8" r="2.73" fill="#eef6ff" opacity="0.49"/><circle cx="1058.3" cy="239.2" r="0.80" fill="#eef6ff" opacity="0.30"/><circle cx="506.4" cy="65.3" r="2.65" fill="#eef6ff" opacity="0.36"/><circle cx="542.5" cy="245.4" r="1.67" fill="#eef6ff" opacity="0.79"/><circle cx="202.8" cy="451.9" r="1.53" fill="#eef6ff" opacity="0.29"/><circle cx="422.7" cy="485.8" r="0.88" fill="#eef6ff" opacity="0.22"/><circle cx="16.6" cy="223.4" r="2.37" fill="#eef6ff" opacity="0.80"/><circle cx="1199.6" cy="14.7" r="2.38" fill="#eef6ff" opacity="0.83"/><circle cx="1198.2" cy="436.8" r="1.16" fill="#eef6ff" opacity="0.29"/><circle cx="779.7" cy="98.1" r="1.16" fill="#eef6ff" opacity="0.70"/><circle cx="1065.5" cy="36.5" r="0.76" fill="#eef6ff" opacity="0.84"/><circle cx="436.5" cy="345.9" r="2.77" fill="#eef6ff" opacity="0.88"/><circle cx="1086.9" cy="424.9" r="2.12" fill="#eef6ff" opacity="0.67"/><circle cx="534.3" cy="461.4" r="1.60" fill="#eef6ff" opacity="0.83"/>
+  
+        <!-- Stadium floodlight beams -->
+        <polygon points="120,60 480,650 240,650" fill="#35e6ff" opacity="0.12"/>
+        <polygon points="1080,60 960,650 720,650" fill="#52ffa8" opacity="0.12"/>
+        <!-- Arena Vortex & Kinetic Arc -->
+        <ellipse cx="600" cy="500" rx="430" ry="120" fill="none" stroke="#35e6ff" stroke-opacity="0.5" stroke-width="3"/>
+        <ellipse cx="600" cy="500" rx="290" ry="78" fill="none" stroke="#52ffa8" stroke-opacity="0.65" stroke-width="2.5"/>
+        <path d="M210 520 Q540 95 940 330" fill="none" stroke="#35e6ff" stroke-width="22" opacity="0.34" filter="url(#soft)"/>
+        <path d="M210 520 Q540 95 940 330" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="940" cy="330" r="38" fill="#ffd24d" opacity="0.45" filter="url(#soft)"/>
+        <circle cx="940" cy="330" r="18" fill="#ffffff" stroke="#35e6ff" stroke-width="5"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#35e6ff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#35e6ff" stroke-opacity="0.22" stroke-width="2"/>
+  
 </svg>

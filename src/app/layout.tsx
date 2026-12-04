@@ -9,7 +9,12 @@ import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { discoveryReport, games } from "@/games/registry";
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Game Universe", template: "%s | Game Universe" },
   description:
     "A portal to different gaming worlds — explore an ever-growing collection of independent browser games in an interactive holographic universe.",

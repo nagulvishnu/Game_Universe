@@ -1,19 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Skybreakers: Lost Kingdoms">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Skybreakers: Lost Kingdoms">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.33" y2="1"><stop offset="0%" stop-color="hsla(169, 73%, 10%, 1)"/><stop offset="100%" stop-color="hsla(286, 59%, 26%, 1)"/></linearGradient>
-    <radialGradient id="glow" cx="42%" cy="35%" r="65%"><stop offset="0%" stop-color="hsla(80, 84%, 66%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(286, 59%, 26%, 1)" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="hsla(80, 84%, 66%, 1)" stop-opacity="0.0"/><stop offset="50%" stop-color="hsla(80, 84%, 66%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(182, 85%, 55%, 1)" stop-opacity="0.0"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#040816"/>
+      <stop offset="52%" stop-color="#0c2246"/>
+      <stop offset="100%" stop-color="#15163a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="61%" cy="52%" r="62%">
+      <stop offset="0%" stop-color="#8f7bff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#5ce1ff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#040816" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff9e64"/>
+      <stop offset="55%" stop-color="#8f7bff"/>
+      <stop offset="100%" stop-color="#5ce1ff"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5ce1ff" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#8f7bff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ff9e64" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
   </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="704" y="55" width="127.10346072912216" height="5.7406074670143425" rx="3" fill="hsla(182, 85%, 55%, 1)" opacity="0.11014613484963776" transform="rotate(58 600 210)"/><rect x="556" y="349" width="130.72491686791182" height="2.2750128023326397" rx="3" fill="hsla(80, 84%, 66%, 1)" opacity="0.08008238516747952" transform="rotate(128 600 210)"/><rect x="447" y="305" width="102.43056170642376" height="7.31348806200549" rx="3" fill="hsla(182, 85%, 55%, 1)" opacity="0.12100602009333669" transform="rotate(295 600 210)"/><rect x="512" y="324" width="81.96100205183029" height="6.305762416683137" rx="3" fill="hsla(80, 84%, 66%, 1)" opacity="0.12939224508590996" transform="rotate(311 600 210)"/><rect x="550" y="20" width="84.63704906404018" height="6.920523388776928" rx="3" fill="hsla(182, 85%, 55%, 1)" opacity="0.08962268269620836" transform="rotate(116 600 210)"/>
-  <ellipse cx="1168.9766731113195" cy="114.86542947590351" rx="123.27010844834149" ry="32.44776467978954" fill="#fff" opacity="0.23126413259189577"/><ellipse cx="665.9967673011124" cy="257.92770779691637" rx="109.14873760659248" ry="33.538893272168934" fill="#fff" opacity="0.16909196550026534"/><ellipse cx="254.20589530840516" cy="141.5721858944744" rx="115.16556693706661" ry="36.82063765078783" fill="#fff" opacity="0.2558191316295415"/><ellipse cx="1108.6256640963256" cy="240.91260307002813" rx="89.30522000417113" ry="37.54347657505423" fill="#fff" opacity="0.1831871203472838"/><ellipse cx="1009.7637089900672" cy="117.8697620285675" rx="143.27664021635428" ry="37.99888244085014" fill="#fff" opacity="0.2713150419713929"/><ellipse cx="352.53480803221464" cy="143.1966304546222" rx="147.80424662632868" ry="24.06506350915879" fill="#fff" opacity="0.2601213832804933"/>
-    <g transform="translate(600,280) rotate(-7.949594233650714)"><ellipse cx="0" cy="0" rx="230" ry="34" fill="#e2e8f0"/><path d="M-40 -8 L-230 -110 L-150 -110 L30 -8 Z" fill="#cbd5e1"/><path d="M-40 8 L-230 110 L-150 110 L30 8 Z" fill="#cbd5e1"/><path d="M150 0 L250 -45 L230 0 L250 45 Z" fill="#94a3b8"/><rect x="-80" y="-16" width="60" height="10" rx="5" fill="hsla(80, 84%, 66%, 1)"/><rect x="0" y="-16" width="60" height="10" rx="5" fill="hsla(80, 84%, 66%, 1)"/></g>
-    <path d="M80 380 Q 350 296.9940508622676 560 335.5152698419988 T 1100 292.30072458740324" stroke="hsla(80, 84%, 66%, 1)" stroke-width="5" fill="none" stroke-dasharray="16 14" opacity="0.6"/>
-  <rect x="18" y="18" width="1164" height="384" rx="18" fill="none" stroke="hsla(80, 84%, 66%, 1)" stroke-opacity="0.18" stroke-width="2"/>
-  <rect x="0" y="430" width="1200" height="200" fill="#020617" opacity="0.35"/>
-  <rect x="120" y="455" width="960" height="3" rx="2" fill="url(#bar)"/>
-  <text x="600" y="535" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="52" font-weight="800" letter-spacing="2" fill="#f8fafc">Skybreakers: Lost Kingdoms</text>
-  <text x="600" y="582" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="24" font-weight="700" letter-spacing="8" fill="hsla(80, 84%, 66%, 1)">ADVENTURE • 3D</text>
-  <rect x="1.5" y="1.5" width="1197" height="627" fill="none" stroke="hsla(80, 84%, 66%, 1)" stroke-opacity="0.45" stroke-width="3"/>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="676.8" cy="173.5" r="1.94" fill="#eef6ff" opacity="0.27"/><circle cx="613.4" cy="465.5" r="2.01" fill="#eef6ff" opacity="0.48"/><circle cx="950.6" cy="171.8" r="2.51" fill="#eef6ff" opacity="0.41"/><circle cx="289.3" cy="293.9" r="2.34" fill="#eef6ff" opacity="0.86"/><circle cx="478.8" cy="340.3" r="1.10" fill="#eef6ff" opacity="0.56"/><circle cx="687.0" cy="405.0" r="2.42" fill="#eef6ff" opacity="0.24"/><circle cx="1166.8" cy="372.9" r="2.01" fill="#eef6ff" opacity="0.84"/><circle cx="654.1" cy="371.6" r="2.63" fill="#eef6ff" opacity="0.34"/><circle cx="368.4" cy="87.2" r="1.16" fill="#eef6ff" opacity="0.66"/><circle cx="1094.9" cy="44.7" r="1.50" fill="#eef6ff" opacity="0.34"/><circle cx="383.5" cy="70.4" r="1.56" fill="#eef6ff" opacity="0.32"/><circle cx="1105.2" cy="98.1" r="2.33" fill="#eef6ff" opacity="0.60"/><circle cx="1062.5" cy="210.1" r="1.26" fill="#eef6ff" opacity="0.45"/><circle cx="305.0" cy="393.8" r="2.36" fill="#eef6ff" opacity="0.87"/><circle cx="498.1" cy="79.5" r="1.13" fill="#eef6ff" opacity="0.61"/><circle cx="1070.2" cy="520.7" r="2.29" fill="#eef6ff" opacity="0.79"/><circle cx="219.7" cy="317.5" r="1.65" fill="#eef6ff" opacity="0.33"/><circle cx="166.7" cy="509.8" r="2.74" fill="#eef6ff" opacity="0.33"/><circle cx="513.3" cy="463.7" r="2.77" fill="#eef6ff" opacity="0.44"/><circle cx="527.4" cy="447.2" r="2.15" fill="#eef6ff" opacity="0.56"/><circle cx="283.6" cy="139.6" r="1.27" fill="#eef6ff" opacity="0.85"/><circle cx="586.4" cy="157.7" r="2.00" fill="#eef6ff" opacity="0.68"/><circle cx="327.0" cy="274.4" r="0.73" fill="#eef6ff" opacity="0.39"/><circle cx="889.1" cy="117.3" r="1.26" fill="#eef6ff" opacity="0.72"/><circle cx="525.3" cy="531.5" r="1.26" fill="#eef6ff" opacity="0.50"/><circle cx="1052.3" cy="128.3" r="1.27" fill="#eef6ff" opacity="0.49"/><circle cx="782.0" cy="532.3" r="2.63" fill="#eef6ff" opacity="0.90"/><circle cx="855.8" cy="219.6" r="1.73" fill="#eef6ff" opacity="0.76"/><circle cx="346.1" cy="50.7" r="2.62" fill="#eef6ff" opacity="0.85"/><circle cx="656.1" cy="125.3" r="1.33" fill="#eef6ff" opacity="0.29"/><circle cx="1118.4" cy="474.0" r="1.92" fill="#eef6ff" opacity="0.28"/><circle cx="909.7" cy="319.7" r="0.92" fill="#eef6ff" opacity="0.39"/><circle cx="284.3" cy="431.7" r="2.09" fill="#eef6ff" opacity="0.35"/><circle cx="0.2" cy="130.3" r="1.68" fill="#eef6ff" opacity="0.82"/><circle cx="679.9" cy="272.2" r="1.56" fill="#eef6ff" opacity="0.62"/><circle cx="173.5" cy="410.8" r="2.34" fill="#eef6ff" opacity="0.26"/><circle cx="1002.4" cy="31.8" r="2.58" fill="#eef6ff" opacity="0.76"/><circle cx="534.6" cy="297.2" r="1.15" fill="#eef6ff" opacity="0.44"/><circle cx="223.0" cy="293.6" r="1.30" fill="#eef6ff" opacity="0.60"/><circle cx="979.9" cy="374.0" r="1.41" fill="#eef6ff" opacity="0.71"/><circle cx="1147.4" cy="321.5" r="2.78" fill="#eef6ff" opacity="0.86"/><circle cx="481.7" cy="397.7" r="2.47" fill="#eef6ff" opacity="0.70"/>
+  
+        <circle cx="900" cy="210" r="145" fill="#15163a" stroke="#8f7bff" stroke-opacity="0.45" stroke-width="2.5"/>
+        <ellipse cx="900" cy="210" rx="235" ry="46" transform="rotate(-18 900 210)" fill="none" stroke="#5ce1ff" stroke-opacity="0.55" stroke-width="5"/>
+        <!-- Contrail & Starfighter -->
+        <path d="M120 640 Q420 480 680 320" fill="none" stroke="#8f7bff" stroke-width="18" opacity="0.28" filter="url(#soft)"/>
+        <path d="M140 650 Q430 490 680 320" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.85"/>
+        <g transform="translate(695, 310) rotate(-31)">
+          <polygon points="130,0 -55,-68 -24,-14 -85,-24 -65,0 -85,24 -24,14 -55,68" fill="#0e1930" stroke="#8f7bff" stroke-width="3"/>
+          <polygon points="68,0 -8,-14 -8,14" fill="#5ce1ff" opacity="0.9"/>
+          <circle cx="-72" cy="-12" r="14" fill="#ff9e64"/>
+          <circle cx="-72" cy="12" r="14" fill="#ff9e64"/>
+        </g>
+        <polygon points="0,750 0,610 133,591 267,542 400,560 533,538 667,574 800,554 933,592 1067,602 1200,597 1200,750" fill="#081226" opacity="0.85"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#8f7bff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#8f7bff" stroke-opacity="0.22" stroke-width="2"/>
+  
 </svg>

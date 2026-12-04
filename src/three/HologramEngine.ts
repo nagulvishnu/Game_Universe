@@ -209,8 +209,8 @@ export class HologramEngine {
     this.buildLights();
     this.glowTexture = this.track(makeGlowTexture());
     this.buildCore();
-    this.buildStars(preset.stars);
-    this.buildMotes(preset.motes);
+    this.buildStars(opts.particles ? preset.stars : 0);
+    this.buildMotes(opts.particles ? preset.motes : 0);
     this.setCards(opts.cards);
 
     this.scene.add(this.coreGroup);
@@ -729,6 +729,7 @@ export class HologramEngine {
       }),
     );
     this.stars = new THREE.Points(geo, mat);
+    this.stars.visible = count > 0;
     this.scene.add(this.stars);
   }
 
@@ -765,6 +766,7 @@ export class HologramEngine {
       }),
     );
     this.motes = new THREE.Points(geo, this.motesMat);
+    this.motes.visible = count > 0;
     this.scene.add(this.motes);
   }
 

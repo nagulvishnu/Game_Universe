@@ -1,4 +1,5 @@
 import type { GameRecord } from "../types";
+import { getGameTheme } from "../theme";
 
 /** Keep the first game per id; report later duplicates. */
 export function dedupeGames(games: GameRecord[]): { games: GameRecord[]; duplicates: GameRecord[] } {
@@ -57,12 +58,21 @@ export function gameMatchesFacet(game: GameRecord, facet: string): boolean {
   return (
     normalizeFacet(game.genre) === f ||
     normalizeFacet(game.category) === f ||
-    game.tags.some((t) => normalizeFacet(t) === f)
+    game.tags.some((t) => normalizeFacet(t) === f) ||
+    normalizeFacet(getGameTheme(game).world) === f
   );
 }
 
 function haystack(game: GameRecord): string {
-  return [game.title, game.description, game.genre, game.category, game.developer ?? "", ...game.tags]
+  return [
+    game.title,
+    game.description,
+    game.genre,
+    game.category,
+    game.developer ?? "",
+    getGameTheme(game).world,
+    ...game.tags,
+  ]
     .join(" ")
     .toLowerCase();
 }
@@ -107,7 +117,7 @@ export function sortGames(games: GameRecord[]): GameRecord[] {
 }
 
 /* ------------------------------------------------------------------ *
- * Categories — derived from real metadata only (never a hardcoded list)
+ * Categories / Genres / Biomes — derived from real metadata only
  * ------------------------------------------------------------------ */
 
 export interface CategoryGroup {
@@ -149,16 +159,65 @@ export function groupByCategory(games: GameRecord[]): CategoryGroup[] {
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
+/**
+ * Group every registered game by its declared `genre` field.
+ */
+export function groupByGenre(games: GameRecord[]): CategoryGroup[] {
+  const map = new Map<string, GameRecord[]>();
+  for (const g of games) {
+    const key = g.genre.trim();
+    if (!key) continue;
+    const list = map.get(key);
+    if (list) list.push(g);
+    else map.set(key, [g]);
+  }
+  return [...map.entries()]
+    .map(([key, list]) => ({
+      key,
+      label: key,
+      count: list.length,
+      games: [...list].sort((a, b) => a.title.localeCompare(b.title)),
+    }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+/**
+ * Group every registered game by its derived World Biome (`getGameTheme(g).world`).
+ */
+export function groupByWorld(games: GameRecord[]): CategoryGroup[] {
+  const map = new Map<string, GameRecord[]>();
+  for (const g of games) {
+    const key = getGameTheme(g).world;
+    const list = map.get(key);
+    if (list) list.push(g);
+    else map.set(key, [g]);
+  }
+  return [...map.entries()]
+    .map(([key, list]) => ({
+      key,
+      label: key,
+      count: list.length,
+      games: [...list].sort((a, b) => a.title.localeCompare(b.title)),
+    }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
 /* ------------------------------------------------------------------ *
  * Sorting — only ordering options the metadata can actually support
  * ------------------------------------------------------------------ */
 
-export type GameSortMode = "title" | "recent" | "category";
+export type GameSortMode = "featured" | "title" | "recent" | "category";
 
-export const GAME_SORT_MODES: readonly GameSortMode[] = ["title", "recent", "category"] as const;
+export const GAME_SORT_MODES: readonly GameSortMode[] = [
+  "featured",
+  "title",
+  "recent",
+  "category",
+] as const;
 
 /**
  * Sort registered games.
+ * - `featured` → flagship first, then featured, then playable, then alphabetical
  * - `title`    → alphabetical
  * - `recent`   → newest release date first (games without a date sort last)
  * - `category` → category, then title
@@ -166,6 +225,11 @@ export const GAME_SORT_MODES: readonly GameSortMode[] = ["title", "recent", "cat
 export function sortByMode(games: GameRecord[], mode: GameSortMode): GameRecord[] {
   const out = [...games];
   switch (mode) {
+    case "featured": {
+      const rank = (g: GameRecord) =>
+        (g.flagship ? 0 : g.featured ? 1 : 2) + (isPlayable(g) ? 0 : 3);
+      return out.sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
+    }
     case "recent": {
       const stamp = (g: GameRecord) => {
         const t = g.releaseDate ? Date.parse(g.releaseDate) : NaN;

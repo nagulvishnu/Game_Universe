@@ -1,24 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Starfall">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Starfall">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.59" y2="1"><stop offset="0%" stop-color="hsla(78, 69%, 16%, 1)"/><stop offset="100%" stop-color="hsla(165, 60%, 27%, 1)"/></linearGradient>
-    <radialGradient id="glow" cx="45%" cy="30%" r="65%"><stop offset="0%" stop-color="hsla(266, 81%, 63%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(165, 60%, 27%, 1)" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="hsla(266, 81%, 63%, 1)" stop-opacity="0.0"/><stop offset="50%" stop-color="hsla(266, 81%, 63%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(307, 93%, 67%, 1)" stop-opacity="0.0"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#040816"/>
+      <stop offset="52%" stop-color="#0c2246"/>
+      <stop offset="100%" stop-color="#15163a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="38%" cy="32%" r="62%">
+      <stop offset="0%" stop-color="#8f7bff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#5ce1ff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#040816" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff9e64"/>
+      <stop offset="55%" stop-color="#8f7bff"/>
+      <stop offset="100%" stop-color="#5ce1ff"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5ce1ff" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#8f7bff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ff9e64" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
   </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="95" y="213" width="192.50399067997932" height="5.566303878091276" rx="3" fill="hsla(307, 93%, 67%, 1)" opacity="0.17632737808860838" transform="rotate(350 600 210)"/><rect x="312" y="64" width="89.42421577870846" height="2.0934113222174346" rx="3" fill="hsla(266, 81%, 63%, 1)" opacity="0.11603706503286958" transform="rotate(138 600 210)"/><rect x="1001" y="150" width="69.30601757019758" height="6.216747529804707" rx="3" fill="hsla(307, 93%, 67%, 1)" opacity="0.11073683531023562" transform="rotate(252 600 210)"/>
-  <circle cx="909.7" cy="188.2" r="1.42" fill="#fff" opacity="0.64"/><circle cx="314.3" cy="373.4" r="1.62" fill="#fff" opacity="0.48"/><circle cx="552.0" cy="20.1" r="2.95" fill="#fff" opacity="0.34"/><circle cx="803.6" cy="116.3" r="2.10" fill="#fff" opacity="0.37"/><circle cx="1055.3" cy="215.5" r="2.13" fill="#fff" opacity="0.58"/><circle cx="686.4" cy="303.1" r="0.90" fill="#fff" opacity="0.40"/><circle cx="654.1" cy="183.2" r="2.63" fill="#fff" opacity="0.80"/><circle cx="1019.1" cy="46.7" r="2.74" fill="#fff" opacity="0.30"/><circle cx="31.1" cy="318.5" r="2.94" fill="#fff" opacity="0.25"/><circle cx="285.9" cy="64.1" r="2.62" fill="#fff" opacity="0.33"/><circle cx="672.0" cy="267.2" r="0.81" fill="#fff" opacity="0.84"/><circle cx="569.9" cy="122.2" r="1.73" fill="#fff" opacity="0.84"/><g opacity="0.25"><path d="M0 320 L200 260 L400 360 L1200 300" fill="none" stroke="hsla(307, 93%, 67%, 1)" stroke-width="40"/><path d="M0 355 L320 280 L500 370 L1200 325" fill="none" stroke="hsla(307, 93%, 67%, 1)" stroke-width="40"/><path d="M0 390 L440 300 L600 380 L1200 350" fill="none" stroke="hsla(307, 93%, 67%, 1)" stroke-width="40"/><path d="M0 425 L560 320 L700 390 L1200 375" fill="none" stroke="hsla(307, 93%, 67%, 1)" stroke-width="40"/><path d="M0 460 L680 340 L800 400 L1200 400" fill="none" stroke="hsla(307, 93%, 67%, 1)" stroke-width="40"/><path d="M0 495 L800 360 L900 410 L1200 425" fill="none" stroke="hsla(307, 93%, 67%, 1)" stroke-width="40"/></g>
-    <g transform="translate(600,280)">
-      <circle r="185" fill="none" stroke="hsla(266, 81%, 63%, 1)" stroke-opacity="0.8" stroke-width="5"/><circle r="120" fill="none" stroke="hsla(266, 81%, 63%, 1)" stroke-opacity="0.5" stroke-width="3"/><circle r="55" fill="none" stroke="hsla(266, 81%, 63%, 1)" stroke-opacity="0.35" stroke-width="2"/>
-      <line x1="-210" y1="0" x2="-30" y2="0" stroke="#e2e8f0" stroke-width="3"/><line x1="30" y1="0" x2="210" y2="0" stroke="#e2e8f0" stroke-width="3"/>
-      <line x1="0" y1="-210" x2="0" y2="-30" stroke="#e2e8f0" stroke-width="3"/><line x1="0" y1="30" x2="0" y2="210" stroke="#e2e8f0" stroke-width="3"/>
-      <circle r="10" fill="none" stroke="#ef4444" stroke-width="4"/><circle r="3" fill="#ef4444"/>
-      <g transform="translate(170,95) rotate(12)"><rect x="-210" y="-14" width="300" height="22" rx="6" fill="#334155"/><rect x="80" y="-8" width="70" height="10" rx="3" fill="#0f172a"/><rect x="-230" y="-8" width="30" height="24" rx="4" fill="#1f2937"/></g>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="5.1" cy="475.9" r="1.15" fill="#eef6ff" opacity="0.78"/><circle cx="62.9" cy="494.4" r="2.57" fill="#eef6ff" opacity="0.56"/><circle cx="368.5" cy="94.6" r="1.20" fill="#eef6ff" opacity="0.89"/><circle cx="843.8" cy="216.8" r="2.16" fill="#eef6ff" opacity="0.25"/><circle cx="859.1" cy="530.0" r="2.02" fill="#eef6ff" opacity="0.71"/><circle cx="117.7" cy="131.0" r="1.59" fill="#eef6ff" opacity="0.27"/><circle cx="193.1" cy="477.2" r="0.76" fill="#eef6ff" opacity="0.31"/><circle cx="1067.0" cy="87.4" r="1.52" fill="#eef6ff" opacity="0.66"/><circle cx="1178.1" cy="51.9" r="0.96" fill="#eef6ff" opacity="0.57"/><circle cx="499.4" cy="72.1" r="2.23" fill="#eef6ff" opacity="0.39"/><circle cx="811.9" cy="114.0" r="2.08" fill="#eef6ff" opacity="0.46"/><circle cx="300.8" cy="373.1" r="2.48" fill="#eef6ff" opacity="0.48"/><circle cx="278.0" cy="368.3" r="2.73" fill="#eef6ff" opacity="0.23"/><circle cx="905.8" cy="304.9" r="2.42" fill="#eef6ff" opacity="0.67"/><circle cx="147.4" cy="41.7" r="0.77" fill="#eef6ff" opacity="0.89"/><circle cx="933.5" cy="232.5" r="2.14" fill="#eef6ff" opacity="0.88"/><circle cx="1181.8" cy="554.7" r="1.61" fill="#eef6ff" opacity="0.21"/><circle cx="645.7" cy="174.3" r="1.96" fill="#eef6ff" opacity="0.47"/><circle cx="32.3" cy="93.2" r="2.20" fill="#eef6ff" opacity="0.48"/><circle cx="135.5" cy="274.8" r="2.40" fill="#eef6ff" opacity="0.33"/><circle cx="72.3" cy="515.0" r="1.69" fill="#eef6ff" opacity="0.56"/><circle cx="349.4" cy="534.1" r="2.14" fill="#eef6ff" opacity="0.63"/><circle cx="403.8" cy="27.9" r="1.84" fill="#eef6ff" opacity="0.22"/><circle cx="121.8" cy="73.3" r="2.46" fill="#eef6ff" opacity="0.55"/><circle cx="682.8" cy="385.3" r="0.92" fill="#eef6ff" opacity="0.24"/><circle cx="351.7" cy="413.8" r="1.83" fill="#eef6ff" opacity="0.60"/><circle cx="334.4" cy="519.8" r="1.04" fill="#eef6ff" opacity="0.52"/><circle cx="1039.1" cy="324.3" r="2.30" fill="#eef6ff" opacity="0.38"/><circle cx="425.0" cy="482.0" r="1.07" fill="#eef6ff" opacity="0.78"/><circle cx="303.4" cy="35.8" r="1.76" fill="#eef6ff" opacity="0.77"/><circle cx="1184.8" cy="441.1" r="0.87" fill="#eef6ff" opacity="0.27"/><circle cx="956.7" cy="55.7" r="2.20" fill="#eef6ff" opacity="0.64"/><circle cx="385.4" cy="374.1" r="2.76" fill="#eef6ff" opacity="0.74"/><circle cx="747.2" cy="103.3" r="1.10" fill="#eef6ff" opacity="0.54"/><circle cx="148.5" cy="389.8" r="1.81" fill="#eef6ff" opacity="0.30"/><circle cx="488.6" cy="208.7" r="0.85" fill="#eef6ff" opacity="0.50"/><circle cx="671.4" cy="420.0" r="1.98" fill="#eef6ff" opacity="0.73"/><circle cx="174.3" cy="235.1" r="1.47" fill="#eef6ff" opacity="0.71"/><circle cx="373.7" cy="185.8" r="1.07" fill="#eef6ff" opacity="0.26"/><circle cx="537.3" cy="15.5" r="2.37" fill="#eef6ff" opacity="0.88"/><circle cx="321.6" cy="459.3" r="1.45" fill="#eef6ff" opacity="0.47"/><circle cx="448.7" cy="228.6" r="1.08" fill="#eef6ff" opacity="0.41"/>
+  
+        <circle cx="900" cy="210" r="145" fill="#15163a" stroke="#8f7bff" stroke-opacity="0.45" stroke-width="2.5"/>
+        <ellipse cx="900" cy="210" rx="235" ry="46" transform="rotate(-18 900 210)" fill="none" stroke="#5ce1ff" stroke-opacity="0.55" stroke-width="5"/>
+        <!-- Contrail & Starfighter -->
+        <path d="M120 640 Q420 480 680 320" fill="none" stroke="#8f7bff" stroke-width="18" opacity="0.28" filter="url(#soft)"/>
+        <path d="M140 650 Q430 490 680 320" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.85"/>
+        <g transform="translate(695, 310) rotate(-31)">
+          <polygon points="130,0 -55,-68 -24,-14 -85,-24 -65,0 -85,24 -24,14 -55,68" fill="#0e1930" stroke="#8f7bff" stroke-width="3"/>
+          <polygon points="68,0 -8,-14 -8,14" fill="#5ce1ff" opacity="0.9"/>
+          <circle cx="-72" cy="-12" r="14" fill="#ff9e64"/>
+          <circle cx="-72" cy="12" r="14" fill="#ff9e64"/>
+        </g>
+        <polygon points="0,750 0,610 133,590 267,584 400,546 533,565 667,534 800,554 933,600 1067,605 1200,617 1200,750" fill="#081226" opacity="0.85"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#8f7bff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
     </g>
-  <rect x="18" y="18" width="1164" height="384" rx="18" fill="none" stroke="hsla(266, 81%, 63%, 1)" stroke-opacity="0.18" stroke-width="2"/>
-  <rect x="0" y="430" width="1200" height="200" fill="#020617" opacity="0.35"/>
-  <rect x="120" y="455" width="960" height="3" rx="2" fill="url(#bar)"/>
-  <text x="600" y="535" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="62" font-weight="800" letter-spacing="4" fill="#f8fafc">Starfall</text>
-  <text x="600" y="582" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="24" font-weight="700" letter-spacing="8" fill="hsla(266, 81%, 63%, 1)">SHOOTER • 3D</text>
-  <rect x="1.5" y="1.5" width="1197" height="627" fill="none" stroke="hsla(266, 81%, 63%, 1)" stroke-opacity="0.45" stroke-width="3"/>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#8f7bff" stroke-opacity="0.22" stroke-width="2"/>
+  
 </svg>

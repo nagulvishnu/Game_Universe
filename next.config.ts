@@ -20,6 +20,7 @@ if ((isBuildPhase || isDevPhase) && !process.env.GU_DISCOVERY_DONE) {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  allowedDevOrigins: ["*.e2b.app"],
   // Pin the workspace root to this project. Without it Next infers the root from
   // the nearest lockfile, and a stray one in a parent folder (e.g. Desktop)
   // hijacks module resolution.

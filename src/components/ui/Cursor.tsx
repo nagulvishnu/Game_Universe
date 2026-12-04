@@ -21,7 +21,8 @@ const MAX_PARTICLES = 28;
  * with a small particle trail. Disabled on touch devices, inside games, and for reduced motion trails.
  */
 export function Cursor() {
-  const { reducedMotion } = useSettings();
+  const { reducedMotion, settings } = useSettings();
+  const particlesEnabled = settings.particles;
   const pathname = usePathname();
   const [fine, setFine] = useState(false);
   const dotRef = useRef<HTMLDivElement>(null);
@@ -110,7 +111,14 @@ export function Cursor() {
       ring.style.transform = `translate3d(${rx}px,${ry}px,0)`;
 
       if (!ctx) return;
-      if (mode === "play" && !reducedMotion && visible && particles.length < MAX_PARTICLES && Math.random() < 0.7) {
+      if (
+        mode === "play" &&
+        particlesEnabled &&
+        !reducedMotion &&
+        visible &&
+        particles.length < MAX_PARTICLES &&
+        Math.random() < 0.7
+      ) {
         particles.push({
           x: rx + (Math.random() - 0.5) * 10,
           y: ry + (Math.random() - 0.5) * 10,
@@ -154,7 +162,7 @@ export function Cursor() {
       document.documentElement.removeEventListener("pointerleave", onLeaveDoc);
       window.removeEventListener("resize", sizeCanvas);
     };
-  }, [enabled, reducedMotion]);
+  }, [enabled, reducedMotion, particlesEnabled]);
 
   if (!enabled) return null;
   return (

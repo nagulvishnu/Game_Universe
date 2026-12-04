@@ -1,19 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="SKYBOUND: Flight Simulator">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="SKYBOUND: Flight Simulator">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.29" y2="1"><stop offset="0%" stop-color="hsla(128, 62%, 14%, 1)"/><stop offset="100%" stop-color="hsla(252, 58%, 21%, 1)"/></linearGradient>
-    <radialGradient id="glow" cx="56%" cy="32%" r="65%"><stop offset="0%" stop-color="hsla(344, 93%, 63%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(252, 58%, 21%, 1)" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="hsla(344, 93%, 63%, 1)" stop-opacity="0.0"/><stop offset="50%" stop-color="hsla(344, 93%, 63%, 1)" stop-opacity="0.5"/><stop offset="100%" stop-color="hsla(35, 76%, 62%, 1)" stop-opacity="0.0"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#040816"/>
+      <stop offset="52%" stop-color="#0c2246"/>
+      <stop offset="100%" stop-color="#15163a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="43%" cy="45%" r="62%">
+      <stop offset="0%" stop-color="#5ce1ff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#8f7bff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#040816" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff9e64"/>
+      <stop offset="55%" stop-color="#5ce1ff"/>
+      <stop offset="100%" stop-color="#8f7bff"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8f7bff" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#5ce1ff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ff9e64" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
   </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="418" y="406" width="139.63256172835827" height="7.341193716507405" rx="3" fill="hsla(35, 76%, 62%, 1)" opacity="0.1089590451028198" transform="rotate(168 600 210)"/><rect x="1096" y="60" width="41.22190449386835" height="3.2848915294744074" rx="3" fill="hsla(344, 93%, 63%, 1)" opacity="0.09677157133817672" transform="rotate(343 600 210)"/><rect x="213" y="326" width="192.85462193191051" height="3.470751434098929" rx="3" fill="hsla(35, 76%, 62%, 1)" opacity="0.15337503521703183" transform="rotate(74 600 210)"/><rect x="725" y="335" width="74.86317999660969" height="7.9351343610323966" rx="3" fill="hsla(344, 93%, 63%, 1)" opacity="0.17412150637246668" transform="rotate(333 600 210)"/><rect x="1172" y="178" width="98.55079676955938" height="2.857327284757048" rx="3" fill="hsla(35, 76%, 62%, 1)" opacity="0.0846224623825401" transform="rotate(290 600 210)"/><rect x="926" y="40" width="102.84315776079893" height="4.299320314079523" rx="3" fill="hsla(344, 93%, 63%, 1)" opacity="0.17664549444802105" transform="rotate(328 600 210)"/>
-  <ellipse cx="612.6411172561347" cy="109.99712292570621" rx="141.26129636075348" ry="36.64034335594624" fill="#fff" opacity="0.24478059434797614"/><ellipse cx="664.7025584243238" cy="225.57679319754243" rx="82.54214094951749" ry="31.47556980792433" fill="#fff" opacity="0.25947771937586367"/><ellipse cx="370.3935141675174" cy="164.84608160797507" rx="80.48281270079315" ry="24.569058899767697" fill="#fff" opacity="0.23010161224287"/><ellipse cx="243.4755756519735" cy="145.67574503365904" rx="156.45715101854876" ry="29.608274946920574" fill="#fff" opacity="0.2845140416175127"/><ellipse cx="288.2404147647321" cy="100.14000580180436" rx="140.95352576347068" ry="25.814991804771125" fill="#fff" opacity="0.22759392983280122"/><ellipse cx="282.50284055247903" cy="174.39772228244692" rx="116.15051134489477" ry="28.66209197510034" fill="#fff" opacity="0.23538298736326396"/>
-    <g transform="translate(600,280) rotate(-8.318725239951164)"><ellipse cx="0" cy="0" rx="230" ry="34" fill="#e2e8f0"/><path d="M-40 -8 L-230 -110 L-150 -110 L30 -8 Z" fill="#cbd5e1"/><path d="M-40 8 L-230 110 L-150 110 L30 8 Z" fill="#cbd5e1"/><path d="M150 0 L250 -45 L230 0 L250 45 Z" fill="#94a3b8"/><rect x="-80" y="-16" width="60" height="10" rx="5" fill="hsla(344, 93%, 63%, 1)"/><rect x="0" y="-16" width="60" height="10" rx="5" fill="hsla(344, 93%, 63%, 1)"/></g>
-    <path d="M80 380 Q 350 317.2106948494911 560 340.3518824931234 T 1100 276.64751500822604" stroke="hsla(344, 93%, 63%, 1)" stroke-width="5" fill="none" stroke-dasharray="16 14" opacity="0.6"/>
-  <rect x="18" y="18" width="1164" height="384" rx="18" fill="none" stroke="hsla(344, 93%, 63%, 1)" stroke-opacity="0.18" stroke-width="2"/>
-  <rect x="0" y="430" width="1200" height="200" fill="#020617" opacity="0.35"/>
-  <rect x="120" y="455" width="960" height="3" rx="2" fill="url(#bar)"/>
-  <text x="600" y="535" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="52" font-weight="800" letter-spacing="2" fill="#f8fafc">SKYBOUND: Flight Simulator</text>
-  <text x="600" y="582" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="24" font-weight="700" letter-spacing="8" fill="hsla(344, 93%, 63%, 1)">SIMULATION • 3D</text>
-  <rect x="1.5" y="1.5" width="1197" height="627" fill="none" stroke="hsla(344, 93%, 63%, 1)" stroke-opacity="0.45" stroke-width="3"/>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="632.7" cy="440.1" r="1.07" fill="#eef6ff" opacity="0.79"/><circle cx="639.9" cy="9.0" r="2.72" fill="#eef6ff" opacity="0.31"/><circle cx="1089.2" cy="467.1" r="2.09" fill="#eef6ff" opacity="0.59"/><circle cx="306.1" cy="86.8" r="1.00" fill="#eef6ff" opacity="0.28"/><circle cx="852.9" cy="179.1" r="2.01" fill="#eef6ff" opacity="0.26"/><circle cx="94.6" cy="266.9" r="2.16" fill="#eef6ff" opacity="0.45"/><circle cx="794.2" cy="453.6" r="2.52" fill="#eef6ff" opacity="0.85"/><circle cx="133.6" cy="548.9" r="1.92" fill="#eef6ff" opacity="0.61"/><circle cx="730.7" cy="232.5" r="2.67" fill="#eef6ff" opacity="0.75"/><circle cx="137.1" cy="414.5" r="2.71" fill="#eef6ff" opacity="0.40"/><circle cx="451.3" cy="246.7" r="0.71" fill="#eef6ff" opacity="0.74"/><circle cx="56.3" cy="348.3" r="0.93" fill="#eef6ff" opacity="0.39"/><circle cx="1178.6" cy="511.3" r="2.58" fill="#eef6ff" opacity="0.36"/><circle cx="911.6" cy="213.8" r="2.63" fill="#eef6ff" opacity="0.67"/><circle cx="932.5" cy="163.8" r="2.09" fill="#eef6ff" opacity="0.52"/><circle cx="121.2" cy="8.8" r="1.27" fill="#eef6ff" opacity="0.24"/><circle cx="69.5" cy="375.5" r="2.71" fill="#eef6ff" opacity="0.38"/><circle cx="627.7" cy="115.3" r="2.16" fill="#eef6ff" opacity="0.67"/><circle cx="137.2" cy="171.5" r="1.36" fill="#eef6ff" opacity="0.55"/><circle cx="563.3" cy="154.2" r="2.59" fill="#eef6ff" opacity="0.67"/><circle cx="869.9" cy="121.3" r="2.27" fill="#eef6ff" opacity="0.82"/><circle cx="425.8" cy="370.1" r="2.37" fill="#eef6ff" opacity="0.60"/><circle cx="247.2" cy="251.6" r="2.00" fill="#eef6ff" opacity="0.81"/><circle cx="800.9" cy="28.1" r="1.70" fill="#eef6ff" opacity="0.79"/><circle cx="334.8" cy="68.5" r="1.43" fill="#eef6ff" opacity="0.30"/><circle cx="441.1" cy="160.3" r="2.09" fill="#eef6ff" opacity="0.49"/><circle cx="719.0" cy="533.3" r="2.18" fill="#eef6ff" opacity="0.73"/><circle cx="1064.3" cy="291.1" r="1.13" fill="#eef6ff" opacity="0.31"/><circle cx="81.4" cy="350.9" r="2.19" fill="#eef6ff" opacity="0.58"/><circle cx="291.2" cy="132.1" r="1.49" fill="#eef6ff" opacity="0.68"/><circle cx="613.5" cy="392.4" r="2.40" fill="#eef6ff" opacity="0.72"/><circle cx="755.0" cy="271.3" r="2.75" fill="#eef6ff" opacity="0.27"/><circle cx="164.2" cy="138.2" r="2.48" fill="#eef6ff" opacity="0.61"/><circle cx="393.3" cy="410.5" r="2.35" fill="#eef6ff" opacity="0.51"/><circle cx="409.0" cy="270.5" r="2.46" fill="#eef6ff" opacity="0.51"/><circle cx="284.7" cy="159.7" r="1.20" fill="#eef6ff" opacity="0.53"/><circle cx="1032.1" cy="418.0" r="1.62" fill="#eef6ff" opacity="0.30"/><circle cx="5.4" cy="402.5" r="1.34" fill="#eef6ff" opacity="0.41"/><circle cx="421.6" cy="270.9" r="2.59" fill="#eef6ff" opacity="0.75"/><circle cx="1084.4" cy="145.1" r="1.84" fill="#eef6ff" opacity="0.69"/><circle cx="495.6" cy="473.3" r="2.57" fill="#eef6ff" opacity="0.42"/><circle cx="1149.0" cy="152.8" r="1.21" fill="#eef6ff" opacity="0.59"/>
+  
+        <circle cx="900" cy="210" r="145" fill="#15163a" stroke="#5ce1ff" stroke-opacity="0.45" stroke-width="2.5"/>
+        <ellipse cx="900" cy="210" rx="235" ry="46" transform="rotate(-18 900 210)" fill="none" stroke="#8f7bff" stroke-opacity="0.55" stroke-width="5"/>
+        <!-- Contrail & Starfighter -->
+        <path d="M120 640 Q420 480 680 320" fill="none" stroke="#5ce1ff" stroke-width="18" opacity="0.28" filter="url(#soft)"/>
+        <path d="M140 650 Q430 490 680 320" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.85"/>
+        <g transform="translate(695, 310) rotate(-31)">
+          <polygon points="130,0 -55,-68 -24,-14 -85,-24 -65,0 -85,24 -24,14 -55,68" fill="#0e1930" stroke="#5ce1ff" stroke-width="3"/>
+          <polygon points="68,0 -8,-14 -8,14" fill="#8f7bff" opacity="0.9"/>
+          <circle cx="-72" cy="-12" r="14" fill="#ff9e64"/>
+          <circle cx="-72" cy="12" r="14" fill="#ff9e64"/>
+        </g>
+        <polygon points="0,750 0,610 133,583 267,585 400,563 533,565 667,533 800,586 933,597 1067,607 1200,609 1200,750" fill="#081226" opacity="0.85"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#5ce1ff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#5ce1ff" stroke-opacity="0.22" stroke-width="2"/>
+  
 </svg>

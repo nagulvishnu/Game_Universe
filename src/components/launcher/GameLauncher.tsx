@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { GameRecord } from "@/games/types";
-import { statusLabel } from "@/games/theme";
+import { pickRandomGame } from "@/games/registry/registry";
+import { getGameTheme, statusLabel } from "@/games/theme";
+import { useGames } from "@/components/providers/GamesProvider";
 import { useUI } from "@/components/providers/UIProvider";
-import { themeStyle } from "@/ui/themeStyle";
+import { originFromElement, themeStyle } from "@/ui/themeStyle";
 import { useFullscreen } from "@/utils/hooks";
+import { GameArt } from "@/components/games/GameArt";
 import { GameErrorBoundary } from "./GameErrorBoundary";
 import { GameUnavailable } from "./GameUnavailable";
 
@@ -29,17 +32,25 @@ function LauncherInner({
   onRetry: () => void;
 }) {
   const router = useRouter();
-  const { cameFromHub, launching } = useUI();
+  const { games } = useGames();
+  const { cameFromHub, launching, launch, isFavorite, toggleFavorite } = useUI();
   const [phase, setPhase] = useState<Phase>("loading");
   const [progress, setProgress] = useState(4);
   const [src, setSrc] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string>("");
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const [hudHidden, setHudHidden] = useState(false);
   const { supported: fsSupported, active: isFs } = useFullscreen();
   const wrapRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const startedAt = useRef(0);
   const showLoadingOverlay = phase === "loading" && !(launching?.id === game.id);
+  const theme = getGameTheme(game);
+  const favorited = isFavorite ? isFavorite(game.id) : false;
+
+  const otherGames = games.filter((g) => g.id !== game.id);
+  const canHopNext = pickRandomGame(otherGames.length > 0 ? otherGames : []) !== null;
 
   // 1) Preflight: verify the entry exists (real request), then mount the iframe.
   useEffect(() => {
@@ -48,8 +59,6 @@ function LauncherInner({
 
     (async () => {
       if (!game.external) {
-        // Some static hosts/CDNs reject HEAD (405/403) even when GET works.
-        // Try HEAD first (cheap), then fall back to a 1-byte ranged GET.
         try {
           let ok = false;
           let status = 0;
@@ -67,7 +76,6 @@ function LauncherInner({
                 cache: "no-store",
                 headers: { Range: "bytes=0-0" },
               });
-              // 206 (partial), 200 (no range support), or 416 (empty file but exists) all mean "reachable".
               ok = get.ok || get.status === 416;
               status = get.status;
             } catch {
@@ -103,6 +111,19 @@ function LauncherInner({
     };
   }, [phase, src]);
 
+  // Escape closes the controls popover and returns focus to the game frame.
+  useEffect(() => {
+    if (!controlsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setControlsOpen(false);
+        frameRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [controlsOpen]);
+
   const onFrameLoad = useCallback(() => {
     setProgress(100);
     setSlow(false);
@@ -116,6 +137,12 @@ function LauncherInner({
   const exit = () => {
     if (cameFromHub) router.back();
     else router.push("/universe");
+  };
+
+  const hopRandomNext = (el: HTMLElement) => {
+    const next = pickRandomGame(otherGames);
+    if (!next) return;
+    launch(next.id, originFromElement(el));
   };
 
   const toggleFullscreen = () => {
@@ -140,36 +167,171 @@ function LauncherInner({
   }
 
   return (
-    <div className="fixed inset-0 z-[20] flex flex-col bg-black" style={themeStyle(game)} data-testid="game-launcher">
-      <header className="gu-panel z-30 flex h-[52px] shrink-0 items-center justify-between gap-2 border-x-0 border-t-0 px-3 sm:px-5">
-        <button type="button" className="gu-navlink flex shrink-0 items-center gap-2 font-display text-[0.62rem] tracking-[0.2em] uppercase text-[#aab2c6] hover:text-white" onClick={exit}>
-          <span aria-hidden>←</span>
-          <span className="hidden sm:inline">Back to Universe</span>
-          <span className="sm:hidden">Back</span>
+    <div
+      className="fixed inset-0 z-[20] flex flex-col bg-black"
+      style={themeStyle(game)}
+      data-testid="game-launcher"
+    >
+      {!hudHidden ? (
+        <header className="gu-launcher-bar z-30 flex h-[54px] shrink-0 items-center justify-between gap-2 px-3 sm:px-5">
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              className="gu-navlink flex shrink-0 items-center gap-2 font-display text-[0.62rem] tracking-[0.2em] uppercase text-[#aab2c6] hover:text-white"
+              onClick={exit}
+            >
+              <span aria-hidden>←</span>
+              <span className="hidden sm:inline">Back to Universe</span>
+              <span className="sm:hidden">Back</span>
+            </button>
+          </div>
+
+          <div className="min-w-0 flex-1 text-center">
+            <p className="truncate font-display text-[0.72rem] font-bold tracking-[0.22em] uppercase">
+              {game.title}
+            </p>
+            <p className="hidden text-[0.68rem] tracking-[0.18em] text-dim sm:block">
+              <span style={{ color: "var(--c1)" }}>{theme.world}</span> · {statusLabel(game.status)}
+              {game.version ? ` · V${game.version}` : ""}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {toggleFavorite && (
+              <button
+                type="button"
+                className="gu-iconbtn"
+                aria-pressed={favorited}
+                aria-label={favorited ? "Remove from favorites" : "Add to favorites"}
+                title={favorited ? "Favorited" : "Favorite this game"}
+                onClick={() => {
+                  toggleFavorite(game.id);
+                  frameRef.current?.focus();
+                }}
+                data-testid="launcher-favorite"
+              >
+                {favorited ? "★" : "☆"}
+              </button>
+            )}
+            <button
+              type="button"
+              className="gu-btn gu-btn--sm hidden md:inline-flex"
+              onClick={onRetry}
+              title="Restart game"
+              data-testid="launcher-restart"
+            >
+              ↻ Restart
+            </button>
+            {canHopNext && (
+              <button
+                type="button"
+                className="gu-btn gu-btn--sm hidden lg:inline-flex"
+                onClick={(e) => hopRandomNext(e.currentTarget)}
+                title="Jump to another random world"
+                data-testid="launcher-next"
+              >
+                Next 🎲
+              </button>
+            )}
+            {game.controls.length > 0 && (
+              <button
+                type="button"
+                className="gu-btn gu-btn--sm"
+                aria-expanded={controlsOpen}
+                onClick={() => setControlsOpen((o) => !o)}
+                data-testid="launcher-controls-toggle"
+              >
+                <span className="hidden sm:inline">Controls</span>
+                <span className="sm:hidden">?</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="gu-btn gu-btn--sm hidden sm:inline-flex"
+              onClick={() => {
+                setControlsOpen(false);
+                setHudHidden(true);
+                frameRef.current?.focus();
+              }}
+              title="Hide top bar for theater view"
+              data-testid="launcher-hud-toggle"
+            >
+              Hide bar
+            </button>
+            <button
+              type="button"
+              className="gu-btn gu-btn--sm"
+              onClick={toggleFullscreen}
+              disabled={!fsSupported}
+            >
+              <span className="hidden sm:inline">{isFs ? "Exit fullscreen" : "Fullscreen"}</span>
+              <span className="sm:hidden">{isFs ? "⤡" : "⤢"}</span>
+            </button>
+            <button type="button" className="gu-btn gu-btn--sm" onClick={exit}>
+              Exit
+            </button>
+          </div>
+        </header>
+      ) : (
+        <button
+          type="button"
+          className="gu-launcher-restore"
+          onClick={() => {
+            setHudHidden(false);
+            frameRef.current?.focus();
+          }}
+          aria-label="Show launcher bar"
+          data-testid="launcher-hud-restore"
+        >
+          Show HUD ▼
         </button>
-        <div className="min-w-0 flex-1 text-center">
-          <p className="truncate font-display text-[0.7rem] font-bold tracking-[0.22em] uppercase">{game.title}</p>
-          <p className="hidden text-[0.7rem] tracking-[0.2em] text-dim sm:block">{statusLabel(game.status)}{game.version ? ` | V${game.version}` : ""}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            className="gu-btn gu-btn--sm hidden sm:inline-flex"
-            onClick={() => frameRef.current?.focus()}
-            disabled={phase !== "ready"}
-            title="Give keyboard focus to the game"
+      )}
+
+      {controlsOpen && !hudHidden && (
+        <>
+          <div
+            className="fixed inset-0 z-30 bg-black/45"
+            onClick={() => {
+              setControlsOpen(false);
+              frameRef.current?.focus();
+            }}
+            aria-hidden
+          />
+          <aside
+            role="dialog"
+            aria-label={`${game.title} controls`}
+            data-testid="launcher-controls-popover"
+            className="gu-panel gu-clip-sm absolute right-3 top-[62px] z-40 w-[min(360px,calc(100vw-1.5rem))] p-5 sm:right-5"
           >
-            Focus
-          </button>
-          <button type="button" className="gu-btn gu-btn--sm" onClick={toggleFullscreen} disabled={!fsSupported}>
-            <span className="hidden sm:inline">{isFs ? "Exit fullscreen" : "Fullscreen"}</span>
-            <span className="sm:hidden">{isFs ? "⤡" : "⤢"}</span>
-          </button>
-          <button type="button" className="gu-btn gu-btn--sm" onClick={exit}>
-            Exit
-          </button>
-        </div>
-      </header>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="gu-kicker" style={{ color: "var(--c1)" }}>
+                  Controls Guide
+                </p>
+                <h2 className="gu-title mt-1 text-lg">{game.title}</h2>
+              </div>
+              <button
+                type="button"
+                className="gu-chip"
+                onClick={() => {
+                  setControlsOpen(false);
+                  frameRef.current?.focus();
+                }}
+              >
+                Resume
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-dim">{game.description}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {game.controls.map((c) => (
+                <kbd key={c} className="gu-key">
+                  {c}
+                </kbd>
+              ))}
+            </div>
+          </aside>
+        </>
+      )}
 
       <div ref={wrapRef} className="relative min-h-0 flex-1 bg-black">
         {src && (
@@ -179,7 +341,6 @@ function LauncherInner({
             src={src}
             title={`${game.title} — game`}
             className="absolute inset-0 h-full w-full border-0 bg-black"
-            // Same-origin games need storage access; everything else is withheld (no top-navigation, no parent access beyond origin).
             sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-modals allow-popups allow-downloads"
             allow="fullscreen; autoplay; gamepad; clipboard-write; accelerometer; gyroscope; xr-spatial-tracking"
             referrerPolicy="no-referrer"
@@ -193,19 +354,39 @@ function LauncherInner({
 
         {phase === "loading" && (
           <div
-            className={`absolute inset-0 z-20 grid place-items-center px-6 ${showLoadingOverlay ? "bg-[#07080c]" : "pointer-events-none bg-transparent"}`}
+            className={`absolute inset-0 z-20 grid place-items-center overflow-hidden px-6 ${
+              showLoadingOverlay ? "bg-[#05070e]" : "pointer-events-none bg-transparent"
+            }`}
             role="status"
             aria-live="polite"
             data-testid="game-loading"
           >
             {showLoadingOverlay && (
-              <div className="gu-fallback-orb left-[15%] top-[20%] h-72 w-72" style={{ background: "var(--c1)" }} aria-hidden />
+              <>
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-22 blur-2xl scale-110"
+                  aria-hidden
+                >
+                  <GameArt game={game} variant="banner" className="h-full w-full" />
+                </div>
+                <div
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(5,7,14,0.45),#05070e_78%)]"
+                  aria-hidden
+                />
+                <div
+                  className="gu-fallback-orb left-[15%] top-[20%] h-72 w-72"
+                  style={{ background: "var(--c1)" }}
+                  aria-hidden
+                />
+              </>
             )}
             <div className={`relative w-full max-w-xl text-center ${showLoadingOverlay ? "" : "opacity-0"}`}>
-              <p className="gu-kicker">Loading</p>
+              <p className="gu-kicker" style={{ color: "var(--c1)" }}>
+                {theme.world} · {game.genre}
+              </p>
               <h1 className="gu-title gu-glow-text mt-3 text-3xl sm:text-5xl">{game.title}</h1>
               <div
-                className="gu-bar mt-10"
+                className="gu-bar mt-9"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -218,6 +399,18 @@ function LauncherInner({
                 <span className="gu-pulse">{loaderText(progress)}</span>
                 <span>{Math.round(progress)}%</span>
               </p>
+              {game.controls.length > 0 && (
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
+                  <span className="font-display text-[0.58rem] tracking-[0.2em] uppercase text-dim">
+                    Controls:
+                  </span>
+                  {game.controls.slice(0, 6).map((c) => (
+                    <kbd key={c} className="gu-key">
+                      {c}
+                    </kbd>
+                  ))}
+                </div>
+              )}
               {slow && (
                 <div className="mt-8">
                   <p className="text-amber">This is taking longer than expected.</p>
