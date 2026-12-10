@@ -1,12 +1,15 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "ai-beast-world",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild src/game/__tests__/modelsAndData.test.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/modelsAndData.test.mjs && node node_modules/.cache/modelsAndData.test.mjs",
+    "check": "npm run typecheck && npm run test"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

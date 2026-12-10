@@ -8,6 +8,7 @@ interface ProceduralRifleProps {
   boltCycleProgress?: number; // 0..1
   reloadProgress?: number; // 0..1
   muzzleFlashIntensity?: number; // 0..1
+  firstPersonHands?: boolean;
   scale?: number;
 }
 
@@ -17,6 +18,7 @@ export const ProceduralRifle: React.FC<ProceduralRifleProps> = ({
   boltCycleProgress = 0,
   reloadProgress = 0,
   muzzleFlashIntensity = 0,
+  firstPersonHands = false,
   scale = 1,
 }) => {
   const cfg: WeaponLoadoutConfig = { ...DEFAULT_LOADOUT_CONFIG, ...(loadout ?? {}) };
@@ -221,20 +223,39 @@ export const ProceduralRifle: React.FC<ProceduralRifleProps> = ({
         </mesh>
       )}
 
-      {/* Articulated Bolt Handle */}
-      <group
-        position={[0.036, 0.038, 0.02 + boltSlideZ]}
-        rotation={[0, 0, -boltLiftRot]}
-      >
-        <mesh position={[0.032, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.008, 0.008, 0.065, 8]} />
-          <meshStandardMaterial color="#9ca3af" metalness={0.9} roughness={0.2} />
+      {/* Articulated Bolt Handle + Receiver Bolt Carrier */}
+      <group position={[0, 0.038, 0.02 + boltSlideZ]}>
+        <mesh position={[0.018, 0, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.014, 0.014, 0.16, 10]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} />
         </mesh>
-        <mesh position={[0.066, 0, 0]}>
-          <sphereGeometry args={[0.017, 10, 10]} />
-          <meshStandardMaterial color="#111827" metalness={0.5} roughness={0.4} />
-        </mesh>
+        <group position={[0.036, 0, 0]} rotation={[0, 0, -boltLiftRot]}>
+          <mesh position={[0.032, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.008, 0.008, 0.065, 8]} />
+            <meshStandardMaterial color="#9ca3af" metalness={0.9} roughness={0.2} />
+          </mesh>
+          <mesh position={[0.066, 0, 0]}>
+            <sphereGeometry args={[0.017, 10, 10]} />
+            <meshStandardMaterial color="#111827" metalness={0.5} roughness={0.4} />
+          </mesh>
+        </group>
       </group>
+
+      {/* Spinning Ejected Brass Casing during Bolt Cycle (0.28 .. 0.78) */}
+      {boltCycleProgress > 0.28 && boltCycleProgress < 0.78 && weapon.action === 'bolt' && (() => {
+        const u = (boltCycleProgress - 0.28) / 0.5;
+        const bx = 0.05 + u * 0.34;
+        const by = 0.05 + u * 0.18 - u * u * 0.36;
+        const bz = 0.02 + u * 0.09;
+        return (
+          <group position={[bx, by, bz]} rotation={[u * 11, u * 7, u * 14]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.0065, 0.0075, 0.048, 8]} />
+              <meshStandardMaterial color="#eab308" metalness={0.92} roughness={0.18} />
+            </mesh>
+          </group>
+        );
+      })()}
 
       {/* Detachable Magazine (animates on reload) */}
       <mesh
@@ -335,9 +356,16 @@ export const ProceduralRifle: React.FC<ProceduralRifleProps> = ({
         </mesh>
       )}
 
-      {/* Cosmetic Hanging Weapon Charm */}
+      {/* Cosmetic Hanging Weapon Charm with Bolt/Reload Inertia Swing */}
       {charmAtt.charmType && charmAtt.charmType !== 'none' && (
-        <group position={[-0.045, -0.015, 0.04]}>
+        <group
+          position={[-0.045, -0.015, 0.04]}
+          rotation={[
+            Math.sin((boltCycleProgress + reloadProgress) * Math.PI * 4) * 0.38,
+            0,
+            -0.12 - Math.abs(Math.sin(boltCycleProgress * Math.PI * 2)) * 0.25,
+          ]}
+        >
           <mesh position={[0, -0.028, 0]}>
             <cylinderGeometry
               args={[
@@ -363,6 +391,68 @@ export const ProceduralRifle: React.FC<ProceduralRifleProps> = ({
           </mesh>
         </group>
       )}
+
+      {/* 1st-Person Tactical Gloved Hands (Support Hand Mag-Reload + Trigger Hand Bolt-Rack) */}
+      {firstPersonHands && (() => {
+        const magZ = isBullpup ? 0.32 : -0.06;
+        const reloading = reloadProgress > 0.02 && reloadProgress < 0.96;
+        const racking = boltCycleProgress > 0.02 && boltCycleProgress < 0.98 && weapon.action === 'bolt';
+
+        // Support hand transitions smoothly from forend to magazine well during reload
+        const lBlend = reloading
+          ? reloadProgress < 0.2
+            ? reloadProgress / 0.2
+            : reloadProgress > 0.8
+            ? (0.96 - reloadProgress) / 0.16
+            : 1
+          : 0;
+        const lx = -0.032 * (1 - lBlend) - 0.015 * lBlend;
+        const ly = -0.045 * (1 - lBlend) + (-0.08 - magHeight * 0.6 + magDropY) * lBlend;
+        const lz = -0.38 * (1 - lBlend) + magZ * lBlend;
+
+        // Right hand transitions from pistol grip to bolt knob when cycling bolt
+        const rBlend = racking
+          ? boltCycleProgress < 0.16
+            ? boltCycleProgress / 0.16
+            : boltCycleProgress > 0.86
+            ? (0.98 - boltCycleProgress) / 0.12
+            : 1
+          : 0;
+        const knobX = 0.036 + Math.cos(boltLiftRot) * 0.066;
+        const knobY = 0.038 + Math.sin(boltLiftRot) * 0.066;
+        const knobZ = 0.02 + boltSlideZ;
+        const rx = 0.015 * (1 - rBlend) + knobX * rBlend;
+        const ry = -0.085 * (1 - rBlend) + knobY * rBlend;
+        const rz = 0.15 * (1 - rBlend) + knobZ * rBlend;
+
+        return (
+          <>
+            {/* Left Support Forearm + Tactical Glove */}
+            <group position={[lx, ly, lz]}>
+              <mesh>
+                <boxGeometry args={[0.068, 0.056, 0.082]} />
+                <meshStandardMaterial color="#18181b" roughness={0.78} />
+              </mesh>
+              <mesh position={[-0.085, -0.065, 0.16]} rotation={[0.38, 0.36, -0.24]}>
+                <boxGeometry args={[0.072, 0.072, 0.34]} />
+                <meshStandardMaterial color="#2f3b2f" roughness={0.82} />
+              </mesh>
+            </group>
+
+            {/* Right Trigger / Bolt-Cycling Forearm + Tactical Glove */}
+            <group position={[rx, ry, rz]}>
+              <mesh>
+                <boxGeometry args={[0.064, 0.058, 0.078]} />
+                <meshStandardMaterial color="#18181b" roughness={0.78} />
+              </mesh>
+              <mesh position={[0.075, -0.055, 0.18]} rotation={[0.28, -0.26, 0.18]}>
+                <boxGeometry args={[0.074, 0.074, 0.36]} />
+                <meshStandardMaterial color="#2f3b2f" roughness={0.82} />
+              </mesh>
+            </group>
+          </>
+        );
+      })()}
 
       {/* Dynamic Muzzle Flash */}
       {muzzleFlashIntensity > 0.02 && !hasSuppressor && (

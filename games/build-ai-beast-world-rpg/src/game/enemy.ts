@@ -53,7 +53,7 @@ export class Enemy {
   constructor(g: Game, kind: string, x: number, z: number, biome: number, lvlScale = 1) {
     this.g = g; this.kind = kind; this.def = ENEMIES[kind]; this.biome = biome;
     this.name = NAMES[kind]?.[biome] ?? this.def.name;
-    this.model = kind === "warden" ? buildWarden() : buildEnemy(kind, TINTS[kind]?.[biome] ?? 0x777777);
+    this.model = kind === "warden" ? buildWarden() : buildEnemy(kind, TINTS[kind]?.[biome] ?? 0x777777, biome);
     this.root = this.model.root;
     for (const m of this.model.mats) { m.userData.e = m.emissive.clone(); m.userData.ei = m.emissiveIntensity; }
     this.maxHp = this.hp = Math.round(this.def.hp * lvlScale);
@@ -262,27 +262,90 @@ export class Enemy {
   }
 
   animate(dt: number) {
-    const pr = this.model.parts, legs = this.model.legs;
+    const pr = this.model.parts, legs = this.model.legs, knees = this.model.knees;
     this.walk += this.spd * dt * 1.1;
     const amp = clamp(this.spd / 8, 0, 1) * 0.8;
-    legs.forEach((l, i) => { l.rotation.x = Math.sin(this.walk + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * amp; });
+    legs.forEach((l, i) => {
+      const phase = this.walk + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0);
+      if (this.kind === "kite") {
+        l.rotation.x = 0.45 + Math.sin(this.time * 4 + i) * 0.12;
+      } else {
+        l.rotation.x = Math.sin(phase) * amp;
+        if (knees?.[i]) {
+          knees[i].rotation.x = Math.max(0, -Math.sin(phase)) * 0.72 * amp;
+        }
+      }
+    });
     const body = pr.body;
+    const baseY = (body.userData.baseY as number | undefined) ?? 0;
     this.model.tail?.forEach((s, i) => { s.rotation.y = Math.sin(this.time * 4 - i * 0.7) * 0.25; s.rotation.x = Math.sin(this.time * 3 - i * 0.5) * 0.12; });
-    let tilt = 0, roll = 0;
+    let tilt = 0, roll = 0, crouchOffset = 0;
     if (this.state === "windup") tilt = -0.35 * Math.min(1, this.windProg * 1.5);
     else if (this.state === "attack") tilt = 0.3;
     else if (this.state === "stagger") roll = Math.sin(this.t * 40) * 0.12;
     else if (this.state === "dizzy") { roll = Math.sin(this.t * 6) * 0.15; tilt = 0.12; }
     else if (this.state === "launched") tilt = -0.9;
-    if (this.kind === "kite") {
-      const f = Math.sin(this.time * (this.state === "stagger" ? 4 : 13)) * 0.7;
-      pr.wL.rotation.z = f; pr.wR.rotation.z = -f; tilt = this.state === "attack" || this.state === "windup" ? -0.3 : 0.15;
+
+    if (this.kind === "skitter") {
+      if (this.state === "windup") { crouchOffset = -0.14 * Math.min(1, this.windProg * 1.6); }
+      if (pr.jawL && pr.jawR) {
+        const snap = this.state === "attack" ? -0.45 : this.state === "windup" ? 0.55 * Math.min(1, this.windProg * 1.5) : 0.08 + Math.sin(this.time * 5.5) * 0.08;
+        pr.jawL.rotation.y += (-snap - pr.jawL.rotation.y) * Math.min(1, dt * 16);
+        pr.jawR.rotation.y += (snap - pr.jawR.rotation.y) * Math.min(1, dt * 16);
+      }
+    } else if (this.kind === "horn" && pr.head) {
+      const wantHead = this.state === "windup" && this.atk?.name === "charge"
+        ? 0.45 * Math.min(1, this.windProg * 1.5)
+        : this.state === "attack" && this.atk?.name === "gore"
+          ? -0.58
+          : this.state === "attack"
+            ? 0.36
+            : Math.sin(this.time * 2.2) * 0.06;
+      pr.head.rotation.x += (wantHead - pr.head.rotation.x) * Math.min(1, dt * 12);
+    } else if (this.kind === "kite") {
+      const rate = this.state === "stagger" ? 4 : 13;
+      const f = Math.sin(this.time * rate) * 0.72;
+      const fTip = Math.sin(this.time * rate - 0.9) * 0.45;
+      pr.wL.rotation.z = f; pr.wR.rotation.z = -f;
+      if (pr.wLTip && pr.wRTip) { pr.wLTip.rotation.z = fTip; pr.wRTip.rotation.z = -fTip; }
+      tilt = this.state === "attack" || this.state === "windup" ? -0.32 : 0.15;
       this.model.tail?.forEach((s, i) => { s.rotation.x = Math.sin(this.time * 5 - i) * 0.3; });
+    } else if (this.kind === "colossus" && pr.armL && pr.armR) {
+      let aL = -Math.sin(this.walk) * 0.45 * amp, aR = Math.sin(this.walk) * 0.45 * amp;
+      let eL = -0.25, eR = -0.25;
+      if (this.state === "windup" && this.atk) {
+        const wk = Math.min(1, this.windProg * 1.4);
+        if (this.atk.name === "slam") { aL = -2.6 * wk; aR = -2.6 * wk; eL = -0.45; eR = -0.45; }
+        else if (this.atk.name === "sweep") { aR = -1.7 * wk; aL = 0.4 * wk; eR = -0.6; }
+        else if (this.atk.name === "roll") { aL = -1.2; aR = -1.2; eL = -1.1; eR = -1.1; tilt = 0.55 * wk; }
+      } else if (this.state === "attack" && this.atk) {
+        if (this.atk.name === "slam") { aL = 0.85; aR = 0.85; eL = -0.15; eR = -0.15; crouchOffset = -0.25; }
+        else if (this.atk.name === "sweep") { aR = 0.75; aL = -0.3; eR = -0.12; }
+        else if (this.atk.name === "roll") { aL = -1.3; aR = -1.3; eL = -1.2; eR = -1.2; tilt = this.time * 9; }
+      }
+      pr.armL.rotation.x += (aL - pr.armL.rotation.x) * Math.min(1, dt * 12);
+      pr.armR.rotation.x += (aR - pr.armR.rotation.x) * Math.min(1, dt * 12);
+      if (pr.elbowL && pr.elbowR) {
+        pr.elbowL.rotation.x += (eL - pr.elbowL.rotation.x) * Math.min(1, dt * 12);
+        pr.elbowR.rotation.x += (eR - pr.elbowR.rotation.x) * Math.min(1, dt * 12);
+      }
+      if (pr.core) pr.core.scale.setScalar(1 + Math.sin(this.time * 4.5) * 0.12);
     }
-    body.rotation.x += (tilt - body.rotation.x) * Math.min(1, dt * 14);
+
+    if (this.kind === "colossus" && this.state === "attack" && this.atk?.name === "roll") {
+      body.rotation.x = tilt;
+    } else {
+      body.rotation.x += (tilt - body.rotation.x) * Math.min(1, dt * 14);
+    }
     body.rotation.z += (roll - body.rotation.z) * Math.min(1, dt * 14);
-    if (this.kind === "grazer" && pr.head) pr.head.rotation.x = Math.sin(this.time * 1.5) * 0.3 + (this.fleeing ? 0 : 0.4);
-    body.position.y = Math.abs(Math.sin(this.walk)) * 0.08 * (amp > 0.1 ? 1 : 0);
+    if (this.kind === "grazer" && pr.head) {
+      pr.head.rotation.x = Math.sin(this.time * 1.5) * 0.3 + (this.fleeing ? -0.1 : 0.42);
+      if (pr.earL && pr.earR) {
+        const flick = Math.sin(this.time * 6) * 0.14;
+        pr.earL.rotation.z = flick; pr.earR.rotation.z = -flick;
+      }
+    }
+    body.position.y = baseY + crouchOffset + Math.abs(Math.sin(this.walk)) * 0.08 * (amp > 0.1 ? 1 : 0);
     if (this.alertSprite) { this.alertSprite.material.opacity -= dt * 1.2; this.alertSprite.position.y += dt; if (this.alertSprite.material.opacity <= 0) { this.root.remove(this.alertSprite); this.alertSprite = undefined; } }
   }
   animDead() {
@@ -470,8 +533,10 @@ export class Warden extends Enemy {
   constructor(g: Game, x: number, z: number) {
     super(g, "warden", x, z, 0, 1);
     this.isBoss = true; this.superArmor = true; this.radius = 3.4; this.height = 9; this.aggroR = 0; this.state = "dormant";
-    this.model.parts.body.position.y = -1.2; this.model.parts.head.rotation.x = 0.6;
+    const baseY = (this.model.parts.body.userData.baseY as number | undefined) ?? 3.2;
+    this.model.parts.body.position.y = baseY - 1.2; this.model.parts.head.rotation.x = 0.6;
     this.model.legs.forEach((l) => (l.rotation.x = -0.6));
+    this.model.knees?.forEach((kn) => (kn.rotation.x = 0.7));
   }
   begin() { this.dormant = false; this.started = true; this.setState("intro"); this.aggro = true; }
   phaseSpeed() { return this.phase === 1 ? 1 : this.phase === 2 ? 1.12 : 1.28; }
@@ -524,9 +589,11 @@ export class Warden extends Enemy {
     if (this.state === "dormant") return;
     if (this.state === "intro") {
       const k = Math.min(1, this.t / 3.2);
-      this.model.parts.body.position.y = -1.2 * (1 - k * k);
+      const baseY = (this.model.parts.body.userData.baseY as number | undefined) ?? 3.2;
+      this.model.parts.body.position.y = baseY - 1.2 * (1 - k * k);
       this.model.parts.head.rotation.x = 0.6 * (1 - k);
       this.model.legs.forEach((l) => (l.rotation.x = -0.6 * (1 - k)));
+      this.model.knees?.forEach((kn) => (kn.rotation.x = 0.7 * (1 - k)));
       if (this.t > 3.2) { this.setState("chase"); this.cd = 0.8; }
       return;
     }
@@ -675,7 +742,8 @@ export class Warden extends Enemy {
   }
   animDead() {
     const k = Math.min(1, this.deadT / 3.5);
-    this.model.parts.body.position.y = -2.5 * k;
+    const baseY = (this.model.parts.body.userData.baseY as number | undefined) ?? 3.2;
+    this.model.parts.body.position.y = baseY - 2.5 * k;
     this.model.parts.body.rotation.x = -0.4 * k;
     this.model.parts.head.rotation.x = 0.9 * k;
     if (this.deadT > 0.1 && Math.random() < 0.5) this.g.fx.burst(this.pos.clone().setY(this.pos.y + 2 + Math.random() * 6), 3, 0x9ff0ff, 8, 1, 0.8, -2);
@@ -684,24 +752,34 @@ export class Warden extends Enemy {
   animate(dt: number) {
     super.animate(dt);
     const pr = this.model.parts;
+    if (pr.runeRing) pr.runeRing.rotation.z += dt * (this.state === "exposed" ? 4.5 : 1.4 * this.phase);
     if (this.state === "dead" || this.state === "intro" || this.state === "dormant" || this.state === "phase") return;
     const body = pr.body as THREE.Group;
-    let ar = 0.1 + Math.sin(this.time * 1.5) * 0.04, al = ar, az = 0, bz = 0;
+    let ar = 0.1 + Math.sin(this.time * 1.5) * 0.04, al = ar, az = 0, bz = 0, eR = -0.28, eL = -0.25;
     const a = this.atk;
     if (this.state === "windup" && a) {
       const k = Math.min(1, this.windProg);
-      if (a.name === "cleave") { ar = -1.2 - k * 0.6; az = 1.4 * k; bz = k * 0.4; }
-      else if (a.name === "slam") { ar = -3.0 * k; al = -2.0 * k; }
-      else if (a.name === "charge") { ar = -0.4; body.rotation.x = k * 0.3; }
-      else { ar = -2.8 * k; al = -2.8 * k; }
+      if (a.name === "cleave") { ar = -1.2 - k * 0.6; az = 1.4 * k; bz = k * 0.4; eR = -0.55 * k; }
+      else if (a.name === "slam") { ar = -2.9 * k; al = -2.0 * k; eR = -0.45; eL = -0.45; }
+      else if (a.name === "charge") { ar = -0.4; body.rotation.x = k * 0.3; eR = -0.5; }
+      else { ar = -2.75 * k; al = -2.75 * k; eR = -0.35; eL = -0.35; }
     } else if (this.state === "attack" && a) {
-      if (a.name === "cleave") { ar = -1.2; az = -1.4; bz = -0.5; }
-      else if (a.name === "slam") { ar = 0.9; al = 0.5; }
+      if (a.name === "cleave") { ar = -1.2; az = -1.4; bz = -0.5; eR = -0.08; }
+      else if (a.name === "slam") { ar = 0.9; al = 0.5; eR = -0.1; eL = -0.1; }
       else if (a.name === "charge") { ar = 0.2; body.rotation.x = 0.35; }
-    } else if (this.state === "exposed") { ar = 0.5; al = 0.5; body.rotation.x = 0.25; pr.head.rotation.x = 0.5; }
+    } else if (this.state === "exposed") {
+      ar = 0.5; al = 0.5; eR = -0.6; eL = -0.6; body.rotation.x = 0.28; pr.head.rotation.x = 0.5;
+      const baseY = (body.userData.baseY as number | undefined) ?? 3.2;
+      body.position.y = baseY - 0.55;
+      this.model.knees?.forEach((kn) => (kn.rotation.x = 0.55));
+    }
     pr.armR.rotation.x += (ar - pr.armR.rotation.x) * Math.min(1, dt * 14);
     pr.armR.rotation.z += (az - pr.armR.rotation.z) * Math.min(1, dt * 14);
     pr.armL.rotation.x += (al - pr.armL.rotation.x) * Math.min(1, dt * 14);
+    if (pr.elbowR && pr.elbowL) {
+      pr.elbowR.rotation.x += (eR - pr.elbowR.rotation.x) * Math.min(1, dt * 14);
+      pr.elbowL.rotation.x += (eL - pr.elbowL.rotation.x) * Math.min(1, dt * 14);
+    }
     body.rotation.z += (bz - body.rotation.z) * Math.min(1, dt * 12);
     if (this.state !== "exposed") pr.head.rotation.x += (0 - pr.head.rotation.x) * Math.min(1, dt * 8);
     const cg = pr.coreGlow as THREE.Sprite;

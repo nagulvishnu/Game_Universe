@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../dist";
 
 @theme {
   --font-display: 'Orbitron', 'Eurostile', 'Bahnschrift', system-ui, sans-serif;

@@ -5,7 +5,7 @@ import { Environment } from "./env";
 import { FX } from "./fx";
 import { audio } from "./audio";
 import { input } from "./input";
-import { buildPlayer, buildVesper, type Model } from "./models";
+import { buildPlayer, buildVesper, applyPlayerGear, type Model } from "./models";
 import { Enemy, Beast, Warden, angDiff } from "./enemy";
 import { QUESTS, TABLETS, GEAR, gearById, gearScore, RARITY, RARITY_COL, type Gear, type Slot } from "./data";
 import { addScore, getName } from "./store";
@@ -263,6 +263,7 @@ export class Game {
     p.pos.set(0, 0, 0); p.pos.y = w.ground(0, 0); p.vel.set(0, 0, 0); p.yaw = 0.3; p.vy = 0;
     p.level = 1; p.xp = 0; p.sp = 0; this.skills = {};
     this.owned = new Set(["rustblade", "wanderrags"]); this.equipped = { weapon: "rustblade", armor: "wanderrags", charm: null };
+    applyPlayerGear(this.pm, this.equipped);
     p.hp = this.maxHp(); p.st = this.maxSt(); p.en = 0; p.cores = 1; p.coreT = 0;
     p.grounded = true; p.swim = p.dive = p.climb = p.glide = p.mounted = p.flying = false; p.act = null; p.dead = false;
     p.cd = { s1: 0, s2: 0, vs: 0, sense: 0 }; p.counter = 0; p.iframes = 0; p.stagger = 0; p.o2 = 18; p.blocking = false; p.charging = false; p.charge = 0;
@@ -780,12 +781,22 @@ export class Game {
     this.owned.add(g.id);
     const cur = this.equipped[g.slot];
     const better = !cur || gearScore(g) > gearScore(gearById(cur));
-    if (better) this.equipped[g.slot] = g.id;
+    if (better) {
+      this.equipped[g.slot] = g.id;
+      applyPlayerGear(this.pm, this.equipped);
+    }
     if (!quiet) this.toast(`${better ? "Equipped" : "Found"}: ${g.name} (${RARITY[g.rarity]})`, RARITY_COL[g.rarity]);
     const mh = this.maxHp(); if (better) this.p.hp = Math.min(mh, this.p.hp + (g.hp || 0));
     return true;
   }
-  equip(id: string) { const g = gearById(id); if (this.owned.has(id)) { this.equipped[g.slot] = id; audio.ui(); } }
+  equip(id: string) {
+    const g = gearById(id);
+    if (this.owned.has(id)) {
+      this.equipped[g.slot] = id;
+      applyPlayerGear(this.pm, this.equipped);
+      audio.ui();
+    }
+  }
   spendSkill(id: string) {
     const d = SKILL_DEFS.find((s) => s.id === id)!; const p = this.p;
     if (p.sp > 0 && this.sk(id) < d.max) { p.sp--; this.skills[id] = this.sk(id) + 1; audio.pickup(); p.hp = Math.min(this.maxHp(), p.hp + 40); }
@@ -1296,8 +1307,9 @@ export class Game {
       case "charging": {
         p.charge += dt / 0.7; p.charging = true;
         const t = this.tmpV; this.pm.parts.tip.getWorldPosition(t);
-        if (Math.random() < 0.7) this.fx.emit(t.x + (Math.random() - 0.5) * 2.5, t.y + (Math.random() - 0.5) * 2.5, t.z + (Math.random() - 0.5) * 2.5, 0, 0, 0, 0x9ff0ff, 0.5, 0.25, 0, 0);
-        if (p.charge >= 1 && !a.data.full) { a.data.full = 1; audio.tone(1000, 0.2, "triangle", 0.1, 400); this.fx.ring(p.pos, 0x9ff0ff, 0.5, 3, 0.3, 1); }
+        const wCol = (this.pm.parts.sword.userData.trailColor as number) ?? 0x9ff0ff;
+        if (Math.random() < 0.7) this.fx.emit(t.x + (Math.random() - 0.5) * 2.5, t.y + (Math.random() - 0.5) * 2.5, t.z + (Math.random() - 0.5) * 2.5, 0, 0, 0, wCol, 0.5, 0.25, 0, 0);
+        if (p.charge >= 1 && !a.data.full) { a.data.full = 1; audio.tone(1000, 0.2, "triangle", 0.1, 400); this.fx.ring(p.pos, wCol, 0.5, 3, 0.3, 1); }
         if (!input.down("attack")) {
           if (p.charge >= 0.72) this.startSpin(p.charge >= 1 ? 1.25 : 1); else { p.act = null; p.charging = false; }
           p.charge = 0;
@@ -1667,16 +1679,39 @@ export class Game {
     v.walk += v.spd * dt * 1.0;
     const amp = clamp(v.spd / 8, 0, 1) * 0.8;
     const flying = airborne || hover > 0.5 || (p.mounted && (p.glide || p.flying));
-    this.vm.legs.forEach((l, i) => { l.rotation.x = flying ? -0.6 : Math.sin(v.walk * 1.2 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI * 0.6 : 0)) * amp; });
-    this.vm.tail!.forEach((s, i) => { s.rotation.y = Math.sin(v.t * 3 - i * 0.8) * (0.25 + amp * 0.15); s.rotation.x = 0.1 + Math.sin(v.t * 2 - i * 0.5) * 0.1; });
-    pr.body.position.y = Math.abs(Math.sin(v.walk * 1.2)) * 0.08 * amp;
-    pr.head.rotation.x = v.sniff ? 0.5 + Math.sin(v.t * 6) * 0.1 : Math.sin(v.t * 1.3) * 0.05;
+    this.vm.legs.forEach((l, i) => {
+      const phase = v.walk * 1.2 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI * 0.6 : 0);
+      l.rotation.x = flying ? -0.65 : Math.sin(phase) * amp;
+      const hock = this.vm.knees?.[i];
+      if (hock) {
+        hock.rotation.x = flying ? 0.85 : Math.max(0, -Math.sin(phase)) * 0.75 * amp;
+      }
+    });
+    this.vm.tail!.forEach((s, i) => { s.rotation.y = Math.sin(v.t * 3.2 - i * 0.8) * (0.28 + amp * 0.18); s.rotation.x = 0.1 + Math.sin(v.t * 2.2 - i * 0.5) * 0.12; });
+    pr.body.position.y = 0.64 + (flying ? Math.sin(v.t * 3.5) * 0.05 : Math.abs(Math.sin(v.walk * 1.2)) * 0.08 * amp);
+    pr.body.rotation.x = v.state === "strike" ? 0.28 : flying ? -0.08 : Math.sin(v.walk * 1.2) * 0.05 * amp;
+    pr.head.rotation.x = v.sniff ? 0.5 + Math.sin(v.t * 6) * 0.1 : Math.sin(v.t * 1.6) * 0.06;
+    if (pr.jaw) {
+      const wantJaw = v.state === "strike" ? 0.48 : v.alert > 0 ? 0.32 + Math.sin(v.t * 14) * 0.12 : 0.04 + Math.max(0, Math.sin(v.t * 3.2)) * 0.05 * amp;
+      pr.jaw.rotation.x += (wantJaw - pr.jaw.rotation.x) * Math.min(1, dt * 14);
+    }
+    if (pr.earL && pr.earR) {
+      const earPitch = v.alert > 0 || v.sniff ? 0.14 : flying || amp > 0.55 ? -0.48 : -0.16 + Math.sin(v.t * 2.1) * 0.05;
+      pr.earL.rotation.x += (earPitch - pr.earL.rotation.x) * Math.min(1, dt * 10);
+      pr.earR.rotation.x += (earPitch - pr.earR.rotation.x) * Math.min(1, dt * 10);
+    }
     const wingsOn = flying || v.form > 0.2;
     pr.wings.visible = wingsOn;
     if (wingsOn) {
-      const f = flying ? Math.sin(v.t * (v.form > 0.2 ? 7 : 10)) * 0.5 : 0.1;
-      pr.wLg.rotation.z = -0.3 + f; pr.wRg.rotation.z = 0.3 - f;
-      (pr.wm.userData.m as THREE.MeshBasicMaterial).opacity = 0.4 + v.form * 0.45;
+      const rate = v.form > 0.2 ? 7.5 : 10.5;
+      const f = flying ? Math.sin(v.t * rate) * 0.55 : 0.12 + Math.sin(v.t * 2.5) * 0.06;
+      const fTip = flying ? Math.sin(v.t * rate - 0.85) * 0.38 : 0.08;
+      pr.wLg.rotation.z = -0.25 + f; pr.wRg.rotation.z = 0.25 - f;
+      if (pr.wLTip && pr.wRTip) {
+        pr.wLTip.rotation.z = fTip;
+        pr.wRTip.rotation.z = -fTip;
+      }
+      (pr.wm.userData.m as THREE.MeshBasicMaterial).opacity = 0.42 + v.form * 0.45;
     }
     (pr.halo as THREE.Sprite).material.opacity = v.form * 0.75 + (v.alert > 0 ? 0.3 : 0);
     // mounted rider placement
@@ -1732,66 +1767,166 @@ export class Game {
   animatePlayer(dt: number) {
     const p = this.p, pr = this.pm.parts, [legL, legR] = this.pm.legs;
     const body = pr.body, armL = pr.armL, armR = pr.armR, sword = pr.sword, cape = pr.cape, glider = pr.glider;
+    const kneeL = pr.kneeL, kneeR = pr.kneeR, elbowL = pr.elbowL, elbowR = pr.elbowR;
     const startMode = this.mode === "start";
     const spd = startMode ? 0 : p.moveSpeed;
     p.walk += spd * dt * 0.95;
     const k = Math.min(1, spd / 9);
-    const sw = Math.sin(p.walk) * 0.95 * Math.min(1, spd / 5);
+    const strideScale = Math.min(1, spd / 5);
+    const sw = Math.sin(p.walk) * 0.92 * strideScale;
     const f = Math.min(1, dt * 18);
-    const T = { bx: 0, by: 0, bz: 0, bpy: 0, lL: sw, lR: -sw, aLx: -sw * 0.7, aLz: 0.08, aRx: sw * 0.7, aRz: -0.08, sx: 1.25, capeX: 0.12 + k * 0.7, glide: false, sy: 1 };
-    T.bx = p.sprint ? 0.32 : spd > 1 ? 0.14 : 0;
-    const a = p.act;
     const t = this.time;
-    if (!startMode && p.mounted) { T.lL = -1.15; T.lR = -1.15; T.aLx = -0.9; T.aRx = -0.5; T.bx = 0.2 + k * 0.15; }
-    else if (!p.grounded && !p.swim && !p.climb && !startMode) {
-      if (p.glide) { T.bx = 1.25; T.aLx = 0; T.aRx = 0; T.aLz = -1.35; T.aRz = 1.35; T.lL = -0.2; T.lR = 0.2; T.glide = true; T.capeX = 1.3; }
-      else if (p.vy > 0) { T.lL = -0.7; T.lR = 0.35; T.aLx = -2.2; T.aRx = -2.0; T.aLz = -0.3; T.aRz = 0.3; T.bx = 0.05; }
-      else { T.lL = 0.3; T.lR = -0.5; T.aLx = -0.4; T.aRx = -0.4; T.aLz = -1.1; T.aRz = 1.1; }
+    const breath = (1 - k * 0.7) * Math.sin(t * 2.2) * 0.018;
+
+    const T = {
+      bx: 0, by: 0, bz: 0, bpy: 0.86 + breath,
+      lL: sw, lR: -sw,
+      kL: Math.max(0, -Math.sin(p.walk)) * 0.88 * strideScale + (k > 0.1 ? 0.08 : 0.02),
+      kR: Math.max(0, Math.sin(p.walk)) * 0.88 * strideScale + (k > 0.1 ? 0.08 : 0.02),
+      aLx: -sw * 0.68, aLz: 0.09,
+      aRx: sw * 0.68, aRz: -0.09,
+      eL: -0.22 - Math.max(0, sw) * 0.45 - (p.sprint ? 0.35 : 0),
+      eR: -0.24 - Math.max(0, -sw) * 0.42 - (p.sprint ? 0.3 : 0),
+      hx: 0, hy: 0,
+      sx: 1.25, capeX: 0.12 + k * 0.72, glide: false, sy: 1,
+    };
+    T.bx = p.sprint ? 0.32 : spd > 1 ? 0.14 : 0;
+    T.bz = -Math.sin(p.walk) * 0.04 * k;
+
+    // Subtle gaze toward locked target
+    if (this.lockTarget && this.lockTarget.alive && !startMode) {
+      const lt = this.lockTarget;
+      const yawErr = clamp(angDiff(Math.atan2(lt.pos.x - p.pos.x, lt.pos.z - p.pos.z), p.yaw), -0.65, 0.65);
+      T.hy = yawErr * 0.55;
+      T.hx = clamp((p.pos.y - lt.pos.y) * 0.04, -0.28, 0.28);
+    } else {
+      T.hx = -T.bx * 0.45;
     }
-    if (p.swim) { const s = Math.sin(t * 6); T.bx = 1.3; T.by = 0; T.lL = s * 0.6; T.lR = -s * 0.6; T.aLx = -2.6 + s * 0.8; T.aRx = -2.6 - s * 0.8; T.aLz = -0.2; T.aRz = 0.2; T.bpy = -0.55; }
-    if (p.climb) { const s = Math.sin(t * 7); T.bx = -0.2; T.aLx = -2.6 + s * 0.7; T.aRx = -2.6 - s * 0.7; T.lL = s * 0.7; T.lR = -s * 0.7; }
-    if (p.blocking) { T.aRx = -1.5; T.aLx = -1.3; T.aRz = 0.5; T.aLz = -0.4; T.sx = 0.2; T.bx = 0.1; }
-    if (p.charging) { T.aRx = -2.4; T.aRz = -0.6; T.sx = 0.9; T.bx = 0.2; }
+
+    const a = p.act;
+    if (!startMode && p.mounted) {
+      T.lL = -1.15; T.lR = -1.15; T.kL = 1.18; T.kR = 1.18;
+      T.aLx = -0.85; T.aRx = -0.5; T.eL = -0.55; T.eR = -0.4;
+      T.bx = 0.2 + k * 0.15; T.bpy = 0.86;
+    } else if (!p.grounded && !p.swim && !p.climb && !startMode) {
+      if (p.glide) {
+        T.bx = 1.25; T.aLx = 0; T.aRx = 0; T.aLz = -1.35; T.aRz = 1.35;
+        T.eL = -0.18; T.eR = -0.18; T.lL = -0.25; T.lR = 0.15; T.kL = 0.55; T.kR = 0.45;
+        T.glide = true; T.capeX = 1.32; T.hx = -0.65;
+      } else if (p.vy > 0) {
+        T.lL = -0.75; T.lR = 0.25; T.kL = 0.95; T.kR = 0.35;
+        T.aLx = -2.1; T.aRx = -1.9; T.eL = -0.35; T.eR = -0.35;
+        T.aLz = -0.3; T.aRz = 0.3; T.bx = 0.05;
+      } else {
+        T.lL = -0.35; T.lR = -0.55; T.kL = 0.55; T.kR = 0.72;
+        T.aLx = -0.4; T.aRx = -0.4; T.eL = -0.45; T.eR = -0.45;
+        T.aLz = -1.1; T.aRz = 1.1;
+      }
+    }
+    if (p.swim) {
+      const s = Math.sin(t * 6);
+      T.bx = 1.3; T.by = 0; T.lL = s * 0.55; T.lR = -s * 0.55; T.kL = 0.35 + Math.max(0, -s) * 0.45; T.kR = 0.35 + Math.max(0, s) * 0.45;
+      T.aLx = -2.5 + s * 0.8; T.aRx = -2.5 - s * 0.8; T.eL = -0.45; T.eR = -0.45;
+      T.aLz = -0.2; T.aRz = 0.2; T.bpy = 0.31; T.hx = -0.7;
+    }
+    if (p.climb) {
+      const s = Math.sin(t * 7);
+      T.bx = -0.2; T.aLx = -2.5 + s * 0.7; T.aRx = -2.5 - s * 0.7; T.eL = -0.65; T.eR = -0.65;
+      T.lL = -0.45 + s * 0.55; T.lR = -0.45 - s * 0.55; T.kL = 0.75; T.kR = 0.75; T.hx = -0.35;
+    }
+    if (p.blocking) {
+      T.aRx = -1.35; T.aLx = -1.25; T.eR = -1.05; T.eL = -0.95;
+      T.aRz = 0.55; T.aLz = -0.4; T.sx = 0.2; T.bx = 0.12;
+      T.lL = -0.28; T.lR = 0.22; T.kL = 0.38; T.kR = 0.28; T.bpy = 0.8;
+    }
+    if (p.charging) {
+      T.aRx = -2.15; T.eR = -0.85; T.aRz = -0.6; T.sx = 0.9; T.bx = 0.22;
+      T.lL = -0.35; T.lR = 0.28; T.kL = 0.48; T.kR = 0.35; T.bpy = 0.78;
+    }
     let byRot = 0; let spinK = -1;
     if (a) {
       const kk = a.t / a.dur;
       if (a.kind === "atk") {
         const c = COMBO[a.i], ease = clamp(a.t / (c.hit * 2 + 0.05), 0, 1), e2 = 1 - Math.pow(1 - ease, 2);
-        T.aRx = lerp(-2.7, 0.8, e2); T.aRz = c.roll * lerp(1.2, -1.2, e2) - 0.1; T.sx = 1.25; T.bx = 0.25;
-        if (a.i === 3) { spinK = e2; T.aRx = lerp(-3, 1.0, e2); }
-        byRot = -c.roll * 0.9 * (e2 - 0.5);
-      } else if (a.kind === "air") { const e2 = clamp(a.t / 0.2, 0, 1); T.aRx = lerp(-2.6, 0.7, e2); T.aRz = (a.i % 2 ? 1 : -1) * lerp(1, -1, e2); T.bx = 0.2; T.lL = -0.5; T.lR = 0.4; }
-      else if (a.kind === "heavy") { const e2 = clamp((a.t - 0.3) / 0.14, 0, 1); T.aRx = a.t < a.hitT ? lerp(-1, -3.2, clamp(a.t / 0.38, 0, 1)) : lerp(-3.2, 1.2, e2); T.aLx = T.aRx; T.bx = a.t < a.hitT ? -0.25 : 0.55; T.sx = 0.3; }
-      else if (a.kind === "spin") { spinK = clamp(a.t / a.dur, 0, 1) * 2; T.aRx = -1.4; T.aRz = 1.4; T.bx = 0.15; }
-      else if (a.kind === "rush" || a.kind === "gale") { T.bx = 0.75; T.aRx = -1.7; T.aRz = 0; T.aLx = 0.8; T.lL = 0.9; T.lR = -0.9; }
-      else if (a.kind === "dodge") { T.bx = 0.7; T.sy = 0.88; T.lL = 1.0; T.lR = -0.9; T.aLx = 0.8; T.aRx = 0.8; }
-      else if (a.kind === "bloom") { T.aLx = -1.6; T.aRx = -1.6; T.aLz = -0.3; T.aRz = 0.3; }
-      else if (a.kind === "call") { T.aRx = -2.8; T.aRz = 0.3; T.aLx = -0.5; }
-      else if (a.kind === "plunge") { T.aRx = 3.1; T.aLx = 3.1; T.bx = 0.1; T.lL = 0; T.lR = 0; T.sx = 2.5; }
-      else if (a.kind === "ult" || a.kind === "core") { T.aLx = -2.9; T.aRx = -2.9; T.aLz = -0.3; T.aRz = 0.3; T.bx = -0.15; T.bpy = Math.sin(kk * 3.14) * 0.9; T.lL = 0.1; T.lR = -0.1; }
-      else if (a.kind === "wake") { const e = clamp((kk - 0.45) / 0.45, 0, 1); T.bx = lerp(-1.5, 0, e * e); T.bpy = lerp(-0.2, 0, e); T.lL = T.lR = 0; T.aLx = T.aRx = lerp(-0.2, 0, e); }
+        T.aRx = lerp(-2.55, 0.78, e2); T.eR = lerp(-0.85, -0.12, e2);
+        T.aRz = c.roll * lerp(1.2, -1.2, e2) - 0.1; T.sx = 1.25; T.bx = 0.26;
+        T.lL = -0.32; T.lR = 0.26; T.kL = 0.42; T.kR = 0.24;
+        if (a.i === 3) { spinK = e2; T.aRx = lerp(-2.9, 1.0, e2); }
+        byRot = -c.roll * 0.92 * (e2 - 0.5);
+      } else if (a.kind === "air") {
+        const e2 = clamp(a.t / 0.2, 0, 1);
+        T.aRx = lerp(-2.5, 0.7, e2); T.eR = lerp(-0.75, -0.1, e2);
+        T.aRz = (a.i % 2 ? 1 : -1) * lerp(1, -1, e2); T.bx = 0.2; T.lL = -0.55; T.lR = 0.35; T.kL = 0.7; T.kR = 0.45;
+      } else if (a.kind === "heavy") {
+        const e2 = clamp((a.t - 0.3) / 0.14, 0, 1);
+        T.aRx = a.t < a.hitT ? lerp(-1, -3.1, clamp(a.t / 0.38, 0, 1)) : lerp(-3.1, 1.15, e2);
+        T.aLx = T.aRx; T.eR = a.t < a.hitT ? -0.55 : -0.1; T.eL = T.eR;
+        T.bx = a.t < a.hitT ? -0.25 : 0.55; T.sx = 0.3; T.kL = 0.48; T.kR = 0.35;
+      } else if (a.kind === "spin") {
+        spinK = clamp(a.t / a.dur, 0, 1) * 2; T.aRx = -1.4; T.eR = -0.15; T.aRz = 1.4; T.bx = 0.15; T.kL = 0.35; T.kR = 0.35;
+      } else if (a.kind === "rush" || a.kind === "gale") {
+        T.bx = 0.75; T.aRx = -1.7; T.eR = -0.15; T.aRz = 0; T.aLx = 0.8; T.eL = -0.45; T.lL = -0.85; T.lR = 0.75; T.kL = 0.85; T.kR = 0.35;
+      } else if (a.kind === "dodge") {
+        T.bx = 0.72; T.sy = 0.88; T.lL = -0.85; T.lR = 0.75; T.kL = 0.95; T.kR = 0.55; T.aLx = 0.8; T.aRx = 0.8; T.eL = -0.6; T.eR = -0.6;
+      } else if (a.kind === "bloom") {
+        T.aLx = -1.6; T.aRx = -1.6; T.eL = -0.5; T.eR = -0.5; T.aLz = -0.3; T.aRz = 0.3;
+      } else if (a.kind === "call") {
+        T.aRx = -2.75; T.eR = -0.25; T.aRz = 0.3; T.aLx = -0.5;
+      } else if (a.kind === "plunge") {
+        T.aRx = 3.05; T.aLx = 3.05; T.eR = -0.1; T.eL = -0.1; T.bx = 0.1; T.lL = -0.3; T.lR = -0.3; T.kL = 0.6; T.kR = 0.6; T.sx = 2.5;
+      } else if (a.kind === "ult" || a.kind === "core") {
+        T.aLx = -2.85; T.aRx = -2.85; T.eL = -0.2; T.eR = -0.2; T.aLz = -0.3; T.aRz = 0.3; T.bx = -0.15; T.bpy = 0.86 + Math.sin(kk * 3.14) * 0.9; T.lL = -0.2; T.lR = 0.15; T.kL = 0.45; T.kR = 0.35;
+      } else if (a.kind === "wake") {
+        const e = clamp((kk - 0.45) / 0.45, 0, 1);
+        T.bx = lerp(-1.5, 0, e * e); T.bpy = lerp(0.66, 0.86, e); T.lL = T.lR = 0; T.kL = T.kR = lerp(0.6, 0.04, e); T.aLx = T.aRx = lerp(-0.2, 0, e);
+      }
     }
-    if (p.stagger > 0) { T.bx = -0.4; T.aLx = -0.5; T.aRx = -0.5; }
-    if (p.dead) { T.bx = -1.55; T.bpy = -0.7; T.lL = T.lR = 0; T.aLx = T.aRx = 0; }
-    if (a && a.kind === "wake" && !startMode) { /* handled */ }
+    if (p.stagger > 0) { T.bx = -0.4; T.aLx = -0.5; T.aRx = -0.5; T.eL = -0.6; T.eR = -0.6; T.kL = 0.4; T.kR = 0.4; }
+    if (p.dead) { T.bx = -1.55; T.bpy = 0.18; T.lL = T.lR = 0; T.kL = T.kR = 0.15; T.aLx = T.aRx = 0; }
+
     body.rotation.x += (T.bx - body.rotation.x) * f;
     body.rotation.z += (T.bz - body.rotation.z) * f;
     body.rotation.y = spinK >= 0 ? spinK * 6.283 : body.rotation.y + (byRot - body.rotation.y) * f;
-    body.position.y += (T.bpy + Math.abs(Math.sin(p.walk)) * 0.05 * k - body.position.y) * f;
+    body.position.y += (T.bpy + Math.abs(Math.sin(p.walk)) * 0.055 * k - body.position.y) * f;
     legL.rotation.x += (T.lL - legL.rotation.x) * f; legR.rotation.x += (T.lR - legR.rotation.x) * f;
+    if (kneeL && kneeR) {
+      kneeL.rotation.x += (T.kL - kneeL.rotation.x) * f;
+      kneeR.rotation.x += (T.kR - kneeR.rotation.x) * f;
+    }
     armL.rotation.x += (T.aLx - armL.rotation.x) * f; armR.rotation.x += (T.aRx - armR.rotation.x) * f;
     armL.rotation.z += (T.aLz - armL.rotation.z) * f; armR.rotation.z += (T.aRz - armR.rotation.z) * f;
+    if (elbowL && elbowR) {
+      elbowL.rotation.x += (T.eL - elbowL.rotation.x) * f;
+      elbowR.rotation.x += (T.eR - elbowR.rotation.x) * f;
+    }
+    if (pr.head) {
+      pr.head.rotation.x += (T.hx - pr.head.rotation.x) * Math.min(1, dt * 12);
+      pr.head.rotation.y += (T.hy - pr.head.rotation.y) * Math.min(1, dt * 12);
+    }
+    if (pr.hairTail) {
+      const wantHairX = 0.18 + k * 0.65 + Math.sin(t * 8.5) * (0.05 + k * 0.1);
+      pr.hairTail.rotation.x += (wantHairX - pr.hairTail.rotation.x) * Math.min(1, dt * 12);
+      pr.hairTail.rotation.y = Math.sin(t * 5.2) * (0.06 + k * 0.12);
+    }
     sword.rotation.x += (T.sx - sword.rotation.x) * f;
     cape.rotation.x += (T.capeX + Math.sin(t * 9) * 0.06 * k - cape.rotation.x) * f;
+    if (pr.capeTip) {
+      pr.capeTip.rotation.x = 0.08 + Math.sin(t * 9 - 1.1) * (0.05 + k * 0.16);
+    }
+    if (pr.charmOrb && pr.charmOrb.visible) {
+      pr.charmOrb.rotation.y = t * 2.4;
+      pr.charmOrb.position.y = 0.12 + Math.sin(t * 3.6) * 0.025;
+    }
     glider.visible = T.glide;
-    if (T.glide) { glider.rotation.z = 0; (glider.children[0] as THREE.Mesh).rotation.z = Math.sin(t * 4) * 0.04; }
+    if (T.glide) { glider.rotation.z = 0; (glider.children[0] as THREE.Group).rotation.z = Math.sin(t * 4) * 0.04; }
     this.pm.root.scale.y += (T.sy - this.pm.root.scale.y) * f;
     if (p.mounted) { this.pm.root.position.y = this.pm.root.position.y; }
     else if (!p.swim && !startMode) this.pm.root.position.y = p.pos.y;
-    // sword trail particles during swings
+    // sword trail particles during swings (reactive to equipped blade!)
     if (a && (a.kind === "atk" || a.kind === "air" || a.kind === "heavy" || a.kind === "rush" || a.kind === "spin" || a.kind === "gale") && a.t < 0.35) {
       this.pm.parts.tip.getWorldPosition(this.tmpV);
-      this.fx.emit(this.tmpV.x, this.tmpV.y, this.tmpV.z, 0, 0, 0, a.kind === "heavy" ? 0xffd890 : 0x9ff0ff, 0.5, 0.25, 0, 0);
+      const wTrail = (sword.userData.trailColor as number) ?? 0x9ff0ff;
+      this.fx.emit(this.tmpV.x, this.tmpV.y, this.tmpV.z, 0, 0, 0, a.kind === "heavy" ? 0xffd890 : wTrail, 0.5, 0.25, 0, 0);
     }
     if (p.dead) this.pm.root.position.y = p.pos.y;
   }

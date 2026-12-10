@@ -27,14 +27,20 @@ export function FoodArtwork({ id, name }: { id: string; name: string }) {
 
 export function BikeArtwork({ model }: { model: BikeModel }) {
   const color = model.color;
+  const cat = model.category;
+  const isSports = cat === 'sports';
+  const isCruiser = cat === 'cruiser';
+  const isAdv = cat === 'adventure';
+  const isPremium = cat === 'premium';
+  const forkStroke = isSports || isPremium ? '#f59e0b' : '#cbd5e1';
   return (
     <div role="img" aria-label={`${model.name} motorcycle illustration`} className="relative overflow-hidden bg-[radial-gradient(ellipse_at_52%_75%,rgba(255,255,255,.1),transparent_58%),linear-gradient(145deg,#26354a,#111724_70%)]">
-      <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[8px] font-black uppercase tracking-[0.16em] text-slate-300">{model.category}</span>
+      <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-black/25 px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.16em] text-amber-200">{model.category}</span>
       <svg viewBox="0 0 360 170" className="h-36 w-full drop-shadow-[0_12px_14px_rgba(0,0,0,.5)]" role="presentation">
         <defs>
           <linearGradient id={`tank-${model.id}`} x1="0" x2="1" y1="0" y2="1">
             <stop stopColor={color} />
-            <stop offset="1" stopColor={color} stopOpacity=".55" />
+            <stop offset="1" stopColor={color} stopOpacity=".58" />
           </linearGradient>
           <linearGradient id={`metal-${model.id}`} x1="0" x2="1">
             <stop stopColor="#64748b" />
@@ -42,7 +48,7 @@ export function BikeArtwork({ model }: { model: BikeModel }) {
             <stop offset="1" stopColor="#475569" />
           </linearGradient>
         </defs>
-        <ellipse cx="180" cy="145" rx="125" ry="8" fill="#020617" opacity=".55" />
+        <ellipse cx="180" cy="145" rx="128" ry="8" fill="#020617" opacity=".58" />
         <g fill="#0b1018" stroke="#94a3b8" strokeWidth="4">
           <circle cx="92" cy="116" r="37" />
           <circle cx="92" cy="116" r="24" fill="none" stroke="#64748b" strokeWidth="2" />
@@ -50,22 +56,44 @@ export function BikeArtwork({ model }: { model: BikeModel }) {
           <circle cx="270" cy="116" r="24" fill="none" stroke="#64748b" strokeWidth="2" />
         </g>
         <g stroke={`url(#metal-${model.id})`} strokeLinecap="round" strokeLinejoin="round" fill="none">
-          <path d="M92 116 144 72 187 116 122 116 144 72 214 73 270 116 239 56" strokeWidth="7" />
-          <path d="m239 56 24-11m-32 6 29 1m-47 20 24-17" strokeWidth="5" />
-          <path d="m135 69-11-7m0 0 21-4m-21 4-6-4" strokeWidth="4" />
-          <path d="m205 119 35 0 18 5" strokeWidth="6" />
-          <path d="m219 123 26 6 19-4" strokeWidth="4" />
+          <path d="M92 116 144 72 187 116 122 116 144 72 214 73 270 116" strokeWidth="7" />
+          <path d="m135 69-14-8m0 0 23-4" strokeWidth="4" />
+          {isCruiser ? (
+            <path d="m182 122 88 2" stroke="#e2e8f0" strokeWidth="7" />
+          ) : isPremium || isSports ? (
+            <path d="m194 120 44-16 20-8" stroke="#cbd5e1" strokeWidth="7" />
+          ) : (
+            <path d="m200 120 42-4 18-3" strokeWidth="6" />
+          )}
         </g>
-        <path d="M137 69q18-19 48-13l30 14-13 25q-23 13-53 3l-19-13z" fill={`url(#tank-${model.id})`} stroke="#fff" strokeOpacity=".22" strokeWidth="2" />
-        <path d="M162 54q15-9 37-3l19 11-2 7-45-5z" fill="#111827" stroke="#94a3b8" strokeOpacity=".5" strokeWidth="2" />
-        <path d="m118 114 17-28 16 31zm74-1 27-26 16 30z" fill={color} opacity=".82" />
-        <path d="m229 67 15 38" stroke="#cbd5e1" strokeWidth="6" strokeLinecap="round" />
-        <path d="M242 48q10-6 19 1" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
-        <path d="M67 105 53 99m201 10 22-4" stroke="#fef3c7" strokeWidth="6" strokeLinecap="round" />
-        <path d="M178 97h18v23h-26z" fill="#64748b" stroke="#cbd5e1" strokeWidth="2" />
-        <path d="m150 126 36 0" stroke="#f8fafc" strokeOpacity=".6" strokeWidth="3" />
+        {/* Front Fork */}
+        <path d="M238 54 270 116" stroke={forkStroke} strokeWidth="7" strokeLinecap="round" />
+        {/* Category Bodywork */}
+        <path d="M137 69q18-19 48-13l32 14-14 25q-24 13-54 3l-19-13z" fill={`url(#tank-${model.id})`} stroke="#fff" strokeOpacity=".24" strokeWidth="2" />
+        {isSports && (
+          <>
+            <path d="M212 58 262 66 248 102 198 108z" fill={color} opacity=".9" />
+            <path d="M226 42q22-4 34 20l-28 2z" fill="#38bdf8" opacity=".45" />
+            <path d="M138 66 96 52l28 22z" fill={color} />
+          </>
+        )}
+        {isAdv && (
+          <>
+            <path d="M242 58 286 68 254 74z" fill={color} />
+            <path d="M234 32 248 58" stroke="#93c5fd" strokeWidth="5" strokeLinecap="round" opacity=".7" />
+            <rect x="96" y="72" width="34" height="26" rx="4" fill="#94a3b8" stroke="#e2e8f0" strokeWidth="1.5" />
+          </>
+        )}
+        {isCruiser && (
+          <>
+            <path d="M108 52v22" stroke="#e2e8f0" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="252" cy="64" r="9" fill="#fef3c7" stroke="#e2e8f0" strokeWidth="2" />
+          </>
+        )}
+        <path d="M160 54q15-9 38-3l19 11-2 7-46-5z" fill={isCruiser || isAdv ? '#4a2c18' : '#111827'} stroke="#94a3b8" strokeOpacity=".5" strokeWidth="2" />
+        <path d="M176 96h22v24h-28z" fill="#475569" stroke="#cbd5e1" strokeWidth="2" />
       </svg>
-      <div className="absolute bottom-2 right-3 text-[8px] font-bold tracking-[0.14em] text-slate-400">READY FOR THE ROAD</div>
+      <div className="absolute bottom-2 right-3 text-[8px] font-bold tracking-[0.14em] text-slate-400">3D SHOWROOM MODEL</div>
     </div>
   );
 }

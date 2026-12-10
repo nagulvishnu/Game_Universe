@@ -11,12 +11,19 @@ export interface AircraftModel {
   elev: THREE.Object3D[];
   rudder: THREE.Object3D[];
   flaps: THREE.Object3D[];
+  spoilers: THREE.Object3D[];
+  wingRoots: { piv: THREE.Group; side: 1 | -1 }[];
+  fanRotors: THREE.Object3D[];
+  nozzles: THREE.Object3D[];
   gearNose: THREE.Object3D | null;
   gearL: THREE.Object3D | null;
   gearR: THREE.Object3D | null;
+  gearStruts: { obj: THREE.Object3D; baseY: number }[];
+  gearWheels: THREE.Object3D[];
   props: THREE.Object3D[];
   propBlur: THREE.Mesh[];
   rotor: THREE.Object3D | null;
+  rotorHolders: THREE.Object3D[];
   rotorBlur: THREE.Mesh | null;
   tailRotor: THREE.Object3D | null;
   flames: THREE.Mesh[];
@@ -103,57 +110,110 @@ function glow(color: number, size: number) {
   return s;
 }
 
-function gearLeg(len: number, wheelR: number, wheelW: number, twin: boolean, _m: THREE.Material) {
+function gearLeg(m: AircraftModel, len: number, wheelR: number, wheelW: number, twin: boolean, _m: THREE.Material) {
   const g = new THREE.Group();
-  const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.07 + wheelR * 0.1, 0.09 + wheelR * 0.1, len - wheelR, 8), METAL());
-  strut.position.y = -(len - wheelR) / 2;
-  g.add(strut);
-  const offs = twin ? [-wheelW * 0.65, wheelW * 0.65] : [0];
+  const upperStrut = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08 + wheelR * 0.11, 0.095 + wheelR * 0.11, (len - wheelR) * 0.62, 10),
+    METAL(),
+  );
+  upperStrut.position.y = -((len - wheelR) * 0.31);
+  g.add(upperStrut);
+
+  const oleo = new THREE.Group();
+  const baseY = -(len - wheelR);
+  oleo.position.y = baseY;
+  const chromeRod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055 + wheelR * 0.08, 0.06 + wheelR * 0.08, (len - wheelR) * 0.55, 10),
+    mat(0xd8dde6, 0.18, 0.92),
+  );
+  chromeRod.position.y = (len - wheelR) * 0.27;
+  oleo.add(chromeRod);
+
+  const wheelSpin = new THREE.Group();
+  const offs = twin ? [-wheelW * 0.68, wheelW * 0.68] : [0];
   for (const ox of offs) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(wheelR, wheelR, wheelW, 14), DARK());
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(wheelR, wheelR, wheelW, 16), DARK());
     w.rotation.z = Math.PI / 2;
-    w.position.set(ox, -(len - wheelR), 0);
-    g.add(w);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.5, wheelR * 0.5, wheelW * 1.05, 10), mat(0xb8bcc2, 0.4, 0.8));
+    w.position.set(ox, 0, 0);
+    wheelSpin.add(w);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.52, wheelR * 0.52, wheelW * 1.06, 10), mat(0xb8bcc2, 0.35, 0.85));
     hub.rotation.z = Math.PI / 2;
-    hub.position.copy(w.position);
-    g.add(hub);
+    hub.position.set(ox, 0, 0);
+    wheelSpin.add(hub);
+    const spoke = box(wheelW * 1.09, wheelR * 0.88, wheelR * 0.14, DARK());
+    spoke.position.set(ox, 0, 0);
+    wheelSpin.add(spoke);
   }
+  oleo.add(wheelSpin);
+  g.add(oleo);
+  m.gearStruts.push({ obj: oleo, baseY });
+  m.gearWheels.push(wheelSpin);
   return g;
 }
 
 function newModel(): AircraftModel {
   return {
-    root: new THREE.Group(), ailL: [], ailR: [], elev: [], rudder: [], flaps: [], gearNose: null, gearL: null, gearR: null, props: [], propBlur: [],
-    rotor: null, rotorBlur: null, tailRotor: null, flames: [], lights: [], hide: [], exhaust: [], wingtips: [],
+    root: new THREE.Group(), ailL: [], ailR: [], elev: [], rudder: [], flaps: [], spoilers: [], wingRoots: [], fanRotors: [], nozzles: [],
+    gearNose: null, gearL: null, gearR: null, gearStruts: [], gearWheels: [], props: [], propBlur: [],
+    rotor: null, rotorHolders: [], rotorBlur: null, tailRotor: null, flames: [], lights: [], hide: [], exhaust: [], wingtips: [],
   };
 }
 
 interface WingSet {
   attach: [number, number, number]; span: number; root: number; tip: number; sweep: number; tRoot: number; tTip: number; dihedral: number;
-  flap?: [number, number]; ail?: [number, number]; chordFrac?: number; elevator?: boolean;
+  flap?: [number, number]; ail?: [number, number]; spoiler?: [number, number]; wingletH?: number; chordFrac?: number; elevator?: boolean;
 }
 
-/** Adds a pair of wings with trailing-edge control surfaces. Returns pivots. */
+/** Adds a pair of aeroelastic wings with trailing-edge control surfaces, upper spoilers, and optional blended winglets. */
 function addWings(m: AircraftModel, ws: WingSet, wm: THREE.Material, sm: THREE.Material, parent: THREE.Object3D) {
   for (const side of [-1, 1] as const) {
+    const piv = new THREE.Group();
+    piv.position.set(ws.attach[0] * side, ws.attach[1], ws.attach[2]);
+    parent.add(piv);
+    m.wingRoots.push({ piv, side });
+
     const g = new THREE.Mesh(wingGeo({ ...ws, side }), wm);
-    g.position.set(ws.attach[0] * side, ws.attach[1], ws.attach[2]);
-    parent.add(g);
-    const teAt = (f: number) => ws.attach[2] + ws.sweep * f + ws.root + (ws.tip - ws.root) * f;
-    const yAt = (f: number) => ws.attach[1] + ws.span * Math.tan(ws.dihedral) * f;
+    piv.add(g);
+
+    const teAt = (f: number) => ws.sweep * f + ws.root + (ws.tip - ws.root) * f;
+    const yAt = (f: number) => ws.span * Math.tan(ws.dihedral) * f;
     const place = (range: [number, number], list: THREE.Object3D[]) => {
       const fc = (range[0] + range[1]) / 2;
       const chord = (ws.root + (ws.tip - ws.root) * fc) * (ws.chordFrac ?? 0.26);
       const s = surface((range[1] - range[0]) * ws.span, chord, Math.max(0.05, (ws.tRoot + (ws.tTip - ws.tRoot) * fc) * 0.6), sm);
-      s.position.set(side * (ws.attach[0] + fc * ws.span), yAt(fc), teAt(fc) - chord * 0.35);
-      parent.add(s);
+      s.position.set(side * fc * ws.span, yAt(fc), teAt(fc) - chord * 0.35);
+      piv.add(s);
       list.push(s);
       return s;
     };
     if (ws.flap) place(ws.flap, m.flaps);
     if (ws.ail) place(ws.ail, side < 0 ? m.ailL : m.ailR);
-    m.wingtips.push(new THREE.Vector3(side * (ws.attach[0] + ws.span), yAt(1), ws.attach[2] + ws.sweep + ws.tip * 0.5));
+    if (ws.spoiler) {
+      const fc = (ws.spoiler[0] + ws.spoiler[1]) / 2;
+      const chord = (ws.root + (ws.tip - ws.root) * fc) * 0.2;
+      const thick = (ws.tRoot + (ws.tTip - ws.tRoot) * fc) * 0.5;
+      const sp = surface((ws.spoiler[1] - ws.spoiler[0]) * ws.span, chord, Math.max(0.04, thick * 0.35), sm);
+      sp.position.set(side * fc * ws.span, yAt(fc) + thick * 0.9, teAt(fc) - chord * 1.55);
+      piv.add(sp);
+      m.spoilers.push(sp);
+    }
+    if (ws.wingletH && ws.wingletH > 0) {
+      const wlGeo = wingGeo({
+        span: ws.wingletH,
+        root: ws.tip * 0.92,
+        tip: ws.tip * 0.42,
+        sweep: ws.wingletH * 0.52,
+        tRoot: ws.tTip * 0.9,
+        tTip: ws.tTip * 0.45,
+        side: 1,
+      });
+      wlGeo.rotateZ(Math.PI / 2);
+      const wl = new THREE.Mesh(wlGeo, sm);
+      wl.position.set(side * ws.span, yAt(1), ws.sweep + ws.tip * 0.05);
+      wl.rotation.z = -side * 0.16;
+      piv.add(wl);
+    }
+    m.wingtips.push(new THREE.Vector3(side * (ws.attach[0] + ws.span), ws.attach[1] + yAt(1), ws.attach[2] + ws.sweep + ws.tip * 0.5));
   }
 }
 
@@ -194,9 +254,29 @@ function engineNacelle(m: AircraftModel, parent: THREE.Object3D, x: number, y: n
   const n = cyl(r, r * 0.9, len, body, 16);
   n.position.set(x, y, z);
   parent.add(n);
-  const intake = cyl(r * 0.8, r * 0.8, 0.1, DARK(), 16);
-  intake.position.set(x, y, z - len / 2 - 0.02);
+  const intake = cyl(r * 0.82, r * 0.82, 0.14, DARK(), 16);
+  intake.position.set(x, y, z - len / 2 + 0.04);
   parent.add(intake);
+
+  // 12-Blade Spinning Titanium Turbofan Rotor + Nose Cone
+  const fanG = new THREE.Group();
+  fanG.position.set(x, y, z - len / 2 - 0.03);
+  const bladeMat = mat(0x9ca3af, 0.28, 0.88);
+  for (let i = 0; i < 12; i++) {
+    const holder = new THREE.Group();
+    holder.rotation.z = (i * Math.PI * 2) / 12;
+    const blade = box(r * 0.16, r * 0.76, 0.025, bladeMat);
+    blade.position.y = r * 0.4;
+    blade.rotation.y = 0.42;
+    holder.add(blade);
+    fanG.add(holder);
+  }
+  const spinner = new THREE.Mesh(new THREE.ConeGeometry(r * 0.22, r * 0.45, 12).rotateX(-Math.PI / 2), mat(0x1f2937, 0.35, 0.5));
+  spinner.position.z = -r * 0.15;
+  fanG.add(spinner);
+  parent.add(fanG);
+  m.fanRotors.push(fanG);
+
   const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.95, r * 0.08, 6, 18), accent);
   ring.position.set(x, y, z - len / 2);
   parent.add(ring);
@@ -213,11 +293,20 @@ function addFlame(m: AircraftModel, parent: THREE.Object3D, x: number, y: number
   g.rotateX(Math.PI / 2);
   const outer = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   outer.position.set(x, y, z);
-  const g2 = new THREE.ConeGeometry(r * 0.55, len * 0.6, 10, 1, true);
-  g2.translate(0, len * 0.3, 0);
+  const g2 = new THREE.ConeGeometry(r * 0.55, len * 0.65, 10, 1, true);
+  g2.translate(0, len * 0.32, 0);
   g2.rotateX(Math.PI / 2);
-  const inner = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const inner = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.84, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   outer.add(inner);
+  // Mach shock-diamond rings inside supersonic afterburner plume
+  for (let d = 0; d < 4; d++) {
+    const diamond = new THREE.Mesh(
+      new THREE.TorusGeometry(r * (0.44 - d * 0.07), r * 0.06, 6, 14),
+      new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.72 - d * 0.14, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    diamond.position.z = len * (0.14 + d * 0.17);
+    outer.add(diamond);
+  }
   outer.visible = false;
   parent.add(outer);
   m.flames.push(outer);
@@ -276,18 +365,18 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
       cw.rotation.x = 0.35;
       R.add(cw);
       m.hide.push(cw);
-      addWings(m, { attach: [1.6, -1.0, -3.2], span: 15.6, root: 6.4, tip: 1.6, sweep: 7.2, tRoot: 0.75, tTip: 0.22, dihedral: 0.06, flap: [0.1, 0.5], ail: [0.62, 0.94] }, wm, sm, R);
+      addWings(m, { attach: [1.6, -1.0, -3.2], span: 15.6, root: 6.4, tip: 1.6, sweep: 7.2, tRoot: 0.75, tTip: 0.22, dihedral: 0.06, flap: [0.1, 0.5], ail: [0.62, 0.94], spoiler: [0.18, 0.54], wingletH: 2.3 }, wm, sm, R);
       const tailG = new THREE.Group();
       R.add(tailG);
       m.hide.push(tailG);
       addTail(m, tailG, { stab: [0.8, 0.8, 14.2], stabSpan: 6.2, stabRoot: 3.6, stabTip: 1.3, stabSweep: 3.4, fin: [0, 1.6, 10.8], finSpan: 6.2, finRoot: 6.8, finTip: 2.6, finSweep: 4.6, thick: 0.28 }, wm, fin, sm);
       for (const s of [-1, 1]) engineNacelle(m, R, s * 5.7, -2.2, -4.6, 1.15, 4.4, body, accent);
       // gear
-      m.gearNose = gearLeg(2.0, 0.5, 0.35, true, DARK());
+      m.gearNose = gearLeg(m, 2.0, 0.5, 0.35, true, DARK());
       m.gearNose.position.set(0, -1.6, -12.5);
-      m.gearL = gearLeg(2.0, 0.55, 0.38, true, DARK());
+      m.gearL = gearLeg(m, 2.0, 0.55, 0.38, true, DARK());
       m.gearL.position.set(-3.8, -1.6, 1.0);
-      m.gearR = gearLeg(2.0, 0.55, 0.38, true, DARK());
+      m.gearR = gearLeg(m, 2.0, 0.55, 0.38, true, DARK());
       m.gearR.position.set(3.8, -1.6, 1.0);
       R.add(m.gearNose, m.gearL, m.gearR);
       addLights(m, new THREE.Vector3(-17, 1.1, 4.4), new THREE.Vector3(17, 1.1, 4.4), new THREE.Vector3(0, 6.5, 18), new THREE.Vector3(0, 2.1, -3), new THREE.Vector3(0, -1.3, -13), 1.6);
@@ -307,17 +396,17 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
       nose.rotation.x = 0.35;
       R.add(nose);
       m.hide.push(nose);
-      addWings(m, { attach: [2.3, 2.4, -3.4], span: 21, root: 8, tip: 3.0, sweep: 5.5, tRoot: 1.1, tTip: 0.35, dihedral: -0.03, flap: [0.1, 0.52], ail: [0.62, 0.95], chordFrac: 0.24 }, wm, sm, R);
+      addWings(m, { attach: [2.3, 2.4, -3.4], span: 21, root: 8, tip: 3.0, sweep: 5.5, tRoot: 1.1, tTip: 0.35, dihedral: -0.03, flap: [0.1, 0.52], ail: [0.62, 0.95], spoiler: [0.16, 0.52], chordFrac: 0.24 }, wm, sm, R);
       const tailG = new THREE.Group();
       R.add(tailG);
       m.hide.push(tailG);
       addTail(m, tailG, { stab: [0.5, 9.4, 18.2], stabSpan: 7.8, stabRoot: 4.4, stabTip: 1.9, stabSweep: 3.6, fin: [0, 2.2, 14.2], finSpan: 7.5, finRoot: 8, finTip: 3.4, finSweep: 5.6, thick: 0.4 }, wm, fin, sm);
       for (const x of [-6.8, -14, 6.8, 14]) engineNacelle(m, R, x, 0.9, -5.5 - (Math.abs(x) > 10 ? -1 : 0), 1.05, 4.2, body, accent);
-      m.gearNose = gearLeg(2.3, 0.6, 0.4, true, DARK());
+      m.gearNose = gearLeg(m, 2.3, 0.6, 0.4, true, DARK());
       m.gearNose.position.set(0, -2.3, -15.5);
-      m.gearL = gearLeg(2.3, 0.7, 0.45, true, DARK());
+      m.gearL = gearLeg(m, 2.3, 0.7, 0.45, true, DARK());
       m.gearL.position.set(-3.4, -2.3, 3.0);
-      m.gearR = gearLeg(2.3, 0.7, 0.45, true, DARK());
+      m.gearR = gearLeg(m, 2.3, 0.7, 0.45, true, DARK());
       m.gearR.position.set(3.4, -2.3, 3.0);
       R.add(m.gearNose, m.gearL, m.gearR);
       const pods = [-1, 1].map((s) => {
@@ -348,7 +437,7 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
       cw.rotation.x = 0.4;
       R.add(cw);
       m.hide.push(cw);
-      addWings(m, { attach: [0.85, -0.6, -1.2], span: 7.2, root: 3.1, tip: 1.1, sweep: 2.5, tRoot: 0.42, tTip: 0.14, dihedral: 0.05, flap: [0.1, 0.5], ail: [0.6, 0.94] }, wm, sm, R);
+      addWings(m, { attach: [0.85, -0.6, -1.2], span: 7.2, root: 3.1, tip: 1.1, sweep: 2.5, tRoot: 0.42, tTip: 0.14, dihedral: 0.05, flap: [0.1, 0.5], ail: [0.6, 0.94], spoiler: [0.2, 0.52], wingletH: 1.25 }, wm, sm, R);
       const tailG = new THREE.Group();
       R.add(tailG);
       m.hide.push(tailG);
@@ -359,11 +448,11 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
         pylon.position.set(s * 1.15, 0.4, 4.7);
         R.add(pylon);
       }
-      m.gearNose = gearLeg(1.15, 0.22, 0.16, false, DARK());
+      m.gearNose = gearLeg(m, 1.15, 0.22, 0.16, false, DARK());
       m.gearNose.position.set(0, -0.8, -5.5);
-      m.gearL = gearLeg(1.15, 0.3, 0.2, true, DARK());
+      m.gearL = gearLeg(m, 1.15, 0.3, 0.2, true, DARK());
       m.gearL.position.set(-1.5, -0.8, 0.8);
-      m.gearR = gearLeg(1.15, 0.3, 0.2, true, DARK());
+      m.gearR = gearLeg(m, 1.15, 0.3, 0.2, true, DARK());
       m.gearR.position.set(1.5, -0.8, 0.8);
       R.add(m.gearNose, m.gearL, m.gearR);
       addLights(m, new THREE.Vector3(-8, 0.5, 1.4), new THREE.Vector3(8, 0.5, 1.4), new THREE.Vector3(0, 4.2, 8), new THREE.Vector3(0, 1.0, -1), new THREE.Vector3(0, -0.6, -6), 0.9);
@@ -417,18 +506,26 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
         R.add(r);
         m.rudder.push(r);
         m.hide.push(r);
-        const noz = cyl(0.42, 0.5, 1.2, mat(0x30343a, 0.4, 0.8), 14);
+        const noz = cyl(0.42, 0.5, 1.2, mat(0x30343a, 0.35, 0.85), 14);
         noz.position.set(s * 0.45, 0, 8.2);
         R.add(noz);
+        m.nozzles.push(noz);
         m.hide.push(noz);
         m.exhaust.push(new THREE.Vector3(s * 0.45, 0, 8.9));
         addFlame(m, R, s * 0.45, 0, 8.7, 0.38, 4.2);
       }
-      m.gearNose = gearLeg(1.15, 0.2, 0.14, false, DARK());
+      // Dorsal F-15/Su-27 style Fighter Airbrake behind canopy
+      const dorsalBrake = surface(0.85, 1.65, 0.06, sm);
+      dorsalBrake.position.set(0, 0.78, 0.2);
+      R.add(dorsalBrake);
+      m.spoilers.push(dorsalBrake);
+      m.hide.push(dorsalBrake);
+
+      m.gearNose = gearLeg(m, 1.15, 0.2, 0.14, false, DARK());
       m.gearNose.position.set(0, -0.9, -5.0);
-      m.gearL = gearLeg(1.2, 0.3, 0.2, false, DARK());
+      m.gearL = gearLeg(m, 1.2, 0.3, 0.2, false, DARK());
       m.gearL.position.set(-1.5, -0.85, 1.8);
-      m.gearR = gearLeg(1.2, 0.3, 0.2, false, DARK());
+      m.gearR = gearLeg(m, 1.2, 0.3, 0.2, false, DARK());
       m.gearR.position.set(1.5, -0.85, 1.8);
       R.add(m.gearNose, m.gearL, m.gearR);
       addLights(m, new THREE.Vector3(-5.6, -0.3, 3.5), new THREE.Vector3(5.6, -0.3, 3.5), new THREE.Vector3(0, 0.3, 8.8), new THREE.Vector3(0, 0.9, 1), new THREE.Vector3(0, -0.6, -5.5), 0.7);
@@ -480,11 +577,11 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
       blur.position.set(0, 0, -4.46);
       R.add(blur);
       m.propBlur.push(blur);
-      m.gearNose = gearLeg(1.0, 0.2, 0.12, false, DARK());
+      m.gearNose = gearLeg(m, 1.0, 0.2, 0.12, false, DARK());
       m.gearNose.position.set(0, -0.45, -1.9);
-      m.gearL = gearLeg(1.0, 0.22, 0.14, false, DARK());
+      m.gearL = gearLeg(m, 1.0, 0.22, 0.14, false, DARK());
       m.gearL.position.set(-1.15, -0.45, 0.5);
-      m.gearR = gearLeg(1.0, 0.22, 0.14, false, DARK());
+      m.gearR = gearLeg(m, 1.0, 0.22, 0.14, false, DARK());
       m.gearR.position.set(1.15, -0.45, 0.5);
       R.add(m.gearNose, m.gearL, m.gearR);
       m.exhaust.push(new THREE.Vector3(0.3, -0.4, -2.5));
@@ -538,10 +635,13 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
       for (let i = 0; i < 4; i++) {
         const b = box(0.4, 0.04, 6.9, mat(0x25282c, 0.5, 0.3));
         b.position.z = -3.5;
+        const flapPiv = new THREE.Group();
+        flapPiv.add(b);
         const holder = new THREE.Group();
-        holder.add(b);
+        holder.add(flapPiv);
         holder.rotation.y = (i * Math.PI) / 2;
         rotor.add(holder);
+        m.rotorHolders.push(flapPiv);
       }
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10), METAL());
       rotor.add(hub);
@@ -599,25 +699,75 @@ export function buildAircraft(spec: AircraftSpec, lv: Livery): AircraftModel {
   return m;
 }
 
-/** Cosmetic update of control surfaces / gear / props. */
+/** Cosmetic update of control surfaces / wing-flex / spoilers / turbofans / gear oleo / props. */
 export function animateModel(m: AircraftModel, spec: AircraftSpec, o: {
   pitch: number; roll: number; yaw: number; gear: number; flaps: number; propAngle: number; rotorAngle: number; rpm: number; throttle: number; ab: boolean; time: number; night: number; landingLight: boolean; cockpit: boolean;
+  airbrake?: number; gLoad?: number; onGround?: boolean; wheelComp?: number[]; groundSpeed?: number;
 }) {
   for (const e of m.elev) e.rotation.x = -o.pitch * 0.38;
   for (const a of m.ailL) a.rotation.x = o.roll * 0.45;
   for (const a of m.ailR) a.rotation.x = -o.roll * 0.45;
-  for (const r of m.rudder) r.rotation.y = r.rotation.y * 0 + o.yaw * 0.4;
+  for (const r of m.rudder) r.rotation.y = o.yaw * 0.4;
   for (const f of m.flaps) f.rotation.x = o.flaps * 0.75;
+
+  // Upper-wing speedbrake / lift-dump spoilers + dorsal fighter airbrake
+  const abrk = o.airbrake ?? 0;
+  m.spoilers.forEach((sp, i) => {
+    const rollAssist = m.spoilers.length >= 2 ? (i === 0 ? Math.max(0, -o.roll) * 0.25 : Math.max(0, o.roll) * 0.25) : 0;
+    sp.rotation.x = Math.min(0.95, abrk * 0.85 + rollAssist);
+  });
+
+  // Aeroelastic wing-flex under G-load + subtle atmospheric flutter
+  const gFlex = Math.max(-0.04, Math.min(0.085, ((o.gLoad ?? 1) - (o.onGround ? 1.35 : 0)) * (spec.cls === 'airliner' || spec.cls === 'cargo' ? 0.022 : 0.009)));
+  const flutter = Math.sin(o.time * 9.5) * 0.0025 * Math.min(1, o.throttle + 0.2);
+  for (const wr of m.wingRoots) {
+    wr.piv.rotation.z = wr.side * (gFlex + flutter);
+  }
+
+  // Spinning turbofan rotor blades inside jet nacelles
+  const fanAng = o.propAngle * 1.35 + o.time * (8 + o.throttle * 38);
+  for (const fn of m.fanRotors) {
+    fn.rotation.z = fanAng;
+  }
+
+  // Variable-aperture fighter exhaust nozzles
+  const nozOpen = o.ab ? 1.16 : 0.92 + o.throttle * 0.14;
+  for (const nz of m.nozzles) {
+    nz.scale.set(nozOpen, nozOpen, 1);
+  }
+
+  // Landing gear retraction + nosewheel steering + oleo strut compression + tire spin
   const g = o.gear;
-  if (m.gearNose) { m.gearNose.rotation.x = -(1 - g) * Math.PI / 2; m.gearNose.visible = g > 0.03; }
+  if (m.gearNose) {
+    m.gearNose.rotation.x = -(1 - g) * Math.PI / 2;
+    m.gearNose.rotation.y = g > 0.95 && o.onGround ? -o.yaw * 0.48 : 0;
+    m.gearNose.visible = g > 0.03;
+  }
   if (m.gearL) { m.gearL.rotation.z = (1 - g) * Math.PI / 2; m.gearL.visible = g > 0.03; }
   if (m.gearR) { m.gearR.rotation.z = -(1 - g) * Math.PI / 2; m.gearR.visible = g > 0.03; }
+
+  const wc = o.wheelComp;
+  m.gearStruts.forEach((st, idx) => {
+    const comp = wc && wc[idx] !== undefined ? Math.min(0.32, Math.max(0, wc[idx] * 0.35)) : o.onGround ? 0.08 : 0;
+    st.obj.position.y = st.baseY + comp;
+  });
+  const wheelAngle = o.onGround ? o.time * ((o.groundSpeed ?? 0) * 2.1) : 0;
+  for (const gw of m.gearWheels) {
+    gw.rotation.x = -wheelAngle;
+  }
+
   m.props.forEach((p) => (p.rotation.z = o.propAngle));
   const spinFast = Math.min(1, Math.max(0, (o.throttle - 0.1) * 1.6));
   m.propBlur.forEach((b) => ((b.material as THREE.MeshBasicMaterial).opacity = spinFast * 0.32));
   m.props.forEach((p) => p.children.forEach((c, i) => { if (i < 2) c.visible = spinFast < 0.85; }));
   if (m.rotor) {
+    // Helicopter swashplate cyclic disc tilt + blade coning under collective load
+    m.rotor.rotation.order = 'XZY';
+    m.rotor.rotation.x = -o.pitch * 0.11;
+    m.rotor.rotation.z = -o.roll * 0.11;
     m.rotor.rotation.y = -o.rotorAngle;
+    const cone = o.rpm * 0.055 + o.throttle * 0.04;
+    for (const rh of m.rotorHolders) rh.rotation.x = cone;
     if (m.rotorBlur) (m.rotorBlur.material as THREE.MeshBasicMaterial).opacity = Math.min(0.28, o.rpm * 0.28);
     m.rotor.children.forEach((c) => { if (c !== m.rotor!.children[4]) c.visible = o.rpm < 0.75; });
   }
@@ -625,7 +775,8 @@ export function animateModel(m: AircraftModel, spec: AircraftSpec, o: {
   const f = o.ab ? 1 : Math.max(0, (o.throttle - 0.55) / 0.45) * 0.5;
   for (const fl of m.flames) {
     fl.visible = f > 0.02 && spec.cls === 'fighter';
-    fl.scale.set(1, 1, 0.5 + f * (0.8 + 0.2 * Math.sin(o.time * 60)));
+    const flicker = 0.82 + 0.18 * Math.sin(o.time * 68);
+    fl.scale.set(0.92 + 0.08 * flicker, 0.92 + 0.08 * flicker, 0.45 + f * flicker);
   }
   const vis = !o.cockpit;
   for (const l of m.lights) {
@@ -702,6 +853,15 @@ export function buildCockpit(spec: AircraftSpec) {
     yoke.add(ring);
     add(yoke, wide ? -0.38 : -0.25, -0.38, -0.55);
   }
+  // Animated 3D Throttle Quadrant Lever
+  const throttleLever = new THREE.Group();
+  const tShaft = box(0.022, 0.18, 0.022, METAL());
+  tShaft.position.y = 0.09;
+  const tGrip = box(0.085, 0.038, 0.045, dark);
+  tGrip.position.y = 0.18;
+  throttleLever.add(tShaft, tGrip);
+  add(throttleLever, cls === 'fighter' ? -0.34 : wide ? 0.18 : 0.12, -0.48, -0.58);
+
   // little instrument lights
   const cols = [0x41ff7a, 0xffb300, 0x33c3ff, 0xff4a4a];
   for (let i = 0; i < 10; i++) {
@@ -710,5 +870,5 @@ export function buildCockpit(spec: AircraftSpec) {
   }
   g.traverse((c) => ((c as THREE.Mesh).isMesh ? ((c.castShadow = false), (c.frustumCulled = false)) : 0));
   g.renderOrder = 10;
-  return { group: g, yoke };
+  return { group: g, yoke, throttleLever };
 }
