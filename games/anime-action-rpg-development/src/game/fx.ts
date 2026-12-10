@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 
-let _glow: THREE.CanvasTexture | null = null;
-export function glowTex() {
+let _glow: THREE.Texture | null = null;
+export function glowTex(): THREE.Texture {
   if (_glow) return _glow;
+  if (typeof document === 'undefined') {
+    const d = new Uint8Array([255, 255, 255, 255]);
+    const t = new THREE.DataTexture(d, 1, 1); t.needsUpdate = true; _glow = t; return _glow;
+  }
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!;
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); _glow = new THREE.CanvasTexture(c); return _glow;

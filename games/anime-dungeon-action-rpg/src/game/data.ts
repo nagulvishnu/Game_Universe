@@ -424,9 +424,45 @@ export const upgradeMult = (it: Item) => 1 + 0.1 * it.upg;
 export const upgradeCost = (it: Item) => ({ gold: Math.round(60 * (it.upg + 1) * (1 + it.tier * 0.12) * (1 + RARITIES.indexOf(it.rarity) * 0.3)), ess: it.upg + 1 });
 export const sellValue = (it: Item) => Math.round((12 + it.tier * 6) * RARITY[it.rarity].mult * RARITY[it.rarity].mult * (1 + it.upg * 0.4));
 export const buyValue = (it: Item) => sellValue(it) * 4;
-export const starterItems = (): Item[] => [
-  { id: newId(), name: 'Traveler’s Katana', slot: 'weapon', rarity: 'common', tier: 1, stats: { atk: 10 }, family: 'katana', upg: 0, desc: 'A reliable blade for a new climber.' },
-  { id: newId(), name: 'Iron Greatsword', slot: 'weapon', rarity: 'common', tier: 1, stats: { atk: 13 }, family: 'greatsword', upg: 0, desc: 'Heavy, honest steel.' },
+export interface HeroCustom {
+  hairStyle: number;
+  hairColor: number;
+  capeColor: number;
+  eyeColor: number;
+}
+export const DEFAULT_CUSTOM: HeroCustom = { hairStyle: 0, hairColor: 0xdfe4ff, capeColor: 0x2c2052, eyeColor: 0x66eeff };
+export const HAIR_STYLES = ['Spiky Climber', 'Blade Ponytail', 'Twin-Tails', 'Crowned Sovereign'] as const;
+export const HAIR_SWATCHES = [0xdfe4ff, 0x1e2030, 0xff5a6a, 0xffd860, 0x66ddff, 0xb06aff] as const;
+export const CAPE_SWATCHES = [0x2c2052, 0x7a1a28, 0x16384e, 0x1c1a24, 0x483214, 0x3b1b58] as const;
+export const EYE_SWATCHES = [0x66eeff, 0xffd860, 0xff5a7a, 0xb06aff, 0x5dff8a] as const;
+
+const STARTER_WEAPON_INFO: Record<WeaponFamily, { name: string; atk: number; crit?: number; desc: string }> = {
+  katana: { name: 'Traveler’s Katana', atk: 10, crit: 2, desc: 'A balanced curved blade forged for crisp deflections.' },
+  greatsword: { name: 'Iron Greatsword', atk: 13, desc: 'Heavy, honest steel that cleaves crowds apart.' },
+  dual: { name: 'Climber’s Twin Blades', atk: 9, crit: 3, desc: 'Paired falchions built for relentless cross-slashes.' },
+  spear: { name: 'Vanguard Dragon Spear', atk: 11, desc: 'Long-reach halberd keeping dungeon beasts at bay.' },
+  scythe: { name: 'Dusk Reaper Scythe', atk: 12, crit: 2, desc: 'Wide crescent arcs that harvest entire rooms.' },
+  hammer: { name: 'Stoneroot War Maul', atk: 14, desc: 'Crushing maul that shatters guardian posture.' },
+  staff: { name: 'Starlight Conduit Staff', atk: 10, crit: 2, desc: 'Arcane catalyst resonating with tower mana.' },
+  dagger: { name: 'Nightstep Kris', atk: 9, crit: 4, desc: 'Lightning-quick dagger made for lethal counters.' },
+};
+export const starterWeapon = (family: WeaponFamily): Item => {
+  const info = STARTER_WEAPON_INFO[family];
+  return {
+    id: newId(),
+    name: info.name,
+    slot: 'weapon',
+    rarity: 'common',
+    tier: 1,
+    stats: info.crit ? { atk: info.atk, crit: info.crit } : { atk: info.atk },
+    family,
+    upg: 0,
+    desc: info.desc,
+  };
+};
+export const starterItems = (primary: WeaponFamily = 'katana', secondary: WeaponFamily = 'greatsword'): Item[] => [
+  starterWeapon(primary),
+  starterWeapon(secondary === primary ? (primary === 'katana' ? 'greatsword' : 'katana') : secondary),
 ];
 
 // ---------- ACHIEVEMENTS ----------

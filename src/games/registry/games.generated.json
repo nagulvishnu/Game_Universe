@@ -178,25 +178,27 @@
     {
       "id": "dungeon-awakening",
       "title": "Dungeon Awakening",
-      "description": "An anime action RPG deep in the abyss. Fight through dungeons, chain skills and spells, loot gear, and rise from the dark.",
+      "description": "An anime 3D action RPG deep in the abyss. Master 7 cel-shaded weapon classes including the Soulreaper Scythe, customize your hero in a 360° 3D armory, unleash 3 Awakening forms, and conquer 6 boss dungeons.",
       "genre": "RPG",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Action RPG",
         "Anime",
         "Dungeons",
+        "Weapons",
         "Fantasy",
         "3D"
       ],
       "controls": [
         "WASD",
         "Mouse",
+        "F / LMB",
+        "E R V T",
         "Shift",
         "Space",
-        "1-3",
         "Esc"
       ],
       "featured": false,
@@ -212,18 +214,19 @@
     },
     {
       "id": "anime-clash",
-      "title": "Anime Clash: 3D Local Multiplayer Fighter",
-      "description": "A 3D anime arena fighter for two players on one keyboard — pick your fighter, chain combos, and clash for local bragging rights.",
+      "title": "Anime Clash: 3D Arena Fighter",
+      "description": "High-octane 3D cel-shaded anime arena fighter! Wield signature elemental weapons, battle reactive CPU AI rivals solo or clash 2-player local versus & tournament across 3 arenas.",
       "genre": "Fighting",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Anime",
         "Fighting",
-        "Multiplayer",
-        "Local Co-op"
+        "Solo & 2P",
+        "Weapons",
+        "3D"
       ],
       "controls": [
         "P1: WASD, F, G, R, T, V",
@@ -243,25 +246,30 @@
     {
       "id": "tower-of-infinity",
       "title": "Tower of Infinity: Anime Dungeon RPG",
-      "description": "Climb the endless Tower of Infinity through procedurally generated dungeons, loot rare gear, and grow stronger with every floor.",
+      "description": "Climb 100 floors of the Tower of Infinity across 10 elemental regions and 10 colossal guardians. Forge custom anime climbers across 8 sculpted 3D weapon classes, master perfect deflections, and unleash Awakened Seraph transformations.",
       "genre": "RPG",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Anime",
         "Dungeon",
+        "Action RPG",
         "Roguelike",
-        "RPG"
+        "3D"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Shift",
-        "Space"
+        "Space",
+        "Q",
+        "F",
+        "V",
+        "T"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-12",
@@ -275,28 +283,33 @@
     {
       "id": "hero-city",
       "title": "HERO CITY",
-      "description": "A 3D anime open-world superhero game. Soar over the city, take on missions, unlock upgrades, and keep Hero City safe.",
+      "description": "Soar across an open-world 3D anime metropolis as Kairo the Flame Awakened and Ryujin the Shadow Emperor. Swap heroes mid-combo, customize sculpted 3D hero suits & signature weapons, extract shadow legions, and battle colossal supervillains.",
       "genre": "Action",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Superhero",
         "Open World",
         "Flying",
         "Anime",
-        "3D"
+        "3D",
+        "Action RPG"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Shift",
         "Space",
+        "Q",
         "E",
-        "Esc"
+        "R",
+        "F",
+        "X",
+        "Tab"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-02",
@@ -310,26 +323,29 @@
     {
       "id": "beyclash-arena",
       "title": "Beyclash Arena",
-      "description": "A 3D physics-based beyblade battler. Build and customise your blade, explore the city between matches, and climb the tournament bracket to become champion.",
+      "description": "A 3D physics-based anime Beyblade battler & open-world RPG. Customise 3D Energy Layers, Forge Discs, Drivers, and Bit-Spirit Cores in an exploded 360° workshop, summon holographic Bit-Beast Spirit Overdrives in battle, explore the city, and conquer the World Championship.",
       "genre": "Action",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
+        "Anime",
         "Arcade",
         "Beyblade",
         "Tournaments",
+        "RPG",
         "3D"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Space",
+        "Shift",
         "E",
         "Esc"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-02",
@@ -1156,7 +1172,7 @@
     {
       "folder": "anime-clash-game-development",
       "id": "anime-clash",
-      "title": "Anime Clash: 3D Local Multiplayer Fighter",
+      "title": "Anime Clash: 3D Arena Fighter",
       "level": "ok",
       "messages": []
     },

@@ -7,12 +7,14 @@ import { getArt } from "../game/showcase";
 import { Btn, ShowCanvas, StatBar, elIcon } from "./ui";
 
 export default function Select() {
-  const { go, mode, p1, p2, arena, setChars, setArena, startVersus, tourney } = useApp();
+  const { go, mode, p1, p2, p2Cpu, cpuDiff, setP2Cpu, setCpuDiff, arena, setChars, setArena, startVersus, tourney } = useApp();
   const st = useRef({ sel: [p1, p2] as [number, number], ready: [false, false] as [boolean, boolean], phase: "chars" as "chars" | "arena", arena, go: 0, pending: 0 });
   const [, force] = useReducer((x: number) => x + 1, 0);
   const S = st.current;
   const forced = mode === "tournament";
   const forcedArena = tourney.match % ARENAS.length;
+  const p2CpuRef = useRef(p2Cpu);
+  p2CpuRef.current = p2Cpu;
 
   const launch = () => {
     if (S.go) return;
@@ -31,7 +33,15 @@ export default function Select() {
         if (!S.ready[p]) {
           if (pr.left) { S.sel[p] = (S.sel[p] + 3) % 4; audio.play("ui_move"); force(); }
           if (pr.right) { S.sel[p] = (S.sel[p] + 1) % 4; audio.play("ui_move"); force(); }
-          if (pr.light || pr.heavy || pr.jump) { S.ready[p] = true; audio.play("ready"); force(); }
+          if (pr.light || pr.heavy || pr.jump) {
+            S.ready[p] = true;
+            if (p === 0 && p2CpuRef.current && !S.ready[1]) {
+              if (S.sel[1] === S.sel[0]) S.sel[1] = (S.sel[0] + 1) % FIGHTERS.length;
+              S.ready[1] = true;
+            }
+            audio.play("ready");
+            force();
+          }
           else if (pr.block && p === 0 && !S.ready[1]) { audio.play("ui_back"); go("menu"); }
         } else if (pr.block) { S.ready[p] = false; audio.play("ui_back"); force(); }
         if (S.ready[0] && S.ready[1] && !S.pending) {
@@ -62,6 +72,11 @@ export default function Select() {
     const p = !S.ready[0] ? 0 : !S.ready[1] ? 1 : null;
     if (p === null) return;
     S.sel[p] = i; S.ready[p] = true; audio.play("ready"); force();
+    if (S.ready[0] && S.ready[1] && !S.pending) {
+      S.pending = 1;
+      if (forced) setTimeout(launch, 500);
+      else setTimeout(() => { S.phase = "arena"; S.pending = 0; force(); }, 450);
+    }
   };
 
   const side = (p: 0 | 1) => {
@@ -69,7 +84,35 @@ export default function Select() {
     return (
       <div className={`absolute top-0 bottom-0 w-[31%] ${p === 0 ? "left-0" : "right-0"}`}>
         <div className="absolute inset-0 opacity-95"><ShowCanvas chars={[S.sel[p]]} pose="idle" camZ={5.6} camY={1.35} lookY={1.0} yaw={[p === 0 ? 0.55 : -0.55]} orbit /></div>
-        <div className={`absolute top-6 ${p === 0 ? "left-6" : "right-6"} font-display text-5xl`} style={{ color: PLAYER_COLORS[p], textShadow: `0 0 20px ${PLAYER_COLORS[p]}` }}>PLAYER {p + 1}</div>
+        <div className={`absolute top-6 ${p === 0 ? "left-6" : "right-6"} flex items-center gap-3 z-10`}>
+          <span className="font-display text-5xl" style={{ color: PLAYER_COLORS[p], textShadow: `0 0 20px ${PLAYER_COLORS[p]}` }}>
+            {p === 1 && p2Cpu && mode !== "practice" ? "CPU RIVAL" : `PLAYER ${p + 1}`}
+          </span>
+          {p === 1 && mode !== "practice" && (
+            <div className="flex gap-1 items-center">
+              <button
+                type="button"
+                onClick={() => { audio.play("ui_select"); setP2Cpu(!p2Cpu); }}
+                className="px-2.5 py-1 text-xs font-bold tracking-widest border border-white/40 bg-black/70 hover:bg-white/20"
+              >
+                {p2Cpu ? "🤖 CPU" : "🎮 P2"}
+              </button>
+              {p2Cpu && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audio.play("ui_move");
+                    const order = ["casual", "rival", "master"] as const;
+                    setCpuDiff(order[(order.indexOf(cpuDiff) + 1) % order.length]);
+                  }}
+                  className="px-2.5 py-1 text-xs font-bold uppercase tracking-widest border border-cyan-300/50 bg-cyan-950/70 text-cyan-200 hover:bg-cyan-800/70"
+                >
+                  {cpuDiff}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
         <div className={`absolute bottom-6 ${p === 0 ? "left-6 slidel" : "right-6 slider"} w-[88%] panel p-4`} key={S.sel[p]}>
           <div className="text-xs tracking-[.5em]" style={{ color: f.color }}>{elIcon[f.element]} {f.element.toUpperCase()}</div>
           <div className="font-display text-6xl leading-none">{f.name}</div>

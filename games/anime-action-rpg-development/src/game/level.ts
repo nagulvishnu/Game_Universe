@@ -66,9 +66,14 @@ export interface Level {
 }
 
 // ── Textures ──
-const TC = new Map<string, THREE.CanvasTexture>();
-export function surfTex(base: string, kind: 'brick' | 'noise' | 'grass' | 'dirt' | 'tile', rx = 1, ry = 1): THREE.CanvasTexture {
+const TC = new Map<string, THREE.Texture>();
+export function surfTex(base: string, kind: 'brick' | 'noise' | 'grass' | 'dirt' | 'tile', rx = 1, ry = 1): THREE.Texture {
   const k = `${base}${kind}${rx}${ry}`; const hit = TC.get(k); if (hit) return hit;
+  if (typeof document === 'undefined') {
+    const col = new THREE.Color(base);
+    const d = new Uint8Array([Math.round(col.r * 255), Math.round(col.g * 255), Math.round(col.b * 255), 255]);
+    const t = new THREE.DataTexture(d, 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; TC.set(k, t); return t;
+  }
   const S = 128; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
   g.fillStyle = base; g.fillRect(0, 0, S, S);
   const r = rng(base.length * 97 + kind.length * 13);
@@ -97,6 +102,9 @@ export function makeChest(color = 0xb8803a, glow = 0xffd24a): THREE.Group {
 }
 
 function skyDome(top: number, mid: number, bot: number) {
+  if (typeof document === 'undefined') {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 8), new THREE.MeshBasicMaterial({ color: mid, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; return m;
+  }
   const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d')!; const gr = g.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, '#' + top.toString(16).padStart(6, '0')); gr.addColorStop(0.55, '#' + mid.toString(16).padStart(6, '0')); gr.addColorStop(1, '#' + bot.toString(16).padStart(6, '0')); g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;

@@ -79,5 +79,24 @@ export const ENEMY_INFO: Record<string, { name: string; desc: string }> = {
   commander: { name: "Elite Commander", desc: "Summons minions, multiple attack patterns." },
 };
 
+export interface SuitDef {
+  id: number;
+  name: string;
+  sub: string;
+  accent: string;
+}
+export const SUITS: Record<HeroId, SuitDef[]> = {
+  kairo: [
+    { id: 0, name: "Solar Street", sub: "Ignis Dragon Cestus & Blaze Scarf", accent: "#ff6a1a" },
+    { id: 1, name: "Crimson Eclipse", sub: "Cyber Visor & Twin Plasma Wrist-Blades", accent: "#ff2e63" },
+    { id: 2, name: "Sun God Sovereign", sub: "Solar Dharma Halo & Orbiting Sun Flares", accent: "#ffd23f" },
+  ],
+  ryujin: [
+    { id: 0, name: "Shadow Monarch", sub: "Shadow Fang Kris & Obsidian Tails", accent: "#8a5cff" },
+    { id: 1, name: "Frost Sovereign", sub: "Twin Void-Frost Fangs & Cryo Armor", accent: "#3fd0ff" },
+    { id: 2, name: "Abyssal Overlord", sub: "Abyssal Odachi, Crown & Orbiting Blades", accent: "#d96bff" },
+  ],
+};
+
 export const xpNeeded = (lvl: number) => 120 + lvl * 90;
 export const MAX_LEVEL = 20;

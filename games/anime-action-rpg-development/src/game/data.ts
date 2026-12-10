@@ -12,8 +12,17 @@ export const RARITY_HEX: Record<Rarity, number> = {
 export const RARITY_MULT = [1, 1.25, 1.6, 2.1, 2.8, 3.8];
 export type Slot = 'weapon' | 'helmet' | 'chest' | 'gloves' | 'boots' | 'accessory';
 export const SLOTS: Slot[] = ['weapon', 'helmet', 'chest', 'gloves', 'boots', 'accessory'];
-export type WType = 'sword' | 'greatsword' | 'dual' | 'spear' | 'staff' | 'gauntlets';
-export const WTYPES: WType[] = ['sword', 'greatsword', 'dual', 'spear', 'staff', 'gauntlets'];
+export type WType = 'sword' | 'greatsword' | 'dual' | 'spear' | 'staff' | 'gauntlets' | 'scythe';
+export const WTYPES: WType[] = ['sword', 'greatsword', 'dual', 'spear', 'staff', 'gauntlets', 'scythe'];
+export const WEAPON_META: Record<WType, { label: string; style: string; desc: string; color: number }> = {
+  sword: { label: 'Rune Katana', style: 'Balanced · 5-Hit Combo', desc: 'Agile anime swordplay with fluid slashes, lunging thrust, and overhead finisher.', color: 0xcfe8ff },
+  greatsword: { label: 'Colossus Greatsword', style: 'Heavy Cleave · High Poise', desc: 'Massive demon-fang broadblade dealing crushing wide-arc stagger damage.', color: 0xff7a2a },
+  dual: { label: 'Shadow Twin Fangs', style: 'Hyper Speed · 6-Hit Flurry', desc: 'Dual reverse-grip kris daggers with blistering attack speed and aerial launch.', color: 0x8fe6ff },
+  spear: { label: 'Dragonbone Halberd', style: 'Long Reach · Precision', desc: 'Extended polearm thrusts and sweeping halberd arcs from safe range.', color: 0xc9d4b8 },
+  staff: { label: 'Astral Arcanist Staff', style: '360° AoE · Mystic Spin', desc: 'Levitating crystal scepter unleashing radial shockwaves and arcane blasts.', color: 0xc084fc },
+  gauntlets: { label: 'Wyrmclaw Gauntlets', style: 'Brawler · Rapid Combos', desc: 'Bladed dragon-knuckle cestus built for relentless close-quarters knockouts.', color: 0xff4a1a },
+  scythe: { label: 'Soulreaper Scythe', style: 'Wide Reap · High Crit', desc: 'Sweeping abyssal crescent scythe that carves 220°–360° soul-harvesting arcs.', color: 0xff2d6f },
+};
 export type Element = 'none' | 'fire' | 'ice' | 'shadow' | 'poison' | 'abyss';
 export const ELEM_COLOR: Record<Element, number> = { none: 0xcfe8ff, fire: 0xff6a1a, ice: 0x7fd8ff, shadow: 0x8a4bff, poison: 0x7cff4a, abyss: 0xff2d6f };
 
@@ -48,9 +57,10 @@ let UID = Date.now() % 100000;
 export const uid = () => `i${(UID++).toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
 
 const WNAMES: Record<WType, string[]> = {
-  sword: ['Blade', 'Saber', 'Longsword', 'Edge'], greatsword: ['Greatsword', 'Claymore', 'Bonecleaver', 'Zweihander'],
+  sword: ['Blade', 'Saber', 'Katana', 'Longsword', 'Edge'], greatsword: ['Greatsword', 'Claymore', 'Bonecleaver', 'Zweihander'],
   dual: ['Twin Fangs', 'Dual Daggers', 'Razor Pair', 'Kris Pair'], spear: ['Spear', 'Pike', 'Lance', 'Halberd'],
-  staff: ['Staff', 'Scepter', 'Rod', 'Focus'], gauntlets: ['Gauntlets', 'Knuckles', 'Crushers', 'Fists'],
+  staff: ['Staff', 'Scepter', 'Rod', 'Focus'], gauntlets: ['Gauntlets', 'Knuckles', 'Crushers', 'Wyrmclaws'],
+  scythe: ['Scythe', 'Soulreaper', 'Crescent Harvester', 'Grimblade'],
 };
 const PRE = ['Rusted', 'Iron', 'Steel', 'Gallant', 'Runed', 'Stormforged', 'Emberlit', 'Frostbitten', 'Shaded', 'Abyssal', 'Aurelith', 'Voidtouched'];
 const SLOTN: Record<string, string[]> = {
@@ -77,9 +87,9 @@ export function genItem(level: number, o: { slot?: Slot; wtype?: WType; rarity?:
   let name: string; let wtype: WType | undefined;
   if (slot === 'weapon') {
     wtype = o.wtype ?? pick(WTYPES);
-    const wm = wtype === 'greatsword' ? 1.35 : wtype === 'dual' ? 0.8 : wtype === 'gauntlets' ? 0.9 : 1;
+    const wm = wtype === 'greatsword' ? 1.35 : wtype === 'scythe' ? 1.15 : wtype === 'dual' ? 0.8 : wtype === 'gauntlets' ? 0.9 : 1;
     stats.atk = Math.round((6 + L * 3.2) * m * j() * wm);
-    if (ri >= 2) stats.crit = +(2 + ri * 1.5 + Math.random() * 2).toFixed(1);
+    if (ri >= 2 || wtype === 'scythe') stats.crit = +(2 + ri * 1.5 + (wtype === 'scythe' ? 3 : 0) + Math.random() * 2).toFixed(1);
     if (ri >= 3) stats.critDmg = Math.round(10 + ri * 6);
     name = `${pick(PRE)} ${pick(WNAMES[wtype])}`;
   } else {
@@ -154,6 +164,7 @@ export const RECIPES: { id: string; name: string; desc: string; cost: Record<str
   { id: 'c_en', name: 'Energy Tonic x2', desc: 'Herbs and bone dust.', cost: { herb: 2, bone_dust: 1 }, gold: 15, out: { mat: 'en_potion', n: 2 } },
   { id: 'c_el', name: 'Awakening Elixir', desc: 'Condensed abyssal power.', cost: { abyss_crystal: 1, shadow_essence: 2 }, gold: 120, out: { mat: 'elixir', n: 1 } },
   { id: 'c_blade', name: 'Ember-Forged Weapon (Rare)', desc: 'Random weapon type.', cost: { ember_core: 3, iron_ore: 4 }, gold: 260, gear: { slot: 'weapon', rarity: 'rare' } },
+  { id: 'c_scythe', name: 'Duskharvest Scythe (Epic)', desc: 'Crescent soulreaper forged in shadow.', cost: { shadow_essence: 4, bone_dust: 4, iron_ore: 5 }, gold: 640, gear: { slot: 'weapon', rarity: 'epic', wtype: 'scythe' } },
   { id: 'c_chest', name: 'Rimeplate Cuirass (Epic)', desc: 'Frost-hardened armor.', cost: { frost_shard: 5, iron_ore: 6 }, gold: 520, gear: { slot: 'chest', rarity: 'epic' } },
   { id: 'c_boots', name: 'Duskstep Treads (Epic)', desc: 'Silent boots.', cost: { shadow_essence: 5, iron_ore: 4 }, gold: 520, gear: { slot: 'boots', rarity: 'epic' } },
   { id: 'c_helm', name: 'Wyrmscale Helm (Legendary)', desc: 'Forged from dragon scales.', cost: { dragon_scale: 5, ember_core: 3 }, gold: 1500, gear: { slot: 'helmet', rarity: 'legendary' } },
@@ -170,11 +181,12 @@ export const COMBOS: Record<WType, AtkStep[]> = {
   spear: [S('thrust', 1.1, .44, .36, .58, 5.0, 40, 3, 2.2, 8), S('thrust', 1.1, .44, .36, .58, 5.0, 40, 3, 2.2, 8), S('sweep', 1.3, .62, .35, .65, 4.4, 170, 5, 1.0, 14), S('thrust', 2.2, .8, .5, .66, 6.6, 36, 10, 3.5, 40, { launch: true, heavy: true })],
   staff: [S('spin', 1, .52, .3, .7, 3.6, 360, 3, .5, 10), S('slashR', 1, .44, .32, .56, 3.4, 130, 2, 1, 8), S('slam', 1.9, .8, .5, .7, 4.4, 360, 7, .5, 30, { heavy: true }), S('cast', 2.2, .9, .5, .72, 5.2, 360, 9, 0, 40, { launch: true, heavy: true })],
   gauntlets: [S('jabR', .8, .3, .28, .5, 2.6, 90, 2, 1.0, 8), S('jabL', .8, .3, .28, .5, 2.6, 90, 2, 1.0, 8), S('jabR', .9, .3, .28, .5, 2.6, 90, 3, 1.0, 10), S('uppercut', 1.4, .55, .35, .58, 2.8, 90, 6, 1.0, 22, { launch: true }), S('slam', 2.6, .9, .55, .75, 3.8, 360, 10, .5, 45, { heavy: true })],
+  scythe: [S('slashR', 1.25, .48, .3, .58, 4.1, 210, 4, 1.5, 14), S('slashL', 1.3, .46, .3, .58, 4.1, 210, 4, 1.5, 14), S('spin', 1.65, .56, .28, .72, 4.3, 360, 6, 1.1, 20), S('overhead', 2.65, .84, .48, .68, 4.5, 180, 10, 2.0, 42, { launch: true, heavy: true })],
 };
 export const SWEEP: AtkStep = S('sweep', 1.2, .55, .28, .55, 3.6, 220, 4, 0.6, 20, { low: true });
 export const AIR_ATTACK: AtkStep = S('slam', 1.9, .6, .15, .6, 3.8, 360, 8, 0, 35, { heavy: true });
 export const SPRINT_ATTACK: AtkStep = S('thrust', 1.5, .55, .25, .5, 4, 70, 6, 5, 18);
-export const WEAPON_SPEED: Record<WType, number> = { sword: 1, greatsword: .8, dual: 1.25, spear: 1, staff: .95, gauntlets: 1.15 };
+export const WEAPON_SPEED: Record<WType, number> = { sword: 1, greatsword: .8, dual: 1.25, spear: 1, staff: .95, gauntlets: 1.15, scythe: 1.05 };
 
 // ── Skills ──
 export interface SkillDef { id: string; name: string; key: string; kind: 'active' | 'passive'; max: number; color: string; desc: string; ranks: string[] }

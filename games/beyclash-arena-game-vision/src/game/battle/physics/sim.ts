@@ -67,7 +67,7 @@ export interface TopState {
   p: Derived;
 }
 
-export type BattleEventType = 'collision' | 'wall' | 'dash' | 'burst' | 'ringout' | 'spinout' | 'launch';
+export type BattleEventType = 'collision' | 'wall' | 'dash' | 'burst' | 'ringout' | 'spinout' | 'launch' | 'spirit';
 export interface BattleEvent {
   type: BattleEventType;
   x: number;
@@ -154,6 +154,25 @@ export class BattleSim {
     this.collide();
     for (let i = 0; i < 2; i++) this.wall(i as 0 | 1);
     this.checkFinish();
+  }
+
+  /** Activate Bit-Beast Spirit Overdrive: surges toward rival, recovers spin stamina, and stabilizes burst lock. */
+  triggerSpirit(i: 0 | 1): boolean {
+    if (this.result) return false;
+    const t = this.tops[i];
+    const o = this.tops[1 - i];
+    if (t.out || t.burstTime >= 0 || t.stamina <= 0) return false;
+    const dx = o.x - t.x;
+    const dz = o.z - t.z;
+    const l = Math.hypot(dx, dz) || 1;
+    t.vx += (dx / l) * 9.5;
+    t.vz += (dz / l) * 9.5;
+    t.stamina = Math.min(100, t.stamina + 12);
+    t.burst = Math.max(0, t.burst - 18);
+    t.dashCd = 0;
+    this.updateSpin(t);
+    this.emit('spirit', t.x, t.z, 3.5, i);
+    return true;
   }
 
   private moveTop(i: 0 | 1, cmd: Command) {

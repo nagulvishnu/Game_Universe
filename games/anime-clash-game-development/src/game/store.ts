@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { audio } from "./audio";
+import type { CpuDifficulty } from "./ai";
 
 export type Screen = "boot" | "menu" | "modes" | "select" | "versus" | "game" | "results" | "gallery" | "settings" | "credits" | "champion";
-export type Mode = "versus" | "practice" | "tournament";
+export type Mode = "versus" | "arcade" | "practice" | "tournament";
 export type Quality = "low" | "medium" | "high" | "ultra";
 
 export interface Settings {
@@ -56,6 +57,8 @@ interface AppState {
   mode: Mode;
   p1: number;
   p2: number;
+  p2Cpu: boolean;
+  cpuDiff: CpuDifficulty;
   arena: number;
   settings: Settings;
   result: MatchResult | null;
@@ -63,6 +66,8 @@ interface AppState {
   matchKey: number; // increments to force engine remount
   go: (s: Screen) => void;
   setMode: (m: Mode) => void;
+  setP2Cpu: (on: boolean) => void;
+  setCpuDiff: (d: CpuDifficulty) => void;
   setChars: (p1: number, p2: number) => void;
   setArena: (a: number) => void;
   setSettings: (s: Partial<Settings>) => void;
@@ -80,13 +85,17 @@ export const useApp = create<AppState>((set, get) => ({
   mode: "versus",
   p1: 0,
   p2: 1,
+  p2Cpu: true,
+  cpuDiff: "rival",
   arena: 0,
   settings: loadSettings(),
   result: null,
   tourney: freshTourney(),
   matchKey: 0,
   go: (s) => set((st) => ({ screen: s, prevScreen: st.screen })),
-  setMode: (m) => set({ mode: m }),
+  setMode: (m) => set((st) => ({ mode: m, p2Cpu: m === "arcade" ? true : m === "versus" ? false : st.p2Cpu })),
+  setP2Cpu: (p2Cpu) => set({ p2Cpu }),
+  setCpuDiff: (cpuDiff) => set({ cpuDiff }),
   setChars: (p1, p2) => set({ p1, p2 }),
   setArena: (a) => set({ arena: a }),
   setSettings: (s) => {

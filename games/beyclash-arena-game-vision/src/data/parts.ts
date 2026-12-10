@@ -34,6 +34,8 @@ export const PARTS: PartDef[] = [
   { id: 'nova-halo', slot: 'layer', name: 'Nova Halo', desc: 'Well-rounded halo layer.', color: '#b57cff', shape: 'halo', mods: { atk: 5, def: 5, sta: 5, bal: 6, wt: 36 }, unlockLevel: 6, cost: 3000 },
   { id: 'twin-fury', slot: 'layer', name: 'Twin Fury', desc: 'Twin axe heads. Brutal but unstable.', color: '#ff9d2e', shape: 'twin', mods: { atk: 18, def: -8, bal: -6, wt: 38 }, unlockLevel: 8, cost: 4000 },
   { id: 'aegis-dome', slot: 'layer', name: 'Aegis Dome', desc: 'Heavy golden dome. Hard to burst.', color: '#ffd24a', shape: 'dome', mods: { atk: -4, def: 18, sta: 4, wt: 46, brs: 8 }, unlockLevel: 10, cost: 5000 },
+  { id: 'dragon-vortex', slot: 'layer', name: 'Dragon Vortex', desc: 'Swept twin dragon fangs that whip air into uppercut spirals.', color: '#35f0ff', shape: 'dragon', mods: { atk: 16, spd: 10, sta: -2, wt: 40 }, unlockLevel: 12, cost: 6500 },
+  { id: 'valkyrie-blade', slot: 'layer', name: 'Valkyrie Blade', desc: 'Tri-wing valkyrie lances built for precision burst counters.', color: '#ffd24a', shape: 'valkyrie', mods: { atk: 14, bal: 10, brs: 6, wt: 39 }, unlockLevel: 14, cost: 7800 },
   { id: 'phantom-claw', slot: 'layer', name: 'Phantom Claw', desc: 'Elite striker with hooked claws.', color: '#ff3d9a', shape: 'claw', mods: { atk: 20, spd: 8, def: -6, sta: -4, wt: 37 }, unlockLevel: 15, cost: 12000 },
   { id: 'titan-crown', slot: 'layer', name: 'Titan Crown', desc: 'Massive crowned fortress layer.', color: '#8cf0ff', shape: 'crown', mods: { def: 22, atk: 4, wt: 50, brs: 10 }, unlockLevel: 18, cost: 16000 },
   { id: 'world-sovereign', slot: 'layer', name: 'World Sovereign', desc: 'Champion-only layer. Master of all trades.', color: '#fff2b0', shape: 'sovereign', mods: { atk: 12, def: 12, sta: 12, bal: 10, wt: 44, brs: 8 }, unlockLevel: 1, cost: 0, reward: true },
@@ -60,6 +62,7 @@ export const PARTS: PartDef[] = [
   { id: 'spike-cap', slot: 'accessory', name: 'Spike Cap', desc: 'Pointed cap: power over safety.', color: '#ff5555', shape: 'crown', mods: { atk: 6, brs: -6, wt: 2 }, unlockLevel: 5, cost: 1600 },
   { id: 'stamina-core', slot: 'accessory', name: 'Stamina Core', desc: 'Energy-saving core crystal.', color: '#55ff9a', shape: 'chip', mods: { sta: 8, wt: 2 }, unlockLevel: 8, cost: 2800 },
   { id: 'ward-ring', slot: 'accessory', name: 'Ward Ring', desc: 'Shield ring for defence builds.', color: '#ffd24a', shape: 'ring', mods: { def: 8, brs: 12, wt: 3 }, unlockLevel: 11, cost: 4200 },
+  { id: 'spirit-core', slot: 'accessory', name: 'Bit-Spirit Core', desc: 'Resonance crystal that amplifies all core attributes.', color: '#55f0ff', shape: 'spirit', mods: { atk: 6, def: 6, sta: 6, bal: 6, wt: 3 }, unlockLevel: 10, cost: 4800 },
   { id: 'fury-crown', slot: 'accessory', name: 'Fury Crown', desc: 'Crown of spikes. Maximum aggression.', color: '#ff2b6a', shape: 'crown', mods: { atk: 10, sta: -4, bal: -2, wt: 3 }, unlockLevel: 16, cost: 8500 },
 ];
 

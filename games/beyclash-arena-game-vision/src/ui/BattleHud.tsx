@@ -88,11 +88,17 @@ export function BattleHud() {
           <div className="arena-battle-help absolute inset-x-0 bottom-4 flex flex-col items-center gap-2">
             <div className="panel flex items-center gap-4 px-5 py-2 text-xs">
               <span><b className="text-yellow-300">WASD / Arrows</b> steer</span>
-              <span className="flex items-center gap-2"><b className="text-yellow-300">SPACE</b> dash<span className="inline-block w-24"><Bar value={BATTLE_CFG.dashCooldown - L.dashCd} max={BATTLE_CFG.dashCooldown} color={L.dashCd > 0 ? '#888' : '#ffd24a'} /></span></span>
+              <span className="flex items-center gap-2"><b className="text-yellow-300">SPACE</b> dash<span className="inline-block w-20"><Bar value={BATTLE_CFG.dashCooldown - L.dashCd} max={BATTLE_CFG.dashCooldown} color={L.dashCd > 0 ? '#888' : '#ffd24a'} /></span></span>
+              <span className="flex items-center gap-2">
+                <b className={L.spirit >= 100 ? 'text-cyan-300 pulse' : 'text-yellow-300'}>E / SHIFT</b> spirit
+                <span className="inline-block w-24"><Bar value={L.spirit} max={100} color={L.spirit >= 100 ? '#35f0ff' : '#ff3d9a'} /></span>
+                {L.spirit >= 100 && <b className="text-cyan-300">READY!</b>}
+              </span>
               <span><b className="text-yellow-300">Esc</b> pause</span>
-              <span className="text-white/60">Avoid the red gaps · Opp. style: {L.oppStrategy}</span>
+              <span className="text-white/60">Avoid red gaps · Opp: {L.oppStrategy}</span>
             </div>
           </div>
+          {L.spiritActive > 0 && <div className="title-font pop absolute inset-x-0 top-20 text-center text-3xl text-cyan-300 drop-shadow-[0_3px_0_#14101f]">🐉 BIT-SPIRIT OVERDRIVE!</div>}
           {L.lowFlash > 0 && <div className="title-font pulse absolute inset-x-0 top-28 text-center text-4xl text-rose-400 drop-shadow-[0_3px_0_#000]">LOW STAMINA!</div>}
           {setup.tutorial && !overlay && <Tutorial />}
         </>

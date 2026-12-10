@@ -18,11 +18,27 @@ export const addUpdater = (fn: (dt: number) => boolean | void) => G.updaters.pus
 export function initPlayer(root: THREE.Group) {
   grp = new THREE.Group();
   root.add(grp);
+  const suits = useGame.getState().suits || { kairo: 0, ryujin: 0 };
   for (const h of ["kairo", "ryujin"] as HeroId[]) {
-    rigs[h] = buildChar(h);
+    rigs[h] = buildChar(h, suits[h] || 0);
     grp.add(rigs[h].root);
     rigs[h].root.visible = h === P.hero;
   }
+}
+export function rebuildHeroRig(h: HeroId, suit: number) {
+  if (!grp) return;
+  const old = rigs[h];
+  if (old) grp.remove(old.root);
+  const next = buildChar(h, suit);
+  if (old) {
+    next.root.position.copy(old.root.position);
+    next.root.rotation.copy(old.root.rotation);
+    next.root.visible = old.root.visible;
+  } else {
+    next.root.visible = h === P.hero;
+  }
+  rigs[h] = next;
+  grp.add(next.root);
 }
 export const rig = () => rigs[P.hero];
 

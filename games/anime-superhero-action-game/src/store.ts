@@ -20,6 +20,7 @@ interface GameStore {
   back: Screen;
   started: boolean;
   hero: HeroId;
+  suits: Record<HeroId, number>;
   settings: Settings;
   level: number;
   xp: number;
@@ -30,6 +31,7 @@ interface GameStore {
   companions: string[];
   setScreen: (s: Screen, back?: Screen) => void;
   setHero: (h: HeroId) => void;
+  setSuit: (h: HeroId, suit: number) => void;
   setSettings: (p: Partial<Settings>) => void;
   addXp: (n: number) => boolean;
   buyUpgrade: (id: string) => void;
@@ -46,6 +48,7 @@ export const useGame = create<GameStore>()(
       back: "menu",
       started: false,
       hero: "kairo",
+      suits: { kairo: 0, ryujin: 0 },
       settings: { quality: "medium", master: 0.8, music: 0.5, sfx: 0.8, sens: 1, shake: true, voice: true, fov: 70 },
       level: 1,
       xp: 0,
@@ -56,6 +59,7 @@ export const useGame = create<GameStore>()(
       companions: [],
       setScreen: (s, back) => set({ screen: s, back: back ?? get().back, started: get().started || s === "playing" }),
       setHero: (h) => set({ hero: h }),
+      setSuit: (h, suit) => set({ suits: { ...get().suits, [h]: suit } }),
       setSettings: (p) => set({ settings: { ...get().settings, ...p } }),
       addXp: (n) => {
         let { level, xp, points } = get();
@@ -88,6 +92,7 @@ export const useGame = create<GameStore>()(
       name: "hero-city-save-v1",
       partialize: (s) => ({
         hero: s.hero,
+        suits: s.suits,
         settings: s.settings,
         level: s.level,
         xp: s.xp,
@@ -173,13 +178,15 @@ let toastId = 0;
 export function toast(text: string, color = "#ffffff") {
   const id = ++toastId;
   useHud.setState((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, color }] }));
-  setTimeout(() => useHud.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3200);
+  const tm = setTimeout(() => useHud.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3200);
+  (tm as unknown as { unref?: () => void }).unref?.();
 }
 let bannerKey = 0;
 export function banner(title: string, sub = "", color = "#ffd23f", ms = 3200) {
   const key = ++bannerKey;
   useHud.setState({ banner: { title, sub, key, color } });
-  setTimeout(() => {
+  const tm = setTimeout(() => {
     if (useHud.getState().banner?.key === key) useHud.setState({ banner: null });
   }, ms);
+  (tm as unknown as { unref?: () => void }).unref?.();
 }

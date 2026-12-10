@@ -4,6 +4,7 @@ import { game } from '../game/engine';
 import { audio } from '../game/audio';
 import { Item, Slot, SLOTS, MATS, SKILLS, skillStats, skillNeedLevel, xpToNext, DUNGEONS, QUESTS, QUEST_BY_ID, RECIPES, upgradeCost, itemStats, sellValue, TF_STAGES, Quest, RARITY_COLOR } from '../game/data';
 import { ItemChip, ItemDetail, Modal, Bar, SLOT_ICON, STAT_LABEL } from './common';
+import Preview3D from './Preview3D';
 
 const NAV: [Panel, string][] = [['inventory', 'Inventory'], ['character', 'Character'], ['skills', 'Skills'], ['quests', 'Quests'], ['map', 'World Map'], ['settings', 'Settings']];
 const close = () => { useGame.getState().closePanel(); game?.afterPanel(); };
@@ -47,13 +48,14 @@ function Inventory() {
             {list.length === 0 && <div className="col-span-full py-10 text-center text-zinc-500">Nothing here yet — defeat monsters and open chests!</div>}
           </div>
         </div>
-        <div>
+        <div className="space-y-3">
+          <Preview3D overrideWeapon={item || null} height={225} />
           {item ? (
             <ItemDetail item={item} equipped={isEq ? undefined : s.equipment[item.slot]} extra={isEq ? <button className="btn" onClick={() => { s.unequip(item.slot); setSel(null); }}>Unequip</button> : (<>
               <button className="btn btn-gold" disabled={item.lvl > s.player.level} onClick={() => { s.equip(item.id); audio.play('ui'); }}>{item.lvl > s.player.level ? `Requires Lv ${item.lvl}` : 'Equip'}</button>
               <button className="btn btn-red" onClick={() => { s.sell(item.id); setSel(null); }}>Sell 🪙{sellValue(item)}</button></>)} />
-          ) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-zinc-500">Select an item to inspect and compare it with your equipment.</div>}
-          <div className="mt-3 flex gap-2 text-xs">{(['hp_potion', 'en_potion', 'elixir'] as const).map((k, i) => (<button key={k} className="btn !px-2 !py-1 !text-xs" disabled={!s.mats[k]} onClick={() => game?.usePotion(k)}>{MATS[k].icon} Use [{i + 1}] x{s.mats[k] || 0}</button>))}</div>
+          ) : <div className="rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-zinc-400">Select any weapon or armor piece to preview it live on your 3D Hero and compare stats.</div>}
+          <div className="flex gap-2 text-xs">{(['hp_potion', 'en_potion', 'elixir'] as const).map((k, i) => (<button key={k} className="btn !px-2 !py-1 !text-xs" disabled={!s.mats[k]} onClick={() => game?.usePotion(k)}>{MATS[k].icon} Use [{i + 1}] x{s.mats[k] || 0}</button>))}</div>
         </div>
       </div>
     </Modal>
@@ -83,10 +85,11 @@ function Character() {
           </div>
         </div>
         <div className="space-y-3">
+          <Preview3D height={235} />
           <div className="rounded-xl bg-black/30 p-4">
             <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-400">Appearance</div>
             <div className="mb-2 text-xs text-zinc-300">Hair style</div>
-            <div className="flex gap-2">{['Spiky', 'Long', 'Ponytail'].map((n, i) => (<button key={n} className={`btn !py-1 !text-xs ${A.hair === i ? '!border-white' : ''}`} onClick={() => s.setAppearance({ hair: i })}>{n}</button>))}</div>
+            <div className="flex flex-wrap gap-1.5">{['Spiky', 'Long', 'Ponytail', 'Twin-Tails'].map((n, i) => (<button key={n} className={`btn !px-2.5 !py-1 !text-xs ${A.hair === i ? '!border-white' : ''}`} onClick={() => s.setAppearance({ hair: i })}>{n}</button>))}</div>
             <div className="my-2 text-xs text-zinc-300">Hair color</div>
             <div className="flex flex-wrap gap-2">{HAIR_COLORS.map((c) => (<button key={c} className="h-7 w-7 rounded-full border-2" style={{ background: c, borderColor: A.hairColor === c ? '#fff' : '#444' }} onClick={() => s.setAppearance({ hairColor: c })} />))}</div>
             <div className="my-2 text-xs text-zinc-300">Outfit (unlockable outfits via story)</div>

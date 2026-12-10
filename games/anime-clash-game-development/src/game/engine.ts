@@ -12,6 +12,7 @@ import { VFX, EL_COLORS, type El, type FxItem } from "./vfx";
 import { Fighter } from "./fighter";
 import { cancelUlt } from "./ultimates";
 import { useHud, type MatchResult, type Mode, type Quality } from "./store";
+import { CpuBrain, type CpuDifficulty } from "./ai";
 
 export interface Projectile {
   owner: Fighter; mv: MoveData; pos: THREE.Vector3; vel: THREE.Vector3; radius: number; el: El; life: number;
@@ -22,7 +23,7 @@ interface Zone {
 }
 
 export interface GameConfig {
-  p1: number; p2: number; arena: number; mode: Mode; quality: Quality; shake: number; damageNumbers: boolean; fps: boolean;
+  p1: number; p2: number; p2Cpu?: boolean; cpuDiff?: CpuDifficulty; arena: number; mode: Mode; quality: Quality; shake: number; damageNumbers: boolean; fps: boolean;
   onMatchEnd: (r: MatchResult) => void;
 }
 
@@ -127,9 +128,13 @@ export class Game {
   private practiceResetT = 0;
   private lastResult: MatchResult | null = null;
   private tmpV = new THREE.Vector3();
+  private cpuBrain: CpuBrain | null = null;
 
   constructor(container: HTMLElement, public cfg: GameConfig) {
     this.container = container;
+    if (cfg.p2Cpu && cfg.mode !== "practice") {
+      this.cpuBrain = new CpuBrain(cfg.cpuDiff ?? "rival");
+    }
     this.q = QUALITY[cfg.quality];
     const w = container.clientWidth || 1280, h = container.clientHeight || 720;
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", alpha: false, stencil: false });
@@ -396,7 +401,7 @@ export class Game {
     if (w >= 0) {
       const f = this.fighters[w as 0 | 1];
       f.win();
-      this.announce(w === 0 ? "PLAYER 1" : "PLAYER 2", w === 0 ? "#3da5ff" : "#ff4a5c", 2.2, 1.2);
+      this.announce(w === 0 ? "PLAYER 1" : (this.cfg.p2Cpu ? "CPU RIVAL" : "PLAYER 2"), w === 0 ? "#3da5ff" : "#ff4a5c", 2.2, 1.2);
       this.sfx("victory");
     } else this.announce("DRAW", "#ffffff", 2, 1.4);
   }
@@ -887,8 +892,18 @@ export class Game {
     }
 
     if (dt > 0) {
-      const inputs: (PlayerInput | null)[] = [fighting ? i0 : null, fighting ? i1 : null];
-      // controls disabled while in cinematic phase 0 for opponent? no — retained.
+      const p2Input = fighting
+        ? (this.cpuBrain
+            ? this.cpuBrain.think(
+                dt,
+                this.fighters[1],
+                this.fighters[0],
+                this.projectiles.map((p) => ({ pos: p.pos, vel: p.vel, ownerIdx: p.owner.idx })),
+                1
+              )
+            : i1)
+        : null;
+      const inputs: (PlayerInput | null)[] = [fighting ? i0 : null, p2Input];
       this.fighters.forEach((f, i) => f.update(dt, inputs[i]));
       this.updateProjectiles(dt);
       this.updateZones(dt);

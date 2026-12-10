@@ -45,7 +45,12 @@ const OUTLINE = (() => {
   return m;
 })();
 
-const glowTex = (() => {
+const glowTex: THREE.Texture = (() => {
+  if (typeof document === "undefined") {
+    const dt = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    dt.needsUpdate = true;
+    return dt;
+  }
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d")!;
@@ -118,9 +123,15 @@ export const STYLES: Record<string, Style> = {
   shiro: { id: "shiro", skin: 0xf4e3e8, hair: 0xdff4ff, hairForm: 0xe6dcff, hairEmForm: 0xa890ff, cloth: 0xf2f8ff, cloth2: 0x3a78c8, trim: 0x76e2ff, metal: 0xaee6ff, pants: 0xdfe9f6, boots: 0xb8d4ee, eye: 0x7fe6ff, eyeGlow: 0x8aeaff, eyeForm: 0xd0b8ff, aura: 0x76e2ff, auraForm: 0xb8a6ff, brow: 0.04, open: 0.76, scale: 1.02, mouth: "calm", mark: "diamond", rim: 0xa8f0ff },
 };
 
-const faceCache: Record<string, THREE.CanvasTexture> = {};
-function faceTexture(st: Style): THREE.CanvasTexture {
+const faceCache: Record<string, THREE.Texture> = {};
+function faceTexture(st: Style): THREE.Texture {
   if (faceCache[st.id]) return faceCache[st.id];
+  if (typeof document === "undefined") {
+    const dt = new THREE.DataTexture(new Uint8Array([240, 220, 210, 255]), 1, 1);
+    dt.needsUpdate = true;
+    faceCache[st.id] = dt;
+    return dt;
+  }
   const c = document.createElement("canvas");
   c.width = c.height = 512;
   const g = c.getContext("2d")!;
@@ -227,6 +238,8 @@ export class FighterRig {
   eyeMat!: THREE.MeshBasicMaterial;
   aura!: THREE.Mesh;
   auraMat!: THREE.ShaderMaterial;
+  formHalo = new THREE.Group();
+  weapons = new THREE.Group();
   iceShell = new THREE.Group();
   handL = new THREE.Object3D();
   handR = new THREE.Object3D();
@@ -342,6 +355,12 @@ export class FighterRig {
       hm.m.emissiveIntensity = hm.emBase + (hm.emForm.r > -1 ? 0 : 0) + this.form * 0.9 + g * 0.25;
     }
     for (const gp of this.glowParts) gp.m.emissiveIntensity = gp.base + g * 1.2 + this.form * 0.8;
+    // awakened dharma halo behind shoulders
+    this.formHalo.visible = this.form > 0.03;
+    if (this.formHalo.visible) {
+      this.formHalo.scale.setScalar(0.35 + this.form * 0.72 + Math.sin(time * 5) * 0.04);
+      this.formHalo.rotation.z = time * 1.35;
+    }
   }
 
   dispose() {
@@ -664,12 +683,81 @@ export function buildRig(id: string): FighterRig {
     // cape
     chain(chest, [0, 0.31, -0.17], 5, 0.17, 0.2, 0.16, cloth2M, { base: 0.15, amp: 0.16, freq: 1.9, lag: 2.0, thick: 0.03 });
     chain(chest, [0, 0.31, -0.19], 5, 0.17, 0.12, 0.1, toon(0xffffff, { rim: st.rim }), { base: 0.15, amp: 0.16, freq: 1.9, lag: 2.0, thick: 0.03 });
-    // sword on back
+    // sword sheath on back
     const sw = grp(chest, [0.0, 0.2, -0.2], [0, 0, 0.7]);
     mesh(cyl(0.015, 0.015, 0.75, 6), glowPart(0x76e2ff, 0.5), sw, { p: [0, 0.2, 0] });
     mesh(cyl(0.02, 0.02, 0.15, 6), metalM, sw, { p: [0, -0.22, 0] });
     mesh(rbox(0.12, 0.02, 0.03, 0.01), metalM, sw, { p: [0, -0.14, 0] });
+    // floating cryo wing shards
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 2; i++) {
+        mesh(cone(0.038, 0.34 - i * 0.06, 4), glowPart(0x76e2ff, 0.95), chest, {
+          p: [sx * (0.3 + i * 0.14), 0.32 - i * 0.12, -0.22],
+          r: [0.15, 0, -sx * (0.7 + i * 0.35)],
+          s: [1, 1, 0.45],
+        });
+      }
+    }
   }
+
+  // --- signature handheld 3D weapons ---
+  if (id === "kairo") {
+    // Twin Solar Dragon Cestus Gauntlets on both fists
+    for (const [handObj, sx] of [[rig.handL, 1], [rig.handR, -1]] as const) {
+      const wg = grp(handObj, [0, 0.01, 0.02]);
+      mesh(rbox(0.13, 0.08, 0.13, 0.02), metalM, wg, { p: [0, 0, 0.01] });
+      mesh(new THREE.OctahedronGeometry(0.042), glowPart(0xff5a1f, 1.1), wg, { p: [sx * 0.03, 0.01, 0.065], ol: false });
+      for (let ci = -1; ci <= 1; ci++) {
+        mesh(cone(0.018, 0.13, 4), glowPart(0xffb347, 0.95), wg, { p: [ci * 0.036, -0.04, 0.085], r: [Math.PI * 0.62, 0, 0] });
+      }
+    }
+  } else if (id === "ryujin") {
+    // Handheld Raikiri Storm Katana in right hand
+    const katana = grp(rig.handR, [0, -0.01, 0.02], [Math.PI * 0.46, 0, 0]);
+    mesh(cyl(0.018, 0.02, 0.22, 8), toon(0x141830, { rim: st.rim }), katana, { p: [0, -0.04, 0] });
+    for (let bi = 0; bi < 3; bi++) mesh(new THREE.TorusGeometry(0.021, 0.005, 6, 12), cloth2M, katana, { p: [0, -0.1 + bi * 0.055, 0], r: [Math.PI / 2, 0, 0], ol: false });
+    mesh(cyl(0.048, 0.048, 0.016, 8), metalM, katana, { p: [0, 0.08, 0] });
+    mesh(new THREE.OctahedronGeometry(0.03), glowPart(0x4fb8ff, 1.2), katana, { p: [0, 0.095, 0], ol: false });
+    mesh(rbox(0.024, 0.86, 0.055, 0.006), metalM, katana, { p: [0, 0.52, 0.005] });
+    mesh(rbox(0.01, 0.88, 0.022, 0.004), glowPart(0x4fb8ff, 1.15), katana, { p: [0, 0.53, 0.028], ol: false });
+    mesh(cone(0.028, 0.14, 4), glowPart(0xdff4ff, 1.1), katana, { p: [0, 1.01, 0.012], r: [0, Math.PI / 4, 0], s: [0.55, 1, 1] });
+  } else if (id === "akuma") {
+    // Twin Abyssal Reaver Katar Arm-Blades on both hands
+    for (const [handObj, sx] of [[rig.handL, 1], [rig.handR, -1]] as const) {
+      const katar = grp(handObj, [sx * 0.02, 0, 0.03], [Math.PI * 0.48, 0, 0]);
+      mesh(rbox(0.11, 0.06, 0.08, 0.015), metalM, katar, { p: [0, 0, 0] });
+      mesh(new THREE.OctahedronGeometry(0.036), glowPart(0xff55e0, 1.2), katar, { p: [0, 0.04, 0.03], ol: false });
+      for (const bx of [-0.032, 0.032]) {
+        mesh(rbox(0.016, 0.48, 0.052, 0.005), toon(0x181028, { rim: st.rim }), katar, { p: [bx, 0.26, 0] });
+        mesh(cone(0.026, 0.16, 4), glowPart(0xa23cff, 1.05), katar, { p: [bx, 0.56, 0], s: [0.45, 1, 1] });
+      }
+    }
+  } else {
+    // Shiro: Glacial Sovereign Frostblade in right hand
+    const bladeG = grp(rig.handR, [0, -0.01, 0.02], [Math.PI * 0.45, 0, 0]);
+    mesh(cyl(0.018, 0.022, 0.22, 8), metalM, bladeG, { p: [0, -0.04, 0] });
+    mesh(new THREE.TorusGeometry(0.068, 0.012, 6, 18, Math.PI), metalM, bladeG, { p: [0, 0.02, 0.03], r: [0, Math.PI / 2, -Math.PI / 2] });
+    mesh(rbox(0.22, 0.028, 0.05, 0.008), metalM, bladeG, { p: [0, 0.085, 0] });
+    mesh(new THREE.OctahedronGeometry(0.038), glowPart(0x76e2ff, 1.25), bladeG, { p: [0, 0.095, 0], ol: false });
+    mesh(rbox(0.026, 0.92, 0.068, 0.006), glowPart(0xbdefff, 0.75), bladeG, { p: [0, 0.56, 0] });
+    mesh(cone(0.038, 0.18, 4), glowPart(0xffffff, 1.1), bladeG, { p: [0, 1.09, 0], r: [0, Math.PI / 4, 0], s: [0.45, 1, 1] });
+  }
+
+  // --- Awakened Dharma Halo Crest (activates on Transformation) ---
+  rig.formHalo.position.set(0, 0.26, -0.26);
+  chest.add(rig.formHalo);
+  const haloM = glowPart(st.auraForm, 1.35);
+  mesh(new THREE.TorusGeometry(0.46, 0.018, 8, 32), haloM, rig.formHalo, { ol: false, cast: false });
+  for (let hi = 0; hi < 8; hi++) {
+    const ha = (hi / 8) * Math.PI * 2;
+    mesh(cone(0.028, 0.15, 4), haloM, rig.formHalo, {
+      p: [Math.cos(ha) * 0.52, Math.sin(ha) * 0.52, 0],
+      r: [0, 0, ha - Math.PI / 2],
+      ol: false,
+      cast: false,
+    });
+  }
+  rig.formHalo.visible = false;
 
   // aura
   rig.auraMat = new THREE.ShaderMaterial({

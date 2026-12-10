@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore, setSettings, startNewGame, loadGame, persist, clearScores, toast, hasSave, type Settings } from '../game/store';
-import { RARITY, rankFor } from '../game/data';
+import {
+  RARITY, rankFor, FAMILIES, WEAPONS, DEFAULT_CUSTOM, HAIR_STYLES, HAIR_SWATCHES, CAPE_SWATCHES, EYE_SWATCHES, starterWeapon,
+  type WeaponFamily, type HeroCustom,
+} from '../game/data';
 import { getGame } from '../game/engine';
 import { initAudio, sfx } from '../game/audio';
 import { fmtTime } from '../game/util';
 import { ItemCard, TowerSelect } from './Panels';
+import { Preview3D } from './Preview3D';
 
 const OV = () => useStore.setState({ overlay: null });
 function Modal({ title, onClose, children, w = 720 }: { title: string; onClose: () => void; children: React.ReactNode; w?: number }) {
@@ -12,28 +16,106 @@ function Modal({ title, onClose, children, w = 720 }: { title: string; onClose: 
 }
 
 export function Title() {
-  const has = useStore((s) => s.hasSave); const [confirm, setConfirm] = useState(false); const g = { startTower: (n: number) => getGame()?.startTower(n), enterHub: () => getGame()?.enterHub() };
+  const has = useStore((s) => s.hasSave);
+  const [creator, setCreator] = useState(false);
+  const [primary, setPrimary] = useState<WeaponFamily>('katana');
+  const [secondary, setSecondary] = useState<WeaponFamily>('greatsword');
+  const [custom, setCust] = useState<HeroCustom>({ ...DEFAULT_CUSTOM });
+  const [awPreview, setAwPreview] = useState(false);
+
+  const g = { startTower: (n: number) => getGame()?.startTower(n), enterHub: () => getGame()?.enterHub() };
   const go = (fn: () => void) => () => { initAudio(); sfx('click'); fn(); };
+  const previewW1 = useMemo(() => starterWeapon(primary), [primary]);
+  const previewW2 = useMemo(() => starterWeapon(secondary === primary ? (primary === 'katana' ? 'greatsword' : 'katana') : secondary), [primary, secondary]);
+  const hexCss = (n: number) => '#' + n.toString(16).padStart(6, '0');
+  const W = WEAPONS[primary];
+
   return (
     <div className="title-wrap" onPointerDown={() => initAudio()}>
       <div className="logo floatemo">TOWER OF INFINITY<small>CLIMB HIGHER · FIGHT STRONGER</small></div>
-      <div className="tag">3D anime dungeon action · 100 floors · 10 guardians</div>
-      {!confirm ? (
-        <div className="menu-col">
-          <button className="btn gold" onClick={go(() => { if (has) setConfirm(true); else { startNewGame(); g?.startTower(1); } })}>New Game</button>
-          <button className="btn" disabled={!has} onClick={go(() => { if (loadGame()) g?.enterHub(); })}>Continue</button>
-          <button className="btn" onClick={go(() => { if (has) loadGame(); useStore.setState({ overlay: 'floorselect' }); })}>Floor Select</button>
-          <button className="btn" onClick={go(() => useStore.setState({ overlay: 'scores' }))}>High Scores</button>
-          <button className="btn" onClick={go(() => useStore.setState({ overlay: 'settings' }))}>Settings</button>
-          <button className="btn" onClick={go(() => useStore.setState({ overlay: 'help' }))}>How to Play</button>
-          <button className="btn" onClick={go(() => useStore.setState({ overlay: 'exit' }))}>Exit</button>
-        </div>
-      ) : (
-        <div className="panel menu-col" style={{ padding: 16, alignItems: 'stretch' }}>
-          <div className="gold h">Overwrite your saved climb?</div><div className="muted" style={{ fontSize: 13 }}>Starting a new game replaces the current save.</div>
-          <button className="btn red" onClick={go(() => { setConfirm(false); startNewGame(); g?.startTower(1); })}>Yes, start over</button><button className="btn" onClick={() => setConfirm(false)}>Cancel</button>
-        </div>)}
-      <div className="muted" style={{ marginTop: 18, fontSize: 12, letterSpacing: '0.18em' }}>{has ? 'SAVE FOUND' : 'NO SAVE DATA'} · PRESS NEW GAME TO DROP STRAIGHT INTO FLOOR 1</div>
+      <div className="tag">3D anime dungeon action · 100 floors · 10 guardians · 8 weapon classes</div>
+      <div className="menu-col">
+        <button className="btn gold" onClick={go(() => setCreator(true))}>New Climb</button>
+        <button className="btn" disabled={!has} onClick={go(() => { if (loadGame()) g?.enterHub(); })}>Continue</button>
+        <button className="btn" onClick={go(() => { if (has) loadGame(); useStore.setState({ overlay: 'floorselect' }); })}>Floor Select</button>
+        <button className="btn" onClick={go(() => useStore.setState({ overlay: 'scores' }))}>High Scores</button>
+        <button className="btn" onClick={go(() => useStore.setState({ overlay: 'settings' }))}>Settings</button>
+        <button className="btn" onClick={go(() => useStore.setState({ overlay: 'help' }))}>How to Play</button>
+        <button className="btn" onClick={go(() => useStore.setState({ overlay: 'exit' }))}>Exit</button>
+      </div>
+
+      {creator && (
+        <Modal title="FORGE YOUR CLIMBER — STARTING ARMORY" onClose={() => setCreator(false)} w={900}>
+          <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
+            <div className="col" style={{ flex: '1 1 260px', minWidth: 250 }}>
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <span className="h gold" style={{ fontSize: 13 }}>3D HERO TURNTABLE</span>
+                <button className={`btn sm ${awPreview ? 'gold' : ''}`} onClick={() => { setAwPreview((v) => !v); sfx('click'); }}>✨ Awaken Form</button>
+              </div>
+              <Preview3D height={290} look={{ weapon: previewW1, weapon2: previewW2, awakened: awPreview, custom }} />
+              <div className="panel" style={{ padding: 10 }}>
+                <div className="h gold" style={{ fontSize: 12, marginBottom: 6 }}>APPEARANCE</div>
+                <div className="row" style={{ flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
+                  {HAIR_STYLES.map((nm, idx) => (
+                    <button key={nm} className={`btn sm ${custom.hairStyle === idx ? 'gold' : ''}`} style={{ fontSize: 11, padding: '3px 7px' }} onClick={() => { setCust((x) => ({ ...x, hairStyle: idx })); sfx('click'); }}>{nm}</button>
+                  ))}
+                </div>
+                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span className="muted" style={{ fontSize: 12 }}>Hair</span>
+                  <div className="row" style={{ gap: 5 }}>{HAIR_SWATCHES.map((c) => <button key={c} aria-label="Hair color" onClick={() => { setCust((x) => ({ ...x, hairColor: c })); sfx('click'); }} style={{ width: 18, height: 18, borderRadius: '50%', background: hexCss(c), border: custom.hairColor === c ? '2px solid #ffd860' : '1px solid rgba(255,255,255,0.25)' }} />)}</div>
+                </div>
+                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span className="muted" style={{ fontSize: 12 }}>Mantle</span>
+                  <div className="row" style={{ gap: 5 }}>{CAPE_SWATCHES.map((c) => <button key={c} aria-label="Mantle color" onClick={() => { setCust((x) => ({ ...x, capeColor: c })); sfx('click'); }} style={{ width: 18, height: 18, borderRadius: '50%', background: hexCss(c), border: custom.capeColor === c ? '2px solid #ffd860' : '1px solid rgba(255,255,255,0.25)' }} />)}</div>
+                </div>
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <span className="muted" style={{ fontSize: 12 }}>Eyes</span>
+                  <div className="row" style={{ gap: 5 }}>{EYE_SWATCHES.map((c) => <button key={c} aria-label="Eye color" onClick={() => { setCust((x) => ({ ...x, eyeColor: c })); sfx('click'); }} style={{ width: 18, height: 18, borderRadius: '50%', background: hexCss(c), border: custom.eyeColor === c ? '2px solid #ffd860' : '1px solid rgba(255,255,255,0.25)' }} />)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="col" style={{ flex: '1.4 1 340px' }}>
+              <div className="h gold" style={{ fontSize: 14 }}>PRIMARY WEAPON CLASS</div>
+              <div className="grid" style={{ gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
+                {FAMILIES.map((f) => (
+                  <button key={f} className={`btn sm ${primary === f ? 'gold' : ''}`} style={{ padding: '7px 6px', fontSize: 12 }} onClick={() => { setPrimary(f); if (secondary === f) setSecondary(f === 'katana' ? 'greatsword' : 'katana'); sfx('click'); }}>
+                    {WEAPONS[f].name}
+                  </button>
+                ))}
+              </div>
+              <div className="panel" style={{ padding: 10 }}>
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <span className="h gold" style={{ fontSize: 16 }}>{W.name.toUpperCase()}</span>
+                  <span className="chip">SPD {W.spd.toFixed(2)}× · DMG {W.dmg.toFixed(2)}×</span>
+                </div>
+                <div className="muted" style={{ fontSize: 13, margin: '4px 0' }}>{W.desc}</div>
+                <div className="stat"><span>Deflection Guard</span><b>{W.guardName}</b></div>
+                <div className="stat"><span>Perfect Counter</span><b>{W.counterName}</b></div>
+                <div className="stat"><span>Weapon Ultimate [V]</span><b>{W.ultName}</b></div>
+              </div>
+
+              <div className="h gold" style={{ fontSize: 14, marginTop: 4 }}>HOLSTERED SECONDARY WEAPON [X TO SWAP]</div>
+              <div className="grid" style={{ gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
+                {FAMILIES.map((f) => (
+                  <button key={f} disabled={f === primary} className={`btn sm ${secondary === f ? 'gold' : ''}`} style={{ padding: '6px 5px', fontSize: 12 }} onClick={() => { setSecondary(f); sfx('click'); }}>
+                    {WEAPONS[f].name}
+                  </button>
+                ))}
+              </div>
+
+              {has && <div className="rd" style={{ fontSize: 12 }}>⚠ Starting a new climb replaces your existing saved progress.</div>}
+              <div className="row" style={{ marginTop: 8, justifyContent: 'flex-end', gap: 8 }}>
+                <button className="btn" onClick={() => setCreator(false)}>Cancel</button>
+                <button className="btn gold" onClick={go(() => { setCreator(false); startNewGame(primary, secondary, custom); g?.startTower(1); })}>
+                  {has ? 'Overwrite & Enter Floor 1' : 'Enter Floor 1'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
+      <div className="muted" style={{ marginTop: 18, fontSize: 12, letterSpacing: '0.18em' }}>{has ? 'SAVE FOUND' : 'NO SAVE DATA'} · CHOOSE YOUR WEAPON CLASS & ENTER FLOOR 1</div>
     </div>
   );
 }

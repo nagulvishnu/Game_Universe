@@ -104,6 +104,7 @@ export function buildHumanoid(o: RigOpts): Rig {
   const hd = add(head, sph(0.23), skinM, [0, 0.2, 0], [1, 1.04, 0.96], [0, 0, 0], true);
   void hd;
   // face
+  if (!low) add(head, cone(0.02, 0.048, 4), skinM, [0, 0.165, 0.228], [1, 1, 1], [Math.PI / 2, 0, 0]);
   const es = o.eyeSize ?? 1;
   for (const sx of [-1, 1]) {
     const eg = pivot(head, sx * 0.094, 0.19, 0.205);
@@ -365,74 +366,155 @@ function wings(rig: Rig, h: Helpers, color: number, glowc: number) {
 }
 function weaponR(rig: Rig, h: Helpers, kind: string) {
   const hand = rig.handR;
-  if (kind === "bat") { h.add(hand, cyl(0.04, 0.06, 0.8, 6), h.mat(0x8a5a2a), [0, -0.1, 0.25], [1, 1, 1], [-1.2, 0, 0]); }
+  if (kind === "bat") {
+    h.add(hand, cyl(0.04, 0.062, 0.82, 6), h.mat(0x8a5a2a), [0, -0.1, 0.25], [1, 1, 1], [-1.2, 0, 0]);
+    h.add(hand, tor(0.055, 0.012), h.mat(0xcccccc), [0, -0.22, 0.5], [1, 1, 1], [0.4, 0, 0]);
+  }
   if (kind === "pipe") { h.add(hand, cyl(0.03, 0.03, 0.9, 6), h.mat(0x777777), [0, -0.1, 0.3], [1, 1, 1], [-1.3, 0, 0]); }
   if (kind === "katana") {
-    h.add(hand, cyl(0.02, 0.02, 0.16, 6), h.mat(0x222222), [0, 0, 0.0]);
-    h.add(hand, bx(0.025, 0.012, 0.85), h.mat(0xdde8ff, 0x99aaff, 0.6), [0, -0.05, 0.45], [1, 1, 1], [0.2, 0, 0]);
+    h.add(hand, cyl(0.022, 0.022, 0.18, 6), h.mat(0x222222), [0, 0, 0.0]);
+    h.add(hand, cyl(0.08, 0.08, 0.02, 10), h.mat(0xd8b04a, 0xd8b04a, 0.35), [0, -0.02, 0.09], [1, 1, 1], [Math.PI / 2, 0, 0]);
+    h.add(hand, bx(0.026, 0.014, 0.88), h.mat(0xdde8ff, 0x99aaff, 0.65), [0, -0.05, 0.48], [1, 1, 1], [0.2, 0, 0]);
+    h.add(hand, bx(0.01, 0.018, 0.82), h.basic(0x99ddff), [0, -0.046, 0.48], [1, 1, 1], [0.2, 0, 0]);
   }
   if (kind === "sword") {
     h.add(hand, bx(0.04, 0.04, 0.2), h.mat(0xffd23f, 0xffd23f, 0.5), [0, 0, 0.0]);
-    h.add(hand, bx(0.3, 0.04, 0.05), h.mat(0xffd23f, 0xffd23f, 0.5), [0, -0.05, 0.1]);
-    h.add(hand, bx(0.07, 0.025, 1.2), h.basic(0xff5588), [0, -0.05, 0.75]);
-    h.add(hand, bx(0.14, 0.04, 1.2), h.basic(0xff5588, 0.35), [0, -0.05, 0.75]);
+    h.add(hand, bx(0.34, 0.045, 0.06), h.mat(0xffd23f, 0xffd23f, 0.5), [0, -0.05, 0.1]);
+    h.add(hand, sph(0.045), h.basic(0xffffff), [0, -0.05, 0.1]);
+    h.add(hand, bx(0.075, 0.028, 1.22), h.basic(0xff5588), [0, -0.05, 0.75]);
+    h.add(hand, bx(0.14, 0.04, 1.22), h.basic(0xff5588, 0.35), [0, -0.05, 0.75]);
   }
   if (kind === "rifle") {
-    h.add(hand, bx(0.1, 0.14, 0.7), h.mat(0x2a3a4a), [0, -0.05, 0.3]);
+    h.add(hand, bx(0.1, 0.14, 0.72), h.mat(0x2a3a4a), [0, -0.05, 0.3]);
+    h.add(hand, cyl(0.026, 0.026, 0.24, 6), h.mat(0x18222c), [0, 0.08, 0.28], [1, 1, 1], [Math.PI / 2, 0, 0]);
     h.add(hand, cyl(0.035, 0.035, 0.5, 6), h.mat(0x33ffff, 0x33ffff, 1), [0, -0.03, 0.85], [1, 1, 1], [Math.PI / 2, 0, 0]);
     h.add(hand, bx(0.05, 0.1, 0.15), h.mat(0x33ffff, 0x33ffff, 1), [0, 0.06, 0.2]);
   }
 }
 
-const SPECS: Record<string, () => RigOpts> = {
-  kairo: () => ({
-    s: 0.88, skin: 0xf4cfa8, hair: 0xff7a1a, hair2: 0xffd23f, top: 0x1d1d28, pants: 0x2b2c3b, boots: 0xd8421a, accent: 0xff6a1a, eye: 0xff9a10, hairStyle: "kairo", sleeveless: true, outline: true, eyeSize: 1.15, brow: 0x8a3a10,
+function kairoSpec(suit = 0): RigOpts {
+  const sIdx = ((suit % 3) + 3) % 3;
+  const pal = [
+    { hair: 0xff7a1a, hair2: 0xffd23f, top: 0x1d1d28, pants: 0x2b2c3b, boots: 0xd8421a, acc: 0xff6a1a, trim: 0xffd23f, eye: 0xff9a10 },
+    { hair: 0xff2e63, hair2: 0xff8aa8, top: 0x120d1c, pants: 0x1b1228, boots: 0xb81840, acc: 0xff2e63, trim: 0x55eeff, eye: 0x55eeff },
+    { hair: 0xfff0a8, hair2: 0xffb800, top: 0xf4f0e6, pants: 0xdcd4c4, boots: 0xd48a12, acc: 0xffd23f, trim: 0xff7a1a, eye: 0xffd23f },
+  ][sIdx];
+  return {
+    s: 0.88, skin: 0xf4cfa8, hair: pal.hair, hair2: pal.hair2, top: pal.top, pants: pal.pants, boots: pal.boots, accent: pal.acc, eye: pal.eye,
+    hairStyle: "kairo", sleeveless: sIdx === 0, outline: true, eyeSize: 1.15, brow: 0x8a3a10,
     deco: (r, h) => {
-      scarf(r, h, 0xff6a1a, 0xffd23f);
-      // jacket trim & emblem
-      h.add(r.torso, bx(0.1, 0.52, 0.02), h.mat(0xd01818), [0, 0.3, 0.17], [1, 1, 1]);
-      h.add(r.torso, bx(0.46, 0.05, 0.3), h.mat(0xffd23f, 0xffd23f, 0.3), [0, 0.06, 0], [1, 1, 1]);
-      h.add(r.torso, sph(0.05), h.mat(0xffd23f, 0xffd23f, 1), [0, 0.05, 0.16]);
-      // gauntlets
-      for (const [f, hd] of [[r.foreL, r.handL], [r.foreR, r.handR]] as const) {
-        h.add(f, cyl(0.075, 0.085, 0.2, 7), h.mat(0xff6a1a, 0xff4a00, 0.9), [0, -0.17, 0], [1, 1, 1], [0, 0, 0], true);
-        h.add(hd, sph(0.075), h.mat(0xff5a10, 0xff4a00, 0.8), [0, 0, 0]);
+      scarf(r, h, pal.acc, pal.trim);
+      h.add(r.torso, bx(0.1, 0.52, 0.02), h.mat(pal.acc, pal.acc, 0.35), [0, 0.3, 0.17], [1, 1, 1]);
+      h.add(r.torso, bx(0.46, 0.05, 0.3), h.mat(pal.trim, pal.trim, 0.35), [0, 0.06, 0], [1, 1, 1]);
+      h.add(r.torso, sph(0.055), h.mat(pal.trim, pal.trim, 1), [0, 0.05, 0.16]);
+
+      // Ignis gauntlets + sculpted dragon knuckle claws / plasma wrist-blades
+      for (const [f, hd, sx] of [[r.foreL, r.handL, 1], [r.foreR, r.handR, -1]] as const) {
+        h.add(f, cyl(0.076, 0.088, 0.21, 7), h.mat(pal.acc, pal.acc, 0.85), [0, -0.17, 0], [1, 1, 1], [0, 0, 0], true);
+        h.add(hd, sph(0.078), h.mat(pal.acc, pal.trim, 0.85), [0, 0, 0]);
+        for (const k of [-0.026, 0, 0.026]) {
+          h.add(hd, cone(0.018, 0.12, 4), h.basic(pal.trim), [k, -0.05, 0.055], [1, 1, 1], [1.9, 0, 0]);
+        }
+        if (sIdx === 1) {
+          // Twin Solar Plasma Wrist-Blades
+          h.add(f, bx(0.022, 0.42, 0.08), h.basic(0xff2e63), [sx * 0.08, -0.22, 0.04], [1, 1, 1], [0.18, 0, 0]);
+          h.add(f, bx(0.01, 0.38, 0.04), h.basic(0xffffff), [sx * 0.085, -0.22, 0.045], [1, 1, 1], [0.18, 0, 0]);
+        }
       }
-      // coat tails short
-      for (const x of [-0.1, 0.1]) { const g = h.pivot(r.hips, x, -0.05, -0.14); h.add(g, bx(0.15, 0.4, 0.03), h.mat(0x1d1d28), [0, -0.2, 0]); r.upd.push((t, _d, a) => { g.rotation.x = 0.1 + clamp(a.spd ?? 0, 0, 1.4) * 0.7 + Math.sin(t * 6) * 0.05; }); }
-      // shoulder pads
-      h.add(r.armL, sph(0.12), h.mat(0xffd23f, 0xffd23f, 0.3), [0.02, 0.02, 0], [1, 0.7, 1], [0, 0, 0], true);
-      h.add(r.armR, sph(0.12), h.mat(0xffd23f, 0xffd23f, 0.3), [-0.02, 0.02, 0], [1, 0.7, 1], [0, 0, 0], true);
+      if (sIdx === 1) {
+        // Cyber Eclipse Visor
+        h.add(r.head, bx(0.28, 0.065, 0.05), h.basic(0x55eeff, 0.82), [0, 0.2, 0.225]);
+      }
+      if (sIdx === 2) {
+        // Sun God Sovereign: Rotating Solar Dharma Halo + 4 Orbiting Sun Flares
+        const halo = h.pivot(r.torso, 0, 0.62, -0.28);
+        h.add(halo, tor(0.56, 0.024), h.basic(0xffd23f), [0, 0, 0]);
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          h.add(halo, cone(0.055, 0.26, 4), h.basic(i % 2 ? 0xffffff : 0xff7a1a), [Math.cos(a) * 0.68, Math.sin(a) * 0.68, 0], [1, 1, 1], [0, 0, a - Math.PI / 2]);
+        }
+        r.upd.push((t) => { halo.rotation.z = t * 1.15; });
+      }
+      for (const x of [-0.1, 0.1]) {
+        const g = h.pivot(r.hips, x, -0.05, -0.14);
+        h.add(g, bx(0.15, 0.4, 0.03), h.mat(pal.top), [0, -0.2, 0]);
+        r.upd.push((t, _d, a) => { g.rotation.x = 0.1 + clamp(a.spd ?? 0, 0, 1.4) * 0.7 + Math.sin(t * 6) * 0.05; });
+      }
+      h.add(r.armL, sph(0.12), h.mat(pal.trim, pal.trim, 0.35), [0.02, 0.02, 0], [1, 0.7, 1], [0, 0, 0], true);
+      h.add(r.armR, sph(0.12), h.mat(pal.trim, pal.trim, 0.35), [-0.02, 0.02, 0], [1, 0.7, 1], [0, 0, 0], true);
     },
-  }),
-  ryujin: () => ({
-    s: 0.88, skin: 0xe9d4c6, hair: 0x0e0d16, hair2: 0x8a5cff, top: 0x15131f, pants: 0x0f0f18, boots: 0x07070b, accent: 0x8a5cff, eye: 0x3fd0ff, hairStyle: "ryujin", outline: true, eyeSize: 1.0, brow: 0x0e0d16,
+  };
+}
+
+function ryujinSpec(suit = 0): RigOpts {
+  const sIdx = ((suit % 3) + 3) % 3;
+  const pal = [
+    { hair: 0x0e0d16, hair2: 0x8a5cff, top: 0x15131f, pants: 0x0f0f18, boots: 0x07070b, acc: 0x8a5cff, glow: 0x3fd0ff, eye: 0x3fd0ff },
+    { hair: 0xdceeff, hair2: 0x3fd0ff, top: 0x142238, pants: 0x0d1728, boots: 0x08101c, acc: 0x3fd0ff, glow: 0x9cf4ff, eye: 0x7ef8ff },
+    { hair: 0x1a0b2e, hair2: 0xffd23f, top: 0x22103c, pants: 0x140826, boots: 0x0c0518, acc: 0xd96bff, glow: 0xffd23f, eye: 0xff55cc },
+  ][sIdx];
+  return {
+    s: 0.88, skin: 0xe9d4c6, hair: pal.hair, hair2: pal.hair2, top: pal.top, pants: pal.pants, boots: pal.boots, accent: pal.acc, eye: pal.eye,
+    hairStyle: "ryujin", outline: true, eyeSize: 1.0, brow: pal.hair,
     deco: (r, h) => {
-      tails(r, h, 0x15131f, 0x8a5cff, 0.85);
-      // high collar
-      h.add(r.torso, cyl(0.15, 0.2, 0.14, 8), h.mat(0x15131f), [0, 0.62, -0.03], [1, 1, 0.9], [0, 0, 0], true);
-      // glowing lines
-      for (const x of [-0.07, 0.07]) h.add(r.torso, bx(0.015, 0.5, 0.02), h.basic(0x8a5cff), [x, 0.3, 0.175]);
-      h.add(r.torso, bx(0.36, 0.015, 0.02), h.basic(0x3fd0ff), [0, 0.25, 0.17]);
-      h.add(r.torso, sph(0.045), h.basic(0x3fd0ff), [0, 0.42, 0.17]);
+      tails(r, h, pal.top, pal.acc, 0.85);
+      h.add(r.torso, cyl(0.15, 0.2, 0.14, 8), h.mat(pal.top), [0, 0.62, -0.03], [1, 1, 0.9], [0, 0, 0], true);
+      for (const x of [-0.07, 0.07]) h.add(r.torso, bx(0.015, 0.5, 0.02), h.basic(pal.acc), [x, 0.3, 0.175]);
+      h.add(r.torso, bx(0.36, 0.015, 0.02), h.basic(pal.glow), [0, 0.25, 0.17]);
+      h.add(r.torso, sph(0.045), h.basic(pal.glow), [0, 0.42, 0.17]);
       for (const f of [r.foreL, r.foreR]) {
         h.add(f, cyl(0.07, 0.08, 0.17, 7), h.mat(0x1e1b2e), [0, -0.19, 0], [1, 1, 1], [0, 0, 0], true);
-        h.add(f, bx(0.02, 0.15, 0.02), h.basic(0x3fd0ff), [0, -0.19, 0.075]);
+        h.add(f, bx(0.02, 0.15, 0.02), h.basic(pal.glow), [0, -0.19, 0.075]);
       }
-      // ponytail
+
+      // Signature Shadow / Frost / Abyssal Weapons
+      const addFang = (hand: THREE.Group, bladeCol: number, rimCol: number, dir = 1) => {
+        h.add(hand, cyl(0.018, 0.018, 0.16, 6), h.mat(0x161228), [0, 0, 0]);
+        h.add(hand, bx(0.12, 0.025, 0.04), h.mat(rimCol, rimCol, 0.5), [0, -0.02, 0.06 * dir]);
+        h.add(hand, cone(0.036, 0.44, 4), h.mat(bladeCol, rimCol, 0.8), [0, -0.04, 0.26 * dir], [1, 0.45, 1], [dir * Math.PI / 2, 0, 0]);
+        h.add(hand, bx(0.012, 0.018, 0.38), h.basic(rimCol), [0, -0.04, 0.24 * dir]);
+      };
+      if (sIdx === 0) {
+        addFang(r.handR, 0x2a1454, 0x8a5cff, -1); // Reverse-grip Shadow Fang Kris
+      } else if (sIdx === 1) {
+        addFang(r.handR, 0x9ceeff, 0x3fd0ff, 1);
+        addFang(r.handL, 0x9ceeff, 0x3fd0ff, -1);
+      } else {
+        // Abyssal Overlord: Odachi Katana + Floating Crown + 4 Orbiting Shadow Blades
+        h.add(r.handR, cyl(0.022, 0.022, 0.22, 6), h.mat(0x1a0c30), [0, 0, -0.02]);
+        h.add(r.handR, tor(0.07, 0.014), h.basic(0xffd23f), [0, -0.02, 0.1], [1, 1, 1], [Math.PI / 2, 0, 0]);
+        h.add(r.handR, bx(0.03, 0.016, 1.08), h.mat(0x2c1058, 0xd96bff, 0.85), [0, -0.04, 0.62], [1, 1, 1], [0.15, 0, 0]);
+        h.add(r.handR, bx(0.012, 0.022, 1.04), h.basic(0xffd23f), [0, -0.036, 0.62], [1, 1, 1], [0.15, 0, 0]);
+
+        const crown = h.pivot(r.head, 0, 0.52, 0);
+        h.add(crown, tor(0.2, 0.015), h.basic(0xffd23f), [0, 0, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+        for (let i = 0; i < 3; i++) h.add(crown, cone(0.025, 0.11, 4), h.basic(i === 1 ? 0xd96bff : 0xffd23f), [(i - 1) * 0.1, 0.06, 0.16]);
+
+        const orb = h.pivot(r.torso, 0, 0.38, -0.25);
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          h.add(orb, cone(0.04, 0.36, 4), h.basic(i % 2 ? 0xd96bff : 0x3fd0ff), [Math.cos(a) * 0.62, Math.sin(a) * 0.42, 0], [1, 1, 1], [0, 0, a]);
+        }
+        r.upd.push((t) => { orb.rotation.z = -t * 1.3; crown.position.y = 0.52 + Math.sin(t * 3) * 0.02; });
+      }
+
       const pt = h.pivot(r.head, 0, 0.3, -0.2);
       const seg: THREE.Group[] = [];
       let par: THREE.Object3D = pt;
       for (let i = 0; i < 4; i++) {
         const g = h.pivot(par, 0, i ? -0.2 : 0, 0);
-        h.add(g, cone(0.07 - i * 0.012, 0.3, 5), h.mat(i === 3 ? 0x8a5cff : 0x0e0d16, i === 3 ? 0x8a5cff : 0, 0.4), [0, -0.1, 0], [1, 1, 1], [Math.PI, 0, 0]);
+        h.add(g, cone(0.07 - i * 0.012, 0.3, 5), h.mat(i === 3 ? pal.acc : pal.hair, i === 3 ? pal.acc : 0, 0.4), [0, -0.1, 0], [1, 1, 1], [Math.PI, 0, 0]);
         seg.push(g); par = g;
       }
       r.upd.push((t, _d, a) => { const sp = clamp(a.spd ?? 0, 0, 1.4); seg.forEach((g, i) => { g.rotation.x = 0.5 + sp * 0.6 + Math.sin(t * 5 - i) * 0.1; g.rotation.z = Math.sin(t * 3 - i * 0.6) * 0.1; }); pt.rotation.x = 0.4; });
-      // shoulder spikes
-      for (const arm of [r.armL, r.armR]) h.add(arm, cone(0.05, 0.28, 5), h.mat(0x1e1b2e, 0x8a5cff, 0.3), [0, 0.1, 0], [1, 1, 1], [0, 0, (arm === r.armL ? -1 : 1) * 0.9], true);
+      for (const arm of [r.armL, r.armR]) h.add(arm, cone(0.055, 0.3, 5), h.mat(0x1e1b2e, pal.acc, 0.4), [0, 0.1, 0], [1, 1, 1], [0, 0, (arm === r.armL ? -1 : 1) * 0.9], true);
     },
-  }),
+  };
+}
+
+const SPECS: Record<string, () => RigOpts> = {
+  kairo: () => kairoSpec(0),
+  ryujin: () => ryujinSpec(0),
   criminal: () => {
     const c = [0xb33a3a, 0x3a6ab3, 0x4a4a4a, 0xb3883a, 0x3a8a5a][Math.floor(Math.random() * 5)];
     return {
@@ -568,7 +650,7 @@ const SH: Record<string, { s: number; bw: number; col: number; hair: string; dec
 };
 export const SHADOW_NAMES: Record<string, string> = Object.fromEntries(Object.entries(SH).map(([k, v]) => [k, v.name]));
 
-export function buildChar(kind: string): Rig {
+export function buildChar(kind: string, suit = 0): Rig {
   if (kind.startsWith("sh_")) {
     const d = SH[kind.slice(3)] ?? SH.warrior;
     return buildHumanoid({ s: d.s, bw: d.bw, ghost: d.col, hairStyle: d.hair, eye: 0xc9a0ff, lowLod: true, deco: d.deco, top: d.col, pants: d.col, boots: d.col, hair: d.col, skin: d.col });
@@ -576,6 +658,8 @@ export function buildChar(kind: string): Rig {
   if (kind === "clone") {
     return buildHumanoid({ ...SPECS.reaper(), ghost: 0x2a0a55, outline: false, s: 1.3 });
   }
+  if (kind === "kairo") return buildHumanoid(kairoSpec(suit));
+  if (kind === "ryujin") return buildHumanoid(ryujinSpec(suit));
   const spec = SPECS[kind] ?? SPECS.criminal;
   void NEON;
   return buildHumanoid(spec());

@@ -10,7 +10,7 @@ import { ControlsPanel } from "./Screens";
 
 // ------------------------------------------------------------------ versus intro
 export function Versus() {
-  const { p1, p2, arena, go, mode } = useApp();
+  const { p1, p2, p2Cpu, cpuDiff, arena, go, mode } = useApp();
   const [n, setN] = useState(4);
   useEffect(() => {
     audio.play("bigexplosion", 0.5);
@@ -30,7 +30,7 @@ export function Versus() {
       <div className="absolute left-[4%] bottom-0 h-[96%] slidel flex items-end"><img src={getArt(p1, "full")} className="h-full object-contain" style={{ filter: `drop-shadow(0 0 30px ${f1.color})` }} /></div>
       <div className="absolute right-[4%] bottom-0 h-[96%] slider flex items-end"><img src={getArt(p2, "full")} className="h-full object-contain -scale-x-100" style={{ filter: `drop-shadow(0 0 30px ${f2.color})` }} /></div>
       <div className="absolute left-[6%] top-[8%] slidel"><div className="font-display text-3xl" style={{ color: PLAYER_COLORS[0] }}>PLAYER 1</div><div className="font-display text-[9vmin] leading-none">{f1.name}</div><div className="font-display text-2xl text-white/70">{elIcon[f1.element]} {f1.title}</div></div>
-      <div className="absolute right-[6%] top-[8%] slider text-right"><div className="font-display text-3xl" style={{ color: PLAYER_COLORS[1] }}>{mode === "practice" ? "PLAYER 2" : "PLAYER 2"}</div><div className="font-display text-[9vmin] leading-none">{f2.name}</div><div className="font-display text-2xl text-white/70">{f2.title} {elIcon[f2.element]}</div></div>
+      <div className="absolute right-[6%] top-[8%] slider text-right"><div className="font-display text-3xl" style={{ color: PLAYER_COLORS[1] }}>{mode !== "practice" && p2Cpu ? `CPU RIVAL (${cpuDiff.toUpperCase()})` : "PLAYER 2"}</div><div className="font-display text-[9vmin] leading-none">{f2.name}</div><div className="font-display text-2xl text-white/70">{f2.title} {elIcon[f2.element]}</div></div>
       <div className="absolute left-1/2 top-[40%] -translate-x-1/2 -translate-y-1/2 vs-text logo text-[26vmin]">VS</div>
       <div className="absolute left-1/2 bottom-[7%] -translate-x-1/2 text-center fadein" style={{ animationDelay: ".6s" }}>
         <div className="tracking-[.6em] text-sm text-white/60">{mode === "practice" ? "TRAINING" : mode === "tournament" ? "TOURNAMENT" : "VERSUS"} · ARENA</div>

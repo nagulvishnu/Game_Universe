@@ -179,3 +179,34 @@ describe('persistence', () => {
     expect(sanitize({ version: 1, points: -500 })!.points).toBe(0);
   });
 });
+
+describe('v2.0 Bit-Spirit Overdrive & legendary parts', () => {
+  it('computes stats for Dragon Vortex, Valkyrie Blade, and Bit-Spirit Core', () => {
+    const cfg = {
+      name: 'Dragon Sovereign',
+      color: '#35f0ff',
+      layer: 'dragon-vortex',
+      disc: 'prism-disc',
+      driver: 'orbit-driver',
+      accessory: 'spirit-core',
+    };
+    const st = computeStats(cfg);
+    expect(st.attack).toBeGreaterThan(computeStats(STARTER_CONFIG).attack);
+    expect(PARTS.find((p) => p.id === 'valkyrie-blade')).toBeTruthy();
+  });
+
+  it('triggers Spirit Overdrive impulse, stamina recovery, burst relief, and spirit event', () => {
+    const stats = computeStats(STARTER_CONFIG);
+    const sim = new BattleSim([stats, stats], STADIUM_MAP.arena);
+    sim.tops[0].stamina = 60;
+    sim.tops[0].burst = 50;
+    sim.tops[0].vx = 0;
+    sim.tops[0].vz = 0;
+    const ok = sim.triggerSpirit(0);
+    expect(ok).toBe(true);
+    expect(sim.tops[0].stamina).toBe(72);
+    expect(sim.tops[0].burst).toBe(32);
+    expect(Math.hypot(sim.tops[0].vx, sim.tops[0].vz)).toBeGreaterThan(9);
+    expect(sim.drainEvents().some((e) => e.type === 'spirit' && e.top === 0)).toBe(true);
+  });
+});

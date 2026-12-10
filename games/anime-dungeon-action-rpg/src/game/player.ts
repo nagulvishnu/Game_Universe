@@ -50,19 +50,19 @@ export class Player {
   rebuild() {
     const s = useStore.getState().save, eq = s.equip;
     if (this.rig) { this.group.remove(this.rig.root); }
-    this.rig = buildPlayer({ weapon: eq.weapon, weapon2: eq.weapon2, helmet: eq.helmet, armor: eq.armor, gloves: eq.gloves, boots: eq.boots, ring: eq.ring, artifact: eq.artifact, awakened: this.awakened });
+    this.rig = buildPlayer({ weapon: eq.weapon, weapon2: eq.weapon2, helmet: eq.helmet, armor: eq.armor, gloves: eq.gloves, boots: eq.boots, ring: eq.ring, artifact: eq.artifact, awakened: this.awakened, custom: s.custom });
     this.group.add(this.rig.root); this.rig.root.add(this.shield);
     this.trail.setColor(this.awakened ? 0xffd860 : this.W.glow); this.trail.reset();
     if (this.ghost) { this.group.remove(this.ghost.root); this.ghost = null; }
     this.rig.root.visible = this.invisT <= 0;
-    this.lastLook = JSON.stringify([eq.weapon?.id, eq.weapon2?.id, eq.helmet?.id, eq.armor?.id, eq.gloves?.id, eq.boots?.id, eq.ring?.id, eq.artifact?.id]);
+    this.lastLook = JSON.stringify([eq.weapon?.id, eq.weapon2?.id, eq.helmet?.id, eq.armor?.id, eq.gloves?.id, eq.boots?.id, eq.ring?.id, eq.artifact?.id, s.custom]);
   }
   refresh(full = false) {
     const store = useStore.getState(); this.rev = store.rev; const old = this.stats; this.stats = computeStats(store.save);
     const aw = this.awakened ? 1.15 : 1;
     this.maxHp = Math.round(this.stats.hp * aw); this.maxSta = this.stats.stamina; this.maxMp = this.stats.mana;
-    if (full) { this.hp = this.maxHp; this.sta = this.maxSta; this.mp = this.maxMp; } else { this.hp = Math.min(this.maxHp, this.hp + Math.max(0, this.maxHp - old.hp * aw) * 0.5); this.sta = Math.min(this.sta, this.maxSta); this.mp = Math.min(this.mp, this.maxMp); }
-    const look = JSON.stringify([store.save.equip.weapon?.id, store.save.equip.weapon2?.id, store.save.equip.helmet?.id, store.save.equip.armor?.id, store.save.equip.gloves?.id, store.save.equip.boots?.id, store.save.equip.ring?.id, store.save.equip.artifact?.id]);
+    if (full) { this.hp = this.maxHp; this.sta = this.maxSta; this.mp = this.maxMp; } else { this.hp = Math.min(this.maxHp, this.hp + Math.max(0, this.maxHp - old.hp * aw) * 0.5); this.sta = Math.min(this.maxSta, this.sta); this.mp = Math.min(this.maxMp, this.mp); }
+    const look = JSON.stringify([store.save.equip.weapon?.id, store.save.equip.weapon2?.id, store.save.equip.helmet?.id, store.save.equip.armor?.id, store.save.equip.gloves?.id, store.save.equip.boots?.id, store.save.equip.ring?.id, store.save.equip.artifact?.id, store.save.custom]);
     if (look !== this.lastLook && this.rig) this.rebuild();
   }
   resetForFloor(x: number, z: number, yaw: number) {

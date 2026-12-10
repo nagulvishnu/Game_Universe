@@ -18,7 +18,7 @@ export default function GameView({ begin }: { begin: boolean }) {
     const t = setTimeout(() => {
       if (cancelled) return;
       g = new Game(el, {
-        p1: st.p1, p2: st.p2, arena: st.arena, mode: st.mode, quality: st.settings.quality, shake: st.settings.shake,
+        p1: st.p1, p2: st.p2, p2Cpu: st.p2Cpu, cpuDiff: st.cpuDiff, arena: st.arena, mode: st.mode, quality: st.settings.quality, shake: st.settings.shake,
         damageNumbers: st.settings.damageNumbers, fps: st.settings.fpsCounter,
         onMatchEnd: (r) => useApp.getState().finishMatch(r),
       });

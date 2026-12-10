@@ -2,16 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import {
   useStore, equipItem, unequip, sellItem, salvageItem, upgradeEquipped, refreshShop, buyItem, toVault, fromVault, learnSkill, setSkillSlot, respec, skillCost, claimQuest, startNgPlus,
-  computeStats, masteryLevel, toast, swapWeapons, INV_CAP, VAULT_CAP,
+  computeStats, masteryLevel, toast, swapWeapons, setCustom, INV_CAP, VAULT_CAP,
 } from '../game/store';
 import {
   RARITY, RARITIES, SLOT_ICON, EQUIP_KEYS, REGIONS, SKILLS, SKILL_BY_ID, skillScale, WEAPONS, FAMILIES, ACHIEVEMENTS, CHALLENGES, TYPE_INFO, STAT_NAMES, upgradeCost, upgradeMult, sellValue, buyValue,
-  getFloorSpec, floorTypeOf, type Item, type EquipKey, type Stats, type SkillCat,
+  getFloorSpec, floorTypeOf, DEFAULT_CUSTOM, HAIR_STYLES, HAIR_SWATCHES, CAPE_SWATCHES, EYE_SWATCHES, type Item, type EquipKey, type Stats, type SkillCat,
 } from '../game/data';
 import { buildWeapon } from '../game/models';
 import { getGame } from '../game/engine';
 import { sfx } from '../game/audio';
 import { fmtTime } from '../game/util';
+import { Preview3D } from './Preview3D';
 
 // ---------- 3D weapon icons rendered once & cached ----------
 let ir: THREE.WebGLRenderer | null = null; const icache = new Map<string, string>();
@@ -90,11 +91,60 @@ function InventoryTab() {
   );
 }
 function CharacterTab() {
-  const save = useStore((s) => s.save); const st = computeStats(save); const W = WEAPONS[st.family];
+  const save = useStore((s) => s.save);
+  const [awPreview, setAwPreview] = useState(false);
+  const st = computeStats(save);
+  const W = WEAPONS[st.family];
+  const cust = save.custom || DEFAULT_CUSTOM;
   const rows: (keyof Stats)[] = ['hp', 'atk', 'def', 'crit', 'critDmg', 'stamina', 'mana'];
+  const hexCss = (n: number) => '#' + n.toString(16).padStart(6, '0');
   return (
     <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 18 }}>
-      <div className="col" style={{ flex: '1 1 260px' }}>
+      <div className="col" style={{ flex: '1 1 260px', minWidth: 250 }}>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <span className="h gold" style={{ fontSize: 13 }}>3D CLIMBER ARMORY</span>
+          <div className="row" style={{ gap: 6 }}>
+            <button className="btn sm" onClick={() => { swapWeapons(); sfx('item', 0.5); }} title="Swap primary & holstered back weapon">Swap [X]</button>
+            <button className={`btn sm ${awPreview ? 'gold' : ''}`} onClick={() => { setAwPreview((v) => !v); sfx('click'); }}>✨ Awaken</button>
+          </div>
+        </div>
+        <Preview3D
+          height={275}
+          look={{
+            weapon: save.equip.weapon,
+            weapon2: save.equip.weapon2,
+            helmet: save.equip.helmet,
+            armor: save.equip.armor,
+            gloves: save.equip.gloves,
+            boots: save.equip.boots,
+            ring: save.equip.ring,
+            artifact: save.equip.artifact,
+            awakened: awPreview,
+            custom: cust,
+          }}
+        />
+        <div className="panel" style={{ padding: 10 }}>
+          <div className="h gold" style={{ fontSize: 12, marginBottom: 6 }}>CLIMBER APPEARANCE</div>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
+            {HAIR_STYLES.map((nm, idx) => (
+              <button key={nm} className={`btn sm ${cust.hairStyle === idx ? 'gold' : ''}`} style={{ fontSize: 11, padding: '3px 7px' }} onClick={() => { setCustom({ hairStyle: idx }); sfx('click'); }}>{nm}</button>
+            ))}
+          </div>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+            <span className="muted" style={{ fontSize: 12 }}>Hair</span>
+            <div className="row" style={{ gap: 5 }}>{HAIR_SWATCHES.map((c) => <button key={c} aria-label="Hair color" onClick={() => { setCustom({ hairColor: c }); sfx('click'); }} style={{ width: 18, height: 18, borderRadius: '50%', background: hexCss(c), border: cust.hairColor === c ? '2px solid #ffd860' : '1px solid rgba(255,255,255,0.25)' }} />)}</div>
+          </div>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+            <span className="muted" style={{ fontSize: 12 }}>Mantle</span>
+            <div className="row" style={{ gap: 5 }}>{CAPE_SWATCHES.map((c) => <button key={c} aria-label="Mantle color" onClick={() => { setCustom({ capeColor: c }); sfx('click'); }} style={{ width: 18, height: 18, borderRadius: '50%', background: hexCss(c), border: cust.capeColor === c ? '2px solid #ffd860' : '1px solid rgba(255,255,255,0.25)' }} />)}</div>
+          </div>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="muted" style={{ fontSize: 12 }}>Eyes</span>
+            <div className="row" style={{ gap: 5 }}>{EYE_SWATCHES.map((c) => <button key={c} aria-label="Eye color" onClick={() => { setCustom({ eyeColor: c }); sfx('click'); }} style={{ width: 18, height: 18, borderRadius: '50%', background: hexCss(c), border: cust.eyeColor === c ? '2px solid #ffd860' : '1px solid rgba(255,255,255,0.25)' }} />)}</div>
+          </div>
+        </div>
+      </div>
+      <div className="col" style={{ flex: '1 1 240px' }}>
         <div className="h gold" style={{ fontSize: 22 }}>Level {save.level}</div>
         <div className="muted">Skill points: <b className="gold">{save.sp}</b> · Gold <b className="gold">{save.gold}</b> · Essence <b className="cy">{save.essence}</b></div>
         {save.ng > 0 && <div className="chip gold">New Game+ {save.ng}</div>}

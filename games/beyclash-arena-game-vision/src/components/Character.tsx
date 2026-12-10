@@ -102,6 +102,7 @@ function Face({ look }: { look: Look }) {
           <M g={G.box} c={look.hair} p={[0, 0.1, 0.002]} r={[0, 0, sx * -0.15]} s={[0.1, 0.014, 0.01]} flat />
         </group>
       ))}
+      <M g={G.cone} c={look.skin} p={[0, -0.04, 0.236]} r={[Math.PI / 2, 0, 0]} s={[0.018, 0.04, 0.018]} />
       <M g={G.box} c="#a8504a" p={[0, -0.1, 0.232]} s={[0.05, 0.012, 0.01]} flat />
       <M g={G.sphere} c="#ff9a9a" p={[-0.14, -0.06, 0.19]} s={[0.04, 0.02, 0.01]} flat />
       <M g={G.sphere} c="#ff9a9a" p={[0.14, -0.06, 0.19]} s={[0.04, 0.02, 0.01]} flat />
@@ -198,6 +199,13 @@ export function Character({ look, anim, scale = 1 }: { look: Look; anim: Mutable
             </group>
           </group>
         ))}
+        {/* Blader Belt Bey-Launcher + Ripcord Holster */}
+        <group position={[0.22 * b, 0.04, 0.03]} rotation={[0.25, 0, -0.22]}>
+          <M g={G.box} c="#1d2238" s={[0.075, 0.11, 0.13]} o />
+          <M g={G.cyl} c={top2} p={[0, -0.04, 0.05]} r={[Math.PI / 2, 0, 0]} s={[0.042, 0.04, 0.042]} />
+          <M g={G.box} c="#ffd24a" p={[0.02, 0.08, -0.02]} s={[0.018, 0.16, 0.025]} />
+          <M g={G.torus} c="#ffd24a" p={[0.02, 0.17, -0.02]} s={[0.03, 0.03, 0.35]} />
+        </group>
         {/* torso */}
         <group ref={torso}>
           <M g={G.cyl} c={look.pants} p={[0, 0.03, 0]} s={[0.2 * b, 0.12, 0.14 * b]} />

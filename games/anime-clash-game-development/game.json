@@ -1,18 +1,19 @@
 {
   "id": "anime-clash",
-  "title": "Anime Clash: 3D Local Multiplayer Fighter",
-  "description": "A 3D anime arena fighter for two players on one keyboard — pick your fighter, chain combos, and clash for local bragging rights.",
+  "title": "Anime Clash: 3D Arena Fighter",
+  "description": "High-octane 3D cel-shaded anime arena fighter! Wield signature elemental weapons, battle reactive CPU AI rivals solo or clash 2-player local versus & tournament across 3 arenas.",
   "genre": "Fighting",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,
   "tags": [
     "Anime",
     "Fighting",
-    "Multiplayer",
-    "Local Co-op"
+    "Solo & 2P",
+    "Weapons",
+    "3D"
   ],
   "controls": [
     "P1: WASD, F, G, R, T, V",

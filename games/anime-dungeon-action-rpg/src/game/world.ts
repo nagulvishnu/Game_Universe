@@ -16,9 +16,13 @@ export interface World {
 export interface EnvCb { hurt(frac: number, src: string): void; slip(): void; push(dx: number, dz: number): void }
 
 // ---------- textures ----------
-const texCache = new Map<number, THREE.CanvasTexture>();
-function groundTex(reg: number, hubMode = false): THREE.CanvasTexture {
+const texCache = new Map<number, THREE.Texture>();
+function groundTex(reg: number, hubMode = false): THREE.Texture {
   const key = hubMode ? 99 : reg; const hit = texCache.get(key); if (hit) return hit;
+  if (typeof document === 'undefined') {
+    const dt = new THREE.DataTexture(new Uint8Array([140, 130, 120, 255]), 1, 1);
+    dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.needsUpdate = true; texCache.set(key, dt); return dt;
+  }
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d')!; const r = rng(reg * 31 + 5);
   const R = REGIONS[reg], hex = (n: number, k = 1) => `rgb(${Math.min(255, ((n >> 16) & 255) * k) | 0},${Math.min(255, ((n >> 8) & 255) * k) | 0},${Math.min(255, (n & 255) * k) | 0})`;
   x.fillStyle = hex(hubMode ? 0xb09a80 : R.ground); x.fillRect(0, 0, 256, 256);
@@ -315,6 +319,9 @@ export function buildFloor(spec: FloorSpec, scene: THREE.Scene, fx: FX, q: { sha
 export interface Station { id: string; label: string; x: number; z: number; r: number; color: number; npc?: THREE.Group }
 export interface Hub { group: THREE.Group; stations: Station[]; update(dt: number, t: number, px: number, pz: number): void; collide(x: number, z: number, r: number): [number, number]; dispose(): void; sun: THREE.DirectionalLight; start: THREE.Vector3 }
 function label(text: string, color = '#ffe9a8'): THREE.Sprite {
+  if (typeof document === 'undefined') {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ color, transparent: true, depthTest: false })); s.scale.set(5.2, 0.98, 1); s.renderOrder = 20; return s;
+  }
   const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d')!;
   x.font = 'bold 44px Cinzel, Georgia, serif'; x.textAlign = 'center'; x.lineWidth = 8; x.strokeStyle = 'rgba(10,8,25,0.9)'; x.strokeText(text, 256, 60); x.fillStyle = color; x.fillText(text, 256, 60);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;

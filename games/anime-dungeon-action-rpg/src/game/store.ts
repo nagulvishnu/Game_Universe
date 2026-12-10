@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import {
-  ACHIEVEMENTS, EQUIP_KEYS, QUEST_TEMPLATES, REGIONS, RARITIES, SETS, SKILLS, WEAPONS, emptyStats, newId, regionOfFloor, rng, rollItem, rollRarity,
+  ACHIEVEMENTS, EQUIP_KEYS, QUEST_TEMPLATES, REGIONS, RARITIES, SETS, SKILLS, WEAPONS, DEFAULT_CUSTOM, emptyStats, newId, regionOfFloor, rng, rollItem, rollRarity,
   starterItems, sellValue, buyValue, upgradeCost, upgradeMult, todayKey,
-  type EquipKey, type Item, type RunStats, type Stats, type WeaponFamily, type Slot, type FloorSpec,
+  type EquipKey, type Item, type RunStats, type Stats, type WeaponFamily, type Slot, type FloorSpec, type HeroCustom,
 } from './data';
 
 export const SAVE_KEY = 'toi_save_v1';
@@ -28,18 +28,18 @@ export interface SaveData {
   skills: Record<string, number>; slots: string[]; floor: number; highest: number;
   cleared: Record<number, Rec>; bosses: Record<number, { kills: number; best: number; noHit: boolean }>;
   ach: Record<string, boolean>; stats: RunStats; mastery: Record<string, number>; challenges: Record<string, boolean>;
-  quests: { day: string; list: Quest[] }; ng: number; shop: Item[]; shopHi: number; secrets: Record<number, boolean>; ts: number; play: number;
+  quests: { day: string; list: Quest[] }; ng: number; shop: Item[]; shopHi: number; secrets: Record<number, boolean>; custom: HeroCustom; ts: number; play: number;
 }
 export interface ScoreEntry { name: string; score: number; floor: number; mode: string; date: string; rank?: string }
 
 const mkEquip = (): Record<EquipKey, Item | null> => ({ weapon: null, weapon2: null, helmet: null, armor: null, gloves: null, boots: null, ring: null, artifact: null });
-export function newSave(): SaveData {
-  const [a, b] = starterItems();
+export function newSave(primary: WeaponFamily = 'katana', secondary: WeaponFamily = 'greatsword', custom: HeroCustom = { ...DEFAULT_CUSTOM }): SaveData {
+  const [a, b] = starterItems(primary, secondary);
   const eq = mkEquip(); eq.weapon = a; eq.weapon2 = b;
   return {
     v: SAVE_VERSION, level: 1, xp: 0, sp: 2, gold: 120, essence: 5, inv: [], vault: [], equip: eq,
     skills: { wave: 1, fireball: 1, teleport: 1, beam: 1 }, slots: ['wave', 'fireball', 'teleport', 'beam'], floor: 1, highest: 1,
-    cleared: {}, bosses: {}, ach: {}, stats: emptyStats(), mastery: {}, challenges: {}, quests: { day: '', list: [] }, ng: 0, shop: [], shopHi: -1, secrets: {}, ts: Date.now(), play: 0,
+    cleared: {}, bosses: {}, ach: {}, stats: emptyStats(), mastery: {}, challenges: {}, quests: { day: '', list: [] }, ng: 0, shop: [], shopHi: -1, secrets: {}, custom: { ...DEFAULT_CUSTOM, ...custom }, ts: Date.now(), play: 0,
   };
 }
 function validate(raw: unknown): SaveData | null {
@@ -48,7 +48,7 @@ function validate(raw: unknown): SaveData | null {
     if (!o || typeof o !== 'object' || o.v !== SAVE_VERSION) return null;
     if (typeof o.level !== 'number' || !o.equip || !Array.isArray(o.inv) || !o.skills || !Array.isArray(o.slots)) return null;
     const base = newSave();
-    const s = { ...base, ...o, stats: { ...base.stats, ...o.stats }, equip: { ...base.equip, ...o.equip } } as SaveData;
+    const s = { ...base, ...o, stats: { ...base.stats, ...o.stats }, equip: { ...base.equip, ...o.equip }, custom: { ...DEFAULT_CUSTOM, ...(o.custom || {}) } } as SaveData;
     if (!(s.level >= 1) || !(s.highest >= 1) || !(s.floor >= 1)) return null;
     s.slots = s.slots.slice(0, 4); while (s.slots.length < 4) s.slots.push('');
     return s;
@@ -125,13 +125,15 @@ let tid = 1;
 export function toast(text: string, color = '#fff') {
   const id = tid++;
   set({ toasts: [...st().toasts.slice(-4), { id, text, color }] });
-  setTimeout(() => set({ toasts: st().toasts.filter((t) => t.id !== id) }), 3200);
+  const tm = setTimeout(() => set({ toasts: st().toasts.filter((t) => t.id !== id) }), 3200);
+  (tm as unknown as { unref?: () => void }).unref?.();
 }
 let bid = 1;
 export function banner(title: string, sub?: string, color?: string, big?: boolean, ms = 2600) {
   const id = bid++;
   set({ banners: [...st().banners.slice(-1), { title, sub, color, big, id }] });
-  setTimeout(() => set({ banners: st().banners.filter((b) => b.id !== id) }), ms);
+  const tm = setTimeout(() => set({ banners: st().banners.filter((b) => b.id !== id) }), ms);
+  (tm as unknown as { unref?: () => void }).unref?.();
 }
 export function persist() {
   try {
@@ -150,7 +152,13 @@ export function setSettings(p: Partial<Settings>) {
 }
 
 // ----- save actions -----
-export function startNewGame() { const s = newSave(); set({ save: s, rev: st().rev + 1 }); ensureQuests(); persist(); }
+export function startNewGame(primary: WeaponFamily = 'katana', secondary: WeaponFamily = 'greatsword', custom: HeroCustom = { ...DEFAULT_CUSTOM }) {
+  const s = newSave(primary, secondary, custom);
+  set({ save: s, rev: st().rev + 1 }); ensureQuests(); persist();
+}
+export function setCustom(p: Partial<HeroCustom>) {
+  mutate((s) => { s.custom = { ...(s.custom || DEFAULT_CUSTOM), ...p }; });
+}
 export function loadGame(): boolean {
   const s = readSave(); if (!s) return false;
   set({ save: s, rev: st().rev + 1 }); ensureQuests(); return true;

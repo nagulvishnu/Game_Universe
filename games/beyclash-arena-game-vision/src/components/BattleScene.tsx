@@ -120,11 +120,12 @@ function BattleInner({ setup }: { setup: BattleSetup }) {
           s.shake = Math.max(s.shake, Math.min(0.6, e.strength * 0.045));
           audio.collide(e.strength);
           live.collided = true; live.hits++;
+          live.spirit = Math.min(100, live.spirit + 16 + e.strength * 2.2);
         } else if (e.type === 'wall') {
           fx.burst(e.x, 0.9, e.z, '#8fe6ff', 6, 3); audio.wall(); s.shake = Math.max(s.shake, 0.08);
         } else if (e.type === 'dash') {
           fx.burst(e.x, 0.5, e.z, e.top === 0 ? '#ff9bd0' : '#9bd0ff', 10, 3, 0.1, 0.4, 0); audio.dash();
-          if (e.top === 0) live.dashed = true;
+          if (e.top === 0) { live.dashed = true; live.spirit = Math.min(100, live.spirit + 10); }
         } else if (e.type === 'burst') {
           fx.burst(e.x, 1, e.z, '#ffb13a', 50, 11, 0.2, 1.1); fx.burst(e.x, 1, e.z, '#ffffff', 25, 7, 0.16, 0.8);
           fx.ring(e.x, 0.8, e.z, '#ffb13a', 9, 0.9); s.shake = 0.9; s.slow = 0.3; audio.burst();
@@ -194,6 +195,14 @@ function BattleInner({ setup }: { setup: BattleSetup }) {
           h.disc.position.set(Math.cos(a + 2.1) * b * 3, fy(4.5), Math.sin(a + 2.1) * b * 3); h.disc.rotation.set(b * 3, b * 8, 0);
           h.driver.position.set(Math.cos(a + 4.2) * b * 2, fy(3), Math.sin(a + 4.2) * b * 2); h.driver.rotation.set(b * 5, 0, b * 5);
         } else { h.layer.position.set(0, 0, 0); h.disc.position.set(0, 0, 0); h.driver.position.set(0, 0, 0); h.layer.rotation.set(0, 0, 0); h.disc.rotation.set(0, 0, 0); h.driver.rotation.set(0, 0, 0); }
+      }
+      if (h.spirit) {
+        const showSp = i === 0 && live.spiritActive > 0 && t.burstTime < 0;
+        h.spirit.visible = showSp;
+        if (showSp) {
+          h.spirit.rotation.y = s.camT * 2.2;
+          h.spirit.position.y = Math.sin(s.camT * 5) * 0.08;
+        }
       }
       if (s.phase === 'fight' && sp > 3.5 && s.trail > 0.03) fx.trail(t.x, y + 0.15, t.z, i === 0 ? setup.playerBey.color : setup.opponent.bey.color);
     }
