@@ -215,22 +215,45 @@ export function animate(rig: Rig, a: { mode: string; spd?: number; kind?: number
   let direct: Pose | null = null;
   switch (a.mode) {
     case "idle": {
-      const b = Math.sin(t * 2.2 + rig.phase);
-      set({ tx: b * 0.015, alx: b * 0.04, arx: b * 0.04, hipY: b * 0.012, hx: -0.02 });
+      const b = Math.sin(t * 2.3 + rig.phase);
+      const sw = Math.sin(t * 1.1 + rig.phase * 0.5);
+      set({
+        tx: 0.02 + b * 0.02,
+        ty: -sw * 0.055,
+        tz: -sw * 0.02,
+        ry: sw * 0.045,
+        rz: sw * 0.025,
+        alx: -0.06 + b * 0.04,
+        arx: -0.08 + b * 0.04,
+        alz: 0.12 + Math.abs(b) * 0.02,
+        arz: -0.12 - Math.abs(b) * 0.02,
+        elx: -0.35 + b * 0.03,
+        erx: -0.38 - b * 0.03,
+        lLx: -0.05,
+        lRx: 0.05,
+        lLk: 0.08,
+        lRk: 0.06,
+        hipY: b * 0.014 - 0.01,
+        hx: -0.02 - b * 0.015,
+        hy: Math.sin(t * 0.7 + rig.phase) * 0.06,
+      });
       break;
     }
     case "walk":
     case "run": {
-      rig.phase += dt * (4.5 + spd * 7.5);
+      rig.phase += dt * (4.8 + spd * 7.8);
       const ph = rig.phase, s_ = Math.sin(ph), c_ = Math.cos(ph);
-      const amp = clamp(0.45 + spd * 0.6, 0, 1.25);
-      T.lLx = -s_ * 0.95 * amp; T.lRx = s_ * 0.95 * amp;
-      T.lLk = Math.max(0, c_) * 1.15 * amp + 0.08; T.lRk = Math.max(0, -c_) * 1.15 * amp + 0.08;
-      T.alx = s_ * 0.85 * amp; T.arx = -s_ * 0.85 * amp;
-      const eb = -0.4 - spd * 0.9;
+      const amp = clamp(0.48 + spd * 0.62, 0, 1.28);
+      T.lLx = -s_ * 0.98 * amp; T.lRx = s_ * 0.98 * amp;
+      T.lLk = Math.max(0, c_) * 1.22 * amp + 0.08; T.lRk = Math.max(0, -c_) * 1.22 * amp + 0.08;
+      T.alx = s_ * 0.9 * amp; T.arx = -s_ * 0.9 * amp;
+      const eb = -0.45 - spd * 0.92;
       T.elx = eb; T.erx = eb;
-      T.tx = 0.05 + spd * 0.2 + (a.sprint ? 0.15 : 0);
-      T.ty = s_ * 0.15 * amp; T.hipY = -Math.abs(s_) * 0.045 * amp - spd * 0.05;
+      T.tx = 0.06 + spd * 0.22 + (a.sprint ? 0.16 : 0);
+      T.ty = s_ * 0.22 * amp; T.tz = -s_ * 0.045 * amp;
+      T.ry = -s_ * 0.14 * amp; T.rz = s_ * 0.055 * amp;
+      T.hx = -0.04 - spd * 0.1; T.hy = -s_ * 0.06 * amp;
+      T.hipY = -Math.abs(s_) * 0.052 * amp - spd * 0.055;
       T.alz = 0.1 + spd * 0.05; T.arz = -T.alz;
       break;
     }
@@ -239,19 +262,39 @@ export function animate(rig: Rig, a: { mode: string; spd?: number; kind?: number
     case "land": set({ hipY: -0.26, tx: 0.4, lLx: -0.8, lRx: -0.8, lLk: 1.6, lRk: 1.6, alx: -0.4, arx: -0.4, alz: 0.5, arz: -0.5 }); break;
     case "fly": {
       const f = clamp(spd, 0, 1);
-      direct = { rx: 0.15 + f * 1.15 };
-      set({ alx: -0.25 - f * 2.6, arx: -0.25 - f * 2.6, elx: -0.1, erx: -0.1, alz: 0.2 - f * 0.15, arz: -0.2 + f * 0.15, lLx: 0.15 + f * 0.1 + Math.sin(t * 7) * 0.04, lRx: 0.25 + f * 0.1, lLk: 0.3 + f * 0.1, lRk: 0.2, hx: -f * 0.9, tx: -f * 0.1 });
+      const bank = Math.sin(t * 2.4 + rig.phase) * 0.09 * f;
+      direct = { rx: 0.18 + f * 1.15 + Math.sin(t * 4.5) * 0.025 * f };
+      set({
+        rz: bank,
+        alx: -0.25 - f * 2.65,
+        arx: -0.25 - f * 2.65,
+        elx: -0.1,
+        erx: -0.1,
+        alz: 0.2 - f * 0.15,
+        arz: -0.2 + f * 0.15,
+        lLx: 0.15 + f * 0.12 + Math.sin(t * 7.5) * 0.045,
+        lRx: 0.25 + f * 0.12 - Math.sin(t * 7.5) * 0.045,
+        lLk: 0.32 + f * 0.1,
+        lRk: 0.22 + f * 0.08,
+        hx: -f * 0.92,
+        tx: -f * 0.1,
+        hipY: Math.sin(t * 3.5) * 0.03 * (1 - f * 0.5),
+      });
       break;
     }
     case "hover": {
-      const b = Math.sin(t * 3 + rig.phase);
-      set({ alz: 0.45, arz: -0.45, alx: 0.1, arx: 0.1, elx: -0.5, erx: -0.5, lLx: -0.1 + b * 0.05, lRx: 0.1 - b * 0.05, lLk: 0.35, lRk: 0.45, hipY: b * 0.03 });
+      const b = Math.sin(t * 3.1 + rig.phase);
+      set({ alz: 0.48 + b * 0.04, arz: -0.48 - b * 0.04, alx: 0.08, arx: 0.08, elx: -0.55, erx: -0.55, lLx: -0.12 + b * 0.06, lRx: 0.12 - b * 0.06, lLk: 0.4, lRk: 0.5, hipY: b * 0.045, rz: Math.cos(t * 1.9 + rig.phase) * 0.04 });
       break;
     }
     case "atk": case "cast": {
       const p = a.p ?? 0, def = ATK[a.kind ?? 0] ?? ATK[0];
-      const wp = sstep(0, 0.32, p), sp = sstep(0.3, 0.46, p), rec = a.mode === "cast" ? 1 - sstep(0.85, 1, p) : 1 - sstep(0.72, 1, p);
-      for (const k in def.w) T[k] = (T[k] ?? 0) + def.w[k] * wp * (1 - sp) * rec;
+      // Snappy anticipation coil -> cubic-out strike with subtle overshoot -> smooth recovery
+      const wp = sstep(0, 0.26, p);
+      const spRaw = clamp((p - 0.24) / 0.2, 0, 1);
+      const sp = 1 - Math.pow(1 - spRaw, 3) + Math.sin(spRaw * Math.PI) * 0.11;
+      const rec = a.mode === "cast" ? 1 - sstep(0.85, 1, p) : 1 - sstep(0.72, 1, p);
+      for (const k in def.w) T[k] = (T[k] ?? 0) + def.w[k] * wp * Math.max(0, 1 - spRaw) * rec;
       for (const k in def.s) T[k] = (T[k] ?? 0) + def.s[k] * sp * rec;
       if (a.kind === 4) direct = { ry: wrap(p * Math.PI * 2 * 1.25) };
       break;

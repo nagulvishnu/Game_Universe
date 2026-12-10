@@ -2048,42 +2048,67 @@ export class Game {
       h.shadow.visible = a.alive && a.phase !== 'vehicle';
       const sc = 1 + a.squash * 0.12;
       h.body.scale.set(sc, 1 - a.squash * 0.06, sc);
-      h.body.rotation.y = a.yaw;
       // pose
       const targetPose = !a.alive ? -1 : a.phase === 'fall' ? 1 : 0;
       a.pose += (targetPose - a.pose) * Math.min(1, (a.alive ? 6 : 9) * dt);
-      h.body.rotation.x = a.pose > 0 ? -a.pose * 1.35 : -a.pose * 1.5;
-      let by = a.y + Math.abs(a.pose) * (a.pose > 0 ? 0.9 : 0.15);
-      h.canopy.visible = a.phase === 'chute';
-      if (a.phase === 'vehicle') by = 0.25;
-      h.body.position.y = by;
-      // legs
       let sw = 0;
       let moveAmt = 0;
+      let knL = 0, knR = 0;
       if (a.alive && a.phase === 'ground') {
         const sp = a.isPlayer ? a.speed : (a.ai?.speed ?? 0);
         moveAmt = Math.min(1, sp / 6);
-        sw = Math.sin(a.walkT) * moveAmt * 0.9;
+        sw = Math.sin(a.walkT) * moveAmt * 0.92;
+        knL = Math.max(0, -Math.cos(a.walkT)) * moveAmt * 1.15 + 0.05 * (1 - moveAmt);
+        knR = Math.max(0, Math.cos(a.walkT)) * moveAmt * 1.15 + 0.05 * (1 - moveAmt);
         if (!a.isPlayer) a.walkT += sp * dt * 1.1;
-      } else if (a.phase === 'fall') sw = Math.sin(this.time * 18 + a.id) * 0.4;
-      h.legL.rotation.x = sw;
-      h.legR.rotation.x = -sw;
-      if (a.phase === 'chute') { h.legL.rotation.x = 0.3; h.legR.rotation.x = 0.3; }
+      } else if (a.phase === 'fall') {
+        sw = Math.sin(this.time * 16 + a.id) * 0.35;
+        knL = 0.85 + Math.sin(this.time * 14 + a.id) * 0.15;
+        knR = 0.85 - Math.sin(this.time * 14 + a.id) * 0.15;
+      }
+      const sprintLean = a.alive && a.phase === 'ground' ? -moveAmt * 0.14 : 0;
+      h.body.rotation.y = a.yaw + (a.alive && a.phase === 'ground' ? Math.sin(a.walkT) * moveAmt * 0.07 : 0);
+      h.body.rotation.x = (a.pose > 0 ? -a.pose * 1.35 : -a.pose * 1.5) + sprintLean;
+      h.body.rotation.z = a.alive && a.phase === 'ground' ? -Math.sin(a.walkT) * moveAmt * 0.035 : 0;
+      const strideBob = a.alive && a.phase === 'ground' ? Math.abs(Math.sin(a.walkT)) * 0.052 * moveAmt - a.squash * 0.14 : 0;
+      let by = a.y + Math.abs(a.pose) * (a.pose > 0 ? 0.9 : 0.15) + strideBob;
+      h.canopy.visible = a.phase === 'chute';
+      if (h.canopy.visible) {
+        h.canopy.rotation.z = Math.sin(this.time * 1.9 + a.id) * 0.08;
+        h.canopy.rotation.x = Math.cos(this.time * 1.5 + a.id) * 0.06;
+      }
+      if (a.phase === 'vehicle') by = 0.25;
+      h.body.position.y = by;
+      // articulated thigh + knee legs (-Z is forward, so -kn bends knee backward)
+      const sqBend = a.squash * 0.65;
+      h.legL.rotation.x = sw + sqBend;
+      h.legR.rotation.x = -sw + sqBend;
+      h.shinL.rotation.x = -(knL + sqBend * 1.5);
+      h.shinR.rotation.x = -(knR + sqBend * 1.5);
+      if (a.phase === 'chute') {
+        const dang = Math.sin(this.time * 2.4 + a.id) * 0.1;
+        h.legL.rotation.x = 0.28 + dang;
+        h.legR.rotation.x = 0.28 - dang;
+        h.shinL.rotation.x = -0.45;
+        h.shinR.rotation.x = -0.45;
+      }
       // ---- arm animation ----
       const def = WEAPONS[a.weaponId];
       const isGun = def.kind === 'gun';
       const isMelee = def.kind === 'melee';
       const onBike = a.phase === 'vehicle' && a.vehicle?.type === 'bike';
+      const relProg = a.reload > 0 && def.reload ? 1 - a.reload / def.reload : 0;
+      const relK = a.reload > 0 ? Math.sin(Math.min(1, Math.max(0, relProg)) * Math.PI) : 0;
       // base pitch angle for aiming (positive = looking up)
       let aim = a.alive ? Math.max(-0.7, Math.min(0.9, a.pitch)) : 0;
       let swingAmt = 0;
       if (a.swing > 0 && isMelee) swingAmt = Math.sin(a.swing * Math.PI);
       if (a.phase === 'fall') aim = 1.1;
-      if (a.reload > 0) aim -= 0.4;
+      if (a.reload > 0) aim -= 0.28 * relK;
       // walk bob for arms + idle breathing
       const armBob = Math.sin(a.walkT) * moveAmt * 0.35;
       const armBob2 = Math.sin(a.walkT + Math.PI) * moveAmt * 0.35;
-      const breathe = Math.sin(this.time * 1.8 + a.id * 1.7) * 0.03 * (1 - moveAmt);
+      const breathe = Math.sin(this.time * 1.8 + a.id * 1.7) * 0.035 * (1 - moveAmt);
       // name tags for teammates + nearby enemies
       const ts0 = this.mode.teamSize ?? 1;
       if (a.alive && ts0 > 1) {
@@ -2094,17 +2119,20 @@ export class Game {
           if (h.tag) h.tag.visible = true;
         } else if (h.tag) h.tag.visible = false;
       } else if (h.tag) h.tag.visible = false;
-      // bike riding pose: lean forward, arms on handlebars
+      // bike riding pose: lean forward, arms on handlebars, bent knees
       if (onBike) {
         h.holder.rotation.x = 1.05;
         h.holder.rotation.z = -0.15;
         h.holder.position.z = -0.08;
         h.armL.rotation.x = 1.05;
         h.armL.rotation.z = 0.15;
-        h.legL.rotation.x = 0.6;
-        h.legR.rotation.x = 0.6;
+        h.legL.rotation.x = 0.72;
+        h.legR.rotation.x = 0.72;
+        h.shinL.rotation.x = -0.85;
+        h.shinR.rotation.x = -0.85;
         h.body.rotation.x = -0.35; // lean forward
         h.head.rotation.x = 0.3;
+        h.head.rotation.y = 0;
       } else {
       // RIGHT ARM (holder — grips the weapon)
       if (!a.alive) {
@@ -2116,14 +2144,14 @@ export class Game {
         h.holder.rotation.z = 0.15;
         h.holder.position.z = -0.04;
       } else if (isGun) {
-        // gun ready pose: arm raised forward, elbow bent
-        h.holder.rotation.x = 1.25 + aim * 0.55 + a.recoil * 0.15 + armBob * 0.25 + breathe;
-        h.holder.rotation.z = -0.13 + armBob * 0.1;
-        h.holder.position.z = -0.05 + a.recoil * 0.12;
+        // gun ready pose + recoil kick + tactical reload cant
+        h.holder.rotation.x = 1.25 + aim * 0.55 + a.recoil * 0.18 + armBob * 0.25 + breathe;
+        h.holder.rotation.z = -0.13 + armBob * 0.1 - relK * 0.42;
+        h.holder.position.z = -0.05 + a.recoil * 0.13;
       } else if (isMelee) {
-        // melee: arm ready, swings on attack
-        h.holder.rotation.x = 1.55 + aim * 0.3 + armBob * 0.2 + breathe - swingAmt * 0.95;
-        h.holder.rotation.z = -0.1 + armBob * 0.15;
+        // melee: windup & snappy slash arc
+        h.holder.rotation.x = 1.55 + aim * 0.3 + armBob * 0.2 + breathe - swingAmt * 1.15;
+        h.holder.rotation.z = -0.1 + armBob * 0.15 + swingAmt * 0.25;
         h.holder.position.z = -0.05 - swingAmt * 0.25;
       } else {
         // unarmed: natural swing + idle sway
@@ -2131,7 +2159,7 @@ export class Game {
         h.holder.rotation.z = 0.05;
         h.holder.position.z = -0.02;
       }
-      // LEFT ARM (support / free swing)
+      // LEFT ARM (support / mag reload / free swing)
       if (!a.alive) {
         h.armL.rotation.x = 0.2;
         h.armL.rotation.z = -0.1;
@@ -2139,33 +2167,41 @@ export class Game {
         h.armL.rotation.x = 1.0 + armBob2 * 0.5;
         h.armL.rotation.z = -0.15;
       } else if (isGun) {
-        // support hand: reaches across to hold the front of the weapon
-        h.armL.rotation.x = 1.15 + aim * 0.5 + armBob * 0.2 + breathe;
-        h.armL.rotation.z = 0.75 + armBob * 0.08; // angle inward to meet the weapon
+        if (relK > 0.02) {
+          // Mag pouch grab -> receiver slap
+          const slap = Math.sin(relProg * Math.PI * 2);
+          h.armL.rotation.x = 1.15 - relK * 0.65 + slap * 0.28;
+          h.armL.rotation.z = 0.75 - relK * 0.45;
+        } else {
+          h.armL.rotation.x = 1.15 + aim * 0.5 + armBob * 0.2 + breathe;
+          h.armL.rotation.z = 0.75 + armBob * 0.08;
+        }
       } else if (isMelee) {
-        // off-hand swings opposite the weapon arm
         h.armL.rotation.x = 0.3 + armBob2 + breathe - swingAmt * 0.35;
         h.armL.rotation.z = -0.15;
       } else {
-        // unarmed: natural opposite swing + idle sway
         h.armL.rotation.x = armBob + breathe;
         h.armL.rotation.z = -0.05;
       }
       } // end non-bike
-      // weapon orientation: gun barrel follows aim, knife points along the arm
+      // weapon orientation: gun barrel follows aim + tactical reload tilt, knife points along arm
       if (h.weapon) {
+        h.weapon.rotation.z = isGun ? relK * 0.45 : 0;
         if (isGun) {
           if (!a.alive) h.weapon.rotation.x = -h.holder.rotation.x;
           else if (a.phase === 'fall' || a.phase === 'chute') h.weapon.rotation.x = -h.holder.rotation.x;
-          else h.weapon.rotation.x = aim + a.recoil * 0.3 - h.holder.rotation.x - h.body.rotation.x;
+          else h.weapon.rotation.x = aim + a.recoil * 0.32 - h.holder.rotation.x - h.body.rotation.x;
         } else if (isMelee) {
           h.weapon.rotation.x = -Math.PI / 2;
         } else {
           h.weapon.rotation.x = 0;
         }
       }
-      // head glances toward aim (positive x = look up)
-      h.head.rotation.x = aim * 0.35;
+      // head glances toward aim + subtle idle surveillance scan
+      if (!onBike) {
+        h.head.rotation.x = aim * 0.4 - sprintLean * 0.6;
+        h.head.rotation.y = a.alive && moveAmt < 0.12 && a.phase === 'ground' ? Math.sin(this.time * 0.85 + a.id * 2.1) * 0.14 : 0;
+      }
       if (!a.isPlayer) {
         a.swing = Math.max(0, a.swing - dt * 4);
         a.recoil = Math.max(0, a.recoil - dt * 10);

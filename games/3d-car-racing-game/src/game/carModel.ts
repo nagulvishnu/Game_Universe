@@ -15,6 +15,7 @@ export interface CarModel {
   paint: THREE.MeshPhysicalMaterial;
   brakeMat: THREE.MeshStandardMaterial;
   flames: THREE.Mesh[];
+  wingFlap: THREE.Group | null;
   len: number;
   wid: number;
   headZ: number;
@@ -479,13 +480,26 @@ export function buildCar(def: CarDef, color: number, carNumber = 7, livery: Live
     }
   }
 
-  // ---- body-type specific aero & motorsport parts
+  // ---- body-type specific aero & motorsport parts (with Active Aero / DRS rear wing flap)
+  let wingFlap: THREE.Group | null = null;
   const wing = (y: number, z: number, width: number, chord: number, postH: number) => {
-    box(width, 0.05, chord, livery === "carbon" ? carbon : paint, 0, y, z);
+    const flap = new THREE.Group();
+    flap.position.set(0, y, z);
+    const blade = new THREE.Mesh(track(new THREE.BoxGeometry(width, 0.05, chord)), livery === "carbon" ? carbon : paint);
+    blade.castShadow = true;
+    flap.add(blade);
     for (const sx of [-1, 1]) {
-      box(0.05, 0.22, chord + 0.05, livery === "gtspec" ? gtGold : black, sx * (width / 2), y + 0.03, z);
+      const ep = new THREE.Mesh(
+        track(new THREE.BoxGeometry(0.05, 0.22, chord + 0.05)),
+        livery === "gtspec" ? gtGold : black,
+      );
+      ep.position.set(sx * (width / 2), 0.03, 0);
+      ep.castShadow = true;
+      flap.add(ep);
       box(0.06, postH, 0.12, black, sx * width * 0.28, y - postH / 2, z + 0.05);
     }
+    tilt.add(flap);
+    wingFlap = flap;
   };
 
   switch (def.type) {
@@ -641,16 +655,28 @@ export function buildCar(def: CarDef, color: number, carNumber = 7, livery: Live
     }
   }
 
-  // ---- nitro twin afterburner cones
+  // ---- nitro twin afterburner cones (outer shock plume + white-hot core)
   const flames: THREE.Mesh[] = [];
   const flameGeo = track(new THREE.ConeGeometry(0.13, 1.55, 10));
   flameGeo.translate(0, 0.775, 0);
   flameGeo.rotateX(-Math.PI / 2);
+  const coreGeo = track(new THREE.ConeGeometry(0.065, 0.85, 8));
+  coreGeo.translate(0, 0.425, 0);
+  coreGeo.rotateX(-Math.PI / 2);
   const flameMat = track(
     new THREE.MeshBasicMaterial({
-      color: 0x59b8ff,
+      color: 0x4fb4ff,
       transparent: true,
       opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  const coreMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
@@ -658,6 +684,7 @@ export function buildCar(def: CarDef, color: number, carNumber = 7, livery: Live
   for (const sx of [-1, 1]) {
     const f = new THREE.Mesh(flameGeo, flameMat);
     f.position.set(sx * W * 0.28, S.underY + 0.05, S.zR - 0.15);
+    f.add(new THREE.Mesh(coreGeo, coreMat));
     f.visible = false;
     tilt.add(f);
     flames.push(f);
@@ -670,6 +697,7 @@ export function buildCar(def: CarDef, color: number, carNumber = 7, livery: Live
     paint,
     brakeMat,
     flames,
+    wingFlap,
     len: S.len,
     wid: S.wid,
     headZ: S.zF,

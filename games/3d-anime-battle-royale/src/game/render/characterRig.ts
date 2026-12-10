@@ -35,6 +35,9 @@ export interface Rig {
   eyeL: THREE.Group;
   eyeR: THREE.Group;
   mouth: THREE.Mesh;
+  swayParts: Array<{ obj: THREE.Object3D; bx: number; bz: number; amp: number; ph: number }>;
+  lastYaw: number;
+  yawVel: number;
   st: {
     crouch: number;
     prone: number;
@@ -89,7 +92,11 @@ function lightenHex(hex: string, amt: number): string {
   return '#' + c.getHexString();
 }
 
-function buildHair(head: THREE.Group, look: Look) {
+function buildHair(
+  head: THREE.Group,
+  look: Look,
+  sway: Array<{ obj: THREE.Object3D; bx: number; bz: number; amp: number; ph: number }>,
+) {
   const hm = toon(look.hair);
   const hiMat = basic(lightenHex(look.hair, 0.42), { transparent: true, opacity: 0.55 });
   const accMat = toon(look.accent);
@@ -140,6 +147,7 @@ function buildHair(head: THREE.Group, look: Look) {
     const sl = mk(head, cy(0.036, 0.014, 0.24, 8), hm, sx * 0.168, -0.045, 0.065, true);
     sl.scale.set(0.62, 1, 1.15);
     sl.rotation.set(0.12, 0, sx * 0.08);
+    sway.push({ obj: sl, bx: 0.12, bz: sx * 0.08, amp: 0.32, ph: sx * 1.1 });
   }
 
   switch (look.hairStyle) {
@@ -173,9 +181,11 @@ function buildHair(head: THREE.Group, look: Look) {
       const back = mk(head, cy(0.17, 0.21, 0.56, 12), hm, 0, -0.22, -0.125, true);
       back.scale.set(1.06, 1, 0.45);
       back.rotation.x = 0.12;
+      sway.push({ obj: back, bx: 0.12, bz: 0, amp: 0.65, ph: 0.4 });
       for (const sx of [-1, 1]) {
         const frontLock = mk(head, cy(0.034, 0.012, 0.38, 8), hm, sx * 0.155, -0.13, 0.095, true);
         frontLock.rotation.set(0.08, 0, sx * 0.05);
+        sway.push({ obj: frontLock, bx: 0.08, bz: sx * 0.05, amp: 0.42, ph: sx * 1.6 });
       }
       lock(0.045, 0.115, 0.176, 2.78, 0, -0.18, 0.044, 0.2);
       lock(-0.055, 0.115, 0.176, 2.78, 0, 0.22, 0.046, 0.21);
@@ -230,6 +240,7 @@ function buildHair(head: THREE.Group, look: Look) {
       tie.rotation.x = 0.45;
       const tail = mk(head, cn(0.078, 0.44, 10), hm, 0, -0.06, -0.29, true);
       tail.rotation.x = -2.45;
+      sway.push({ obj: tail, bx: -2.45, bz: 0, amp: -0.78, ph: 0.8 });
       lock(0.058, 0.12, 0.174, 2.75, 0, -0.22, 0.042, 0.2);
       lock(-0.058, 0.12, 0.174, 2.75, 0, 0.22, 0.042, 0.2);
       break;
@@ -257,6 +268,7 @@ export function createRig(look: Look): Rig {
   const hips = new THREE.Group();
   hips.position.y = 0.92;
   body.add(hips);
+  const swayParts: Array<{ obj: THREE.Object3D; bx: number; bz: number; amp: number; ph: number }> = [];
 
   const skin = toon(look.skin);
   const blushMat = basic('#ff8da1', { transparent: true, opacity: 0.26 });
@@ -276,7 +288,8 @@ export function createRig(look: Look): Rig {
   for (const sx of [-1, 1]) {
     const flap = mk(hips, bx(0.14, 0.22, 0.19), top, sx * 0.135, -0.02, -0.01, true);
     flap.rotation.z = -sx * 0.12;
-    mk(hips, bx(0.142, 0.022, 0.194), accent, sx * 0.145, -0.12, -0.01).rotation.z = -sx * 0.12;
+    mk(flap, bx(0.142, 0.022, 0.194), accent, sx * 0.01, -0.1, 0);
+    swayParts.push({ obj: flap, bx: 0, bz: -sx * 0.12, amp: 0.45, ph: sx * 0.9 });
   }
   // Tactical utility belt + metallic buckle + hip ammo pouches
   mk(hips, cy(0.186, 0.186, 0.048, 14), darkTrim, 0, 0.095, 0).scale.set(1.06, 1, 0.84);
@@ -454,7 +467,7 @@ export function createRig(look: Look): Rig {
   const eyeL = mkEye(-1), eyeR = mkEye(1);
   const mouth = mk(head, bx(0.044, 0.01, 0.01), toon('#8b3a44'), 0, -0.072, 0.164);
 
-  buildHair(head, look);
+  buildHair(head, look, swayParts);
 
   /* ---------------- Ballistic Helmet Group (L1-L3) ---------------- */
   const helmetGroup = new THREE.Group();
@@ -479,8 +492,10 @@ export function createRig(look: Look): Rig {
       mk(chest, geo('scarf', () => new THREE.TorusGeometry(0.105, 0.046, 10, 18).rotateX(Math.PI / 2)), accent, 0, 0.555, 0, true);
       const tail1 = mk(chest, bx(0.088, 0.34, 0.024), accent, 0.065, 0.37, -0.175, true);
       tail1.rotation.set(0.24, 0, 0.12);
+      swayParts.push({ obj: tail1, bx: 0.24, bz: 0.12, amp: 0.85, ph: 0.3 });
       const tail2 = mk(chest, bx(0.072, 0.26, 0.022), accent, -0.045, 0.4, -0.18, true);
       tail2.rotation.set(0.3, 0, -0.15);
+      swayParts.push({ obj: tail2, bx: 0.3, bz: -0.15, amp: 0.78, ph: 1.5 });
       break;
     }
     case 'visor': {
@@ -499,8 +514,12 @@ export function createRig(look: Look): Rig {
     case 'headband': {
       mk(head, geo('hband', () => new THREE.TorusGeometry(0.182, 0.02, 8, 22).rotateX(Math.PI / 2)), accent, 0, 0.075, 0);
       mk(head, bx(0.065, 0.034, 0.016), buckleMetal, 0, 0.075, 0.184);
-      mk(head, bx(0.032, 0.22, 0.01), accent, 0.045, -0.01, -0.2).rotation.x = 0.42;
-      mk(head, bx(0.032, 0.19, 0.01), accent, -0.05, -0.025, -0.2).rotation.x = 0.56;
+      const hb1 = mk(head, bx(0.032, 0.22, 0.01), accent, 0.045, -0.01, -0.2);
+      hb1.rotation.x = 0.42;
+      const hb2 = mk(head, bx(0.032, 0.19, 0.01), accent, -0.05, -0.025, -0.2);
+      hb2.rotation.x = 0.56;
+      swayParts.push({ obj: hb1, bx: 0.42, bz: 0.06, amp: 0.8, ph: 0.6 });
+      swayParts.push({ obj: hb2, bx: 0.56, bz: -0.08, amp: 0.85, ph: 1.9 });
       break;
     }
     case 'mask': {
@@ -605,6 +624,9 @@ export function createRig(look: Look): Rig {
     eyeL,
     eyeR,
     mouth,
+    swayParts,
+    lastYaw: 0,
+    yawVel: 0,
     st: {
       crouch: 0,
       prone: 0,
@@ -742,36 +764,51 @@ export function animateRig(rig: Rig, f: Fighter, dt: number, gameTime: number) {
   const mv = 1 - s.prone;
 
   rig.root.rotation.y = f.bodyYaw;
+  let dyaw = f.bodyYaw - rig.lastYaw;
+  while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+  while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+  rig.lastYaw = f.bodyYaw;
+  rig.yawVel = sm(rig.yawVel, dt > 0.0005 ? Math.max(-8, Math.min(8, dyaw / dt)) : 0, dt, 10);
+
+  const idleAmt = Math.max(0, 1 - run * 1.4) * (1 - s.prone) * (1 - s.sit) * (1 - s.dead) * (1 - s.fall);
+  const idleSway = Math.sin(rig.t * 1.35 + rig.twist) * idleAmt;
+  const landFrac = f.landT > 0 ? Math.sin(Math.min(1, f.landT / 0.35) * Math.PI) : 0;
 
   let hipY = 0.92 - 0.4 * s.crouch - 0.42 * s.sit;
-  hipY += -Math.abs(swing) * 0.045 * run * mv - (f.landT > 0 ? 0.22 * Math.min(1, f.landT / 0.35) : 0);
+  hipY += -Math.abs(swing) * 0.055 * run * mv - 0.24 * landFrac + Math.sin(rig.t * 2.1) * 0.01 * idleAmt;
   rig.hips.position.y = hipY;
-  rig.hips.rotation.set(0, 0, 0);
+  rig.hips.position.x = idleSway * 0.022 * (1 - s.aim * 0.6);
+  rig.hips.rotation.set(
+    0.04 * landFrac,
+    -swing * walkAmp * 0.15 * mv + idleSway * 0.045,
+    swing * walkAmp * 0.065 * mv - idleSway * 0.035,
+  );
 
   const legSwing = swing * walkAmp;
   let thL = legSwing * mv,
     thR = -legSwing * mv;
-  let shL = Math.max(0, -Math.cos(stridePh)) * walkAmp * 1.1 * mv,
-    shR = Math.max(0, Math.cos(stridePh)) * walkAmp * 1.1 * mv;
-  thL = thL - 1.12 * s.crouch - 1.5 * s.sit;
-  thR = thR - 1.12 * s.crouch - 1.5 * s.sit;
-  shL += 1.35 * s.crouch + 1.5 * s.sit;
-  shR += 1.35 * s.crouch + 1.5 * s.sit;
+  let shL = Math.max(0, -Math.cos(stridePh)) * walkAmp * 1.22 * mv + 0.04 * idleAmt,
+    shR = Math.max(0, Math.cos(stridePh)) * walkAmp * 1.22 * mv + 0.04 * idleAmt;
+  thL = thL - 1.12 * s.crouch - 1.5 * s.sit - 0.55 * landFrac;
+  thR = thR - 1.12 * s.crouch - 1.5 * s.sit - 0.55 * landFrac;
+  shL += 1.35 * s.crouch + 1.5 * s.sit + 1.05 * landFrac;
+  shR += 1.35 * s.crouch + 1.5 * s.sit + 1.05 * landFrac;
 
   const crawl = Math.sin(stridePh * 0.8) * 0.35 * s.prone * Math.min(1, spd / 0.6);
   thL += crawl;
   thR -= crawl;
 
-  thL = thL * (1 - s.air) + -0.7 * s.air;
-  thR = thR * (1 - s.air) + 0.25 * s.air;
-  shL = shL * (1 - s.air) + 1.1 * s.air;
-  shR = shR * (1 - s.air) + 0.5 * s.air;
-  thL += s.fall * 0.5 + s.chute * 0.1;
-  thR += s.fall * 0.5 + s.chute * 0.1;
-  shL += s.fall * 0.5;
-  shR += s.fall * 0.5;
-  rig.thighL.rotation.set(thL, 0, 0.04 + s.fall * 0.3);
-  rig.thighR.rotation.set(thR, 0, -0.04 - s.fall * 0.3);
+  const airFlut = Math.sin(rig.t * 14) * 0.08 * s.fall;
+  thL = thL * (1 - s.air) + -0.78 * s.air;
+  thR = thR * (1 - s.air) + 0.28 * s.air;
+  shL = shL * (1 - s.air) + 1.18 * s.air;
+  shR = shR * (1 - s.air) + 0.52 * s.air;
+  thL += s.fall * 0.52 + airFlut + s.chute * (0.12 + Math.sin(rig.t * 2.4) * 0.06);
+  thR += s.fall * 0.52 - airFlut + s.chute * (0.12 - Math.sin(rig.t * 2.4) * 0.06);
+  shL += s.fall * 0.52;
+  shR += s.fall * 0.52;
+  rig.thighL.rotation.set(thL, 0, 0.04 + s.fall * 0.3 + idleAmt * 0.03);
+  rig.thighR.rotation.set(thR, 0, -0.04 - s.fall * 0.3 - idleAmt * 0.03);
   rig.shinL.rotation.set(shL, 0, 0);
   rig.shinR.rotation.set(shR, 0, 0);
 
@@ -779,24 +816,34 @@ export function animateRig(rig: Rig, f: Fighter, dt: number, gameTime: number) {
   rig.body.rotation.set(
     lieFace * (Math.PI / 2) - s.dead * (Math.PI / 2 + lieFace * (Math.PI / 2)),
     s.dead * 0.3 * rig.twist,
-    0,
+    THREE.MathUtils.clamp(-rig.yawVel * 0.025 * run * mv, -0.14, 0.14),
   );
   rig.body.position.set(0, 0.18 * lieFace + 0.12 * s.dead, -0.85 * s.prone * mv - 0.2 * s.dead);
   if (s.fall > 0.01) rig.body.position.set(0, 0.9 * s.fall, 0);
   if (s.prone < 0.01 && s.fall < 0.01 && s.dead > 0.01) rig.body.position.set(0, 0.2 * s.dead, -0.45 * s.dead);
 
-  const lean = 0.08 * run + 0.22 * s.sprint + 0.2 * s.crouch + 0.3 * s.sit;
+  const lean = 0.09 * run + 0.24 * s.sprint + 0.2 * s.crouch + 0.3 * s.sit + 0.18 * landFrac;
   const pitch = f.pitch;
   let chestX = lean - pitch * (0.55 + 0.25 * s.aim) * (state === 'ground' ? 1 : 0.2);
-  chestX += -f.kickT > -0.1 && f.kickT > 0 ? -0.06 : 0;
+  const kickChest = f.kickT > 0 ? f.kickT / 0.12 : 0;
+  chestX += -0.08 * kickChest;
   const hit = Math.max(0, f.hitT) / 0.3;
-  chestX += -0.28 * hit;
+  chestX += -0.32 * hit;
   chestX -= s.prone * (Math.PI / 2 - 0.95);
   chestX += s.fall * -0.5 + s.chute * -0.1;
-  const brh = Math.sin(rig.t * 2) * 0.012;
-  rig.chest.rotation.set(chestX, swing * walkAmp * 0.18 * mv * (1 - s.hold * 0.5) + hit * 0.2, hit * 0.1);
-  rig.chest.scale.set(1, 1 + brh, 1);
-  rig.head.rotation.set(-pitch * 0.45 * (state === 'ground' ? 1 : 0.3) + 0.1 * hit + chestX * -0.5 * (1 - s.prone), 0, 0);
+  const brh = Math.sin(rig.t * 2.1) * 0.014;
+  rig.chest.rotation.set(
+    chestX + brh * 0.6,
+    swing * walkAmp * 0.24 * mv * (1 - s.hold * 0.45) - idleSway * 0.05 + hit * 0.22 + kickChest * 0.04,
+    -swing * walkAmp * 0.05 * mv + idleSway * 0.03 + hit * 0.12,
+  );
+  rig.chest.scale.set(1 + brh * 0.35, 1 + brh, 1 + brh * 0.35);
+  const headScan = Math.sin(rig.t * 0.72 + rig.twist * 2) * 0.08 * idleAmt * (1 - s.aim);
+  rig.head.rotation.set(
+    -pitch * 0.45 * (state === 'ground' ? 1 : 0.3) + 0.12 * hit + chestX * -0.5 * (1 - s.prone),
+    headScan - rig.hips.rotation.y * 0.35,
+    idleSway * 0.025,
+  );
   if (s.prone > 0.5) rig.head.rotation.x = -0.9 * s.prone + pitch * -0.3;
   if (s.dead > 0.5) rig.head.rotation.x = 0.3;
 
@@ -865,8 +912,9 @@ export function animateRig(rig: Rig, f: Fighter, dt: number, gameTime: number) {
     Lh.set(-0.2, 0.3, 0.25);
   }
   if (state === 'ground' && f.healT > 0) {
-    R.set(0.12, 0.25, 0.3);
-    Lh.set(-0.1, 0.22, 0.28);
+    const wrap = Math.sin(rig.t * 9) * 0.07;
+    R.set(0.11 + wrap, 0.26 + Math.cos(rig.t * 9) * 0.04, 0.3);
+    Lh.set(-0.1 - wrap * 0.6, 0.23, 0.28);
   }
   if (s.victory > 0.01) {
     const jumpy = Math.sin(gameTime * 6) * 0.06;
@@ -878,8 +926,9 @@ export function animateRig(rig: Rig, f: Fighter, dt: number, gameTime: number) {
     Lh.lerp(new V(-0.28, 1.0, 0.12), s.chute);
   }
   if (s.fall > 0.01) {
-    R.lerp(new V(0.72, 0.2, 0.28), s.fall);
-    Lh.lerp(new V(-0.72, 0.2, 0.28), s.fall);
+    const flArm = Math.sin(rig.t * 16) * 0.05;
+    R.lerp(new V(0.72, 0.2 + flArm, 0.28), s.fall);
+    Lh.lerp(new V(-0.72, 0.2 - flArm, 0.28), s.fall);
   }
   if (s.sit > 0.01) {
     R.lerp(new V(0.18, 0.15, 0.44), s.sit);
@@ -892,9 +941,19 @@ export function animateRig(rig: Rig, f: Fighter, dt: number, gameTime: number) {
   solveArm(rig.upR, rig.foreR, R, 1.0);
   solveArm(rig.upL, rig.foreL, Lh, -1.0);
 
+  // Secondary motion: hair ponytails/locks, scarf tails, headband ribbons & coat flaps
+  const wind = Math.min(1.4, run * 0.85 + s.sprint * 0.35 + s.fall * 1.2 + s.chute * 0.6 + s.air * 0.35);
+  const turnWhip = THREE.MathUtils.clamp(-rig.yawVel * 0.06, -0.35, 0.35);
+  for (const sp of rig.swayParts) {
+    const flutter = Math.sin(rig.t * (3.2 + wind * 5.5) + sp.ph) * (0.035 + wind * 0.09);
+    sp.obj.rotation.x = sp.bx + sp.amp * (wind * 0.55 + flutter);
+    sp.obj.rotation.z = sp.bz + turnWhip * Math.abs(sp.amp) + Math.cos(rig.t * 2.7 + sp.ph) * 0.03 * (1 + wind);
+  }
+
   rig.chute.visible = state === 'chute';
   if (rig.chute.visible) {
-    rig.chute.rotation.x = -rig.chest.rotation.x;
+    rig.chute.rotation.x = -rig.chest.rotation.x + Math.sin(rig.t * 1.8) * 0.05;
+    rig.chute.rotation.z = THREE.MathUtils.clamp(-rig.yawVel * 0.08, -0.28, 0.28) + Math.cos(rig.t * 1.4) * 0.05;
     rig.chute.position.set(0, 0.1, 0);
   }
   rig.root.rotation.x = 0;

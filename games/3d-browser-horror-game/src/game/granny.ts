@@ -216,51 +216,76 @@ export class GrannyModel {
   update(dt: number, p: AnimParams) {
     const sp = p.speed;
     const run = p.running ? 1 : 0;
-    this.phase += dt * sp * (p.running ? 2.4 : 3.1);
+    this.phase += dt * sp * (p.running ? 2.65 : 3.2);
     const s = Math.sin(this.phase);
-    const amp = clamp(sp / 1.8, 0, 1);
-    this.legL.rotation.x = s * 0.6 * amp;
-    this.legR.rotation.x = -s * 0.6 * amp;
+    const amp = clamp(sp / 1.8, 0, 1.15);
+    // Asymmetric horror limp: stiffer left drag, heavier right lunge
+    const limp = s > 0 ? s * 1.12 : s * 0.78;
+    this.legL.rotation.x = limp * 0.55 * amp;
+    this.legR.rotation.x = -limp * 0.68 * amp;
     this.stepEvent = false;
     const sign = s >= 0 ? 1 : -1;
     if (sign !== this.prevSign && sp > 0.4) this.stepEvent = true;
     this.prevSign = sign;
 
-    const lean = 0.16 + run * 0.22;
-    this.torso.position.y = 0.84 + Math.abs(s) * 0.025 * amp;
+    const breathe = Math.sin(p.time * (p.running ? 7.5 : 2.3)) * (p.running ? 0.022 : 0.012);
+    const limpDip = (s > 0 ? -0.028 : 0.012) * amp;
+    const lean = 0.18 + run * 0.25 + breathe;
+    this.torso.position.y = 0.84 + Math.abs(s) * 0.032 * amp + limpDip + breathe * 0.5;
     this.torso.rotation.x = lean;
-    this.torso.rotation.z = s * 0.05 * amp;
-    this.armL.rotation.x = -s * 0.7 * amp - 0.1;
-    this.foreL.rotation.x = -0.3;
-    this.armL.rotation.z = -0.1;
-    this.armR.rotation.z = 0.1;
+    this.torso.rotation.y = -s * 0.1 * amp;
+    this.torso.rotation.z = s * 0.075 * amp + (amp > 0.1 ? -0.035 : Math.sin(p.time * 1.1) * 0.02);
+    this.armL.rotation.x = -s * 0.78 * amp - 0.14 + breathe * 1.5;
+    this.foreL.rotation.x = -0.35 - Math.max(0, s) * 0.25 * amp;
+    this.armL.rotation.z = -0.12 - Math.abs(breathe);
+    this.armR.rotation.z = 0.12;
 
     if (p.attackT >= 0) {
-      const t = p.attackT;
-      const e = t < 0.4 ? -2.5 * (t / 0.4) : -2.5 + 3.6 * ((t - 0.4) / 0.6);
+      const t = clamp(p.attackT, 0, 1);
+      // Smooth anticipation coil (0..0.38) -> savage overhead smash (0.38..0.72) -> follow-through (0.72..1)
+      let e: number;
+      if (t < 0.38) {
+        const u = t / 0.38;
+        e = -2.65 * (u * u * (3 - 2 * u));
+        this.torso.rotation.x = lean - 0.26 * u;
+        this.torso.rotation.y = -0.28 * u;
+      } else if (t < 0.75) {
+        const u = (t - 0.38) / 0.37;
+        const snap = 1 - Math.pow(1 - u, 3);
+        e = -2.65 + 3.85 * snap;
+        this.torso.rotation.x = lean - 0.26 + 0.68 * snap;
+        this.torso.rotation.y = -0.28 + 0.52 * snap;
+      } else {
+        const u = (t - 0.75) / 0.25;
+        e = 1.2 - 0.7 * u;
+        this.torso.rotation.x = lean + 0.42 * (1 - u * 0.5);
+      }
       this.armR.rotation.x = e;
-      this.foreR.rotation.x = -0.2;
-      this.torso.rotation.x = lean + (t > 0.4 ? 0.35 : -0.2);
+      this.foreR.rotation.x = t < 0.38 ? -0.55 : -0.15;
     } else if (p.stun) {
-      this.armL.rotation.x = -1.8;
-      this.armR.rotation.x = -1.6;
+      const sway = Math.sin(p.time * 4.5) * 0.06;
+      this.armL.rotation.x = -1.8 + sway;
+      this.armR.rotation.x = -1.6 - sway;
       this.foreL.rotation.x = -0.9;
       this.foreR.rotation.x = -0.8;
-      this.torso.position.y = 0.56;
-      this.torso.rotation.x = 0.55;
+      this.torso.position.y = 0.56 + Math.sin(p.time * 3) * 0.015;
+      this.torso.rotation.x = 0.58;
+      this.torso.rotation.z = sway;
       this.legL.rotation.x = -0.55;
       this.legR.rotation.x = 0.45;
     } else if (p.running) {
-      this.armR.rotation.x = -1.9 + Math.sin(this.phase * 2) * 0.12;
-      this.foreR.rotation.x = -0.4;
+      this.armR.rotation.x = -1.95 + Math.sin(this.phase * 2) * 0.16;
+      this.foreR.rotation.x = -0.42 + Math.cos(this.phase * 2) * 0.1;
+      this.armR.rotation.z = 0.18 + Math.sin(this.phase) * 0.06;
     } else {
-      this.armR.rotation.x = s * 0.35 * amp - 0.5;
-      this.foreR.rotation.x = -0.9;
+      this.armR.rotation.x = s * 0.38 * amp - 0.52;
+      this.foreR.rotation.x = -0.88 + Math.sin(p.time * 1.7) * 0.05;
     }
 
-    this.head.rotation.y = p.stun ? Math.sin(p.time * 18) * 0.3 : p.look * 0.5;
-    this.head.rotation.z = Math.sin(p.time * 0.7) * 0.07;
-    this.head.rotation.x = -lean * 0.7 + (p.running ? 0.12 : 0);
+    const twitch = p.running && Math.sin(p.time * 13.7) > 0.92 ? (Math.sin(p.time * 47) * 0.14) : 0;
+    this.head.rotation.y = p.stun ? Math.sin(p.time * 18) * 0.3 : p.look * 0.52 + twitch;
+    this.head.rotation.z = Math.sin(p.time * 0.75) * 0.085 + (p.running ? -0.12 : 0) + twitch * 0.6;
+    this.head.rotation.x = -lean * 0.7 + (p.running ? 0.14 : 0) + (p.attackT >= 0 && p.attackT < 0.38 ? -0.22 : 0);
   }
 }
 
@@ -775,13 +800,19 @@ export class Granny {
     let look = 0;
     if (!running && this.speedNow < 0.3 && this.state !== 'checkHide') look = Math.sin(this.time * 0.9 + this.lookSeed) * 0.9 + Math.sin(this.time * 2.3) * 0.15;
     else if (this.state === 'search' || this.state === 'investigate') look = Math.sin(this.time * 1.4 + this.lookSeed) * 0.5;
+    const liveAtk =
+      this.state === 'chase' && this.windup > 0
+        ? clamp(1 - this.windup / 0.5, 0, 1) * 0.38
+        : this.state === 'checkHide' && this.checkStage === 1
+          ? clamp(1 - this.timer / 0.9, 0, 1)
+          : -1;
     this.sync();
     this.model.setRage(this.state === 'chase' ? 1 : this.state === 'investigate' ? 0.15 : 0);
     this.model.update(dt, {
       speed: this.speedNow,
       running,
       stun: this.state === 'stunned',
-      attackT: -1,
+      attackT: liveAtk,
       look,
       time: this.time,
     });

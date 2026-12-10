@@ -11,8 +11,10 @@ export interface AnimState {
   land: number; // seconds remaining of landing squash
   wave: number; // seconds remaining of interaction gesture
   talk: boolean;
+  launch?: 0 | 1 | 2; // 0 = none, 1 = 3-2-1 coiled ready stance, 2 = LET IT RIP! ripcord whip
+  cheer?: boolean; // victory fist-pump
 }
-export const makeAnim = (): AnimState => ({ speed: 0, mode: 0, air: false, vy: 0, land: 0, wave: 0, talk: false });
+export const makeAnim = (): AnimState => ({ speed: 0, mode: 0, air: false, vy: 0, land: 0, wave: 0, talk: false, launch: 0, cheer: false });
 
 // ---- shared geometry & toon materials (anime cel-shading) ----
 const G = {
@@ -89,19 +91,21 @@ function Hair({ look }: { look: Look }) {
   );
 }
 
-function Face({ look }: { look: Look }) {
+function Face({ look, eyesRef }: { look: Look; eyesRef?: MutableRefObject<THREE.Group | null> }) {
   const eye = look.eyes;
   return (
     <group>
-      {[-1, 1].map((sx) => (
-        <group key={sx} position={[sx * 0.092, -0.01, 0.222]} rotation={[0, sx * 0.4, 0]}>
-          <M g={G.circle} c="#ffffff" s={[0.068, 0.088, 1]} flat />
-          <M g={G.circle} c={eye} p={[0, -0.005, 0.003]} s={[0.054, 0.078, 1]} flat />
-          <M g={G.circle} c="#15121f" p={[0, -0.005, 0.005]} s={[0.03, 0.05, 1]} flat />
-          <M g={G.circle} c="#ffffff" p={[0.018, 0.028, 0.007]} s={[0.014, 0.018, 1]} flat />
-          <M g={G.box} c={look.hair} p={[0, 0.1, 0.002]} r={[0, 0, sx * -0.15]} s={[0.1, 0.014, 0.01]} flat />
-        </group>
-      ))}
+      <group ref={eyesRef}>
+        {[-1, 1].map((sx) => (
+          <group key={sx} position={[sx * 0.092, -0.01, 0.222]} rotation={[0, sx * 0.4, 0]}>
+            <M g={G.circle} c="#ffffff" s={[0.068, 0.088, 1]} flat />
+            <M g={G.circle} c={eye} p={[0, -0.005, 0.003]} s={[0.054, 0.078, 1]} flat />
+            <M g={G.circle} c="#15121f" p={[0, -0.005, 0.005]} s={[0.03, 0.05, 1]} flat />
+            <M g={G.circle} c="#ffffff" p={[0.018, 0.028, 0.007]} s={[0.014, 0.018, 1]} flat />
+            <M g={G.box} c={look.hair} p={[0, 0.1, 0.002]} r={[0, 0, sx * -0.15]} s={[0.1, 0.014, 0.01]} flat />
+          </group>
+        ))}
+      </group>
       <M g={G.cone} c={look.skin} p={[0, -0.04, 0.236]} r={[Math.PI / 2, 0, 0]} s={[0.018, 0.04, 0.018]} />
       <M g={G.box} c="#a8504a" p={[0, -0.1, 0.232]} s={[0.05, 0.012, 0.01]} flat />
       <M g={G.sphere} c="#ff9a9a" p={[-0.14, -0.06, 0.19]} s={[0.04, 0.02, 0.01]} flat />
@@ -135,6 +139,9 @@ export function Character({ look, anim, scale = 1 }: { look: Look; anim: Mutable
   const legR = useRef<THREE.Group>(null);
   const kneeL = useRef<THREE.Group>(null);
   const kneeR = useRef<THREE.Group>(null);
+  const capeRef = useRef<THREE.Group>(null);
+  const scarfRef = useRef<THREE.Group>(null);
+  const eyesRef = useRef<THREE.Group | null>(null);
   const phase = useRef(Math.random() * 6);
   const t = useRef(0);
   const b = look.build;
@@ -144,41 +151,84 @@ export function Character({ look, anim, scale = 1 }: { look: Look; anim: Mutable
     const dt = Math.min(dt0, 0.05);
     t.current += dt;
     const a = anim.current;
-    const k = 1 - Math.exp(-dt * 14);
+    const k = 1 - Math.exp(-dt * 15);
     const tt = t.current;
     const moving = a.speed > 0.05;
-    phase.current += dt * (a.mode === 3 ? 15 : a.mode === 2 ? 12 : a.mode === 1 ? 7.5 : 0) * (moving ? 1 : 0);
+    phase.current += dt * (a.mode === 3 ? 15.5 : a.mode === 2 ? 12.2 : a.mode === 1 ? 7.8 : 0) * (moving ? 1 : 0);
     const sw = Math.sin(phase.current);
-    const amp = a.mode === 3 ? 1.1 : a.mode === 2 ? 0.95 : a.mode === 1 ? 0.55 : 0;
+    const cs = Math.cos(phase.current);
+    const amp = a.mode === 3 ? 1.14 : a.mode === 2 ? 0.98 : a.mode === 1 ? 0.58 : 0;
     const set = (r: THREE.Group | null, x: number, y = 0, z = 0) => {
       if (!r) return;
       r.rotation.x += (x - r.rotation.x) * k;
       r.rotation.y += (y - r.rotation.y) * k;
       r.rotation.z += (z - r.rotation.z) * k;
     };
-    let lx = sw * amp, rx = -sw * amp, kl = Math.max(0, -sw) * amp * 1.1, kr = Math.max(0, sw) * amp * 1.1;
-    let al = -sw * amp * 0.9, ar = sw * amp * 0.9, el = a.mode >= 2 ? -1.1 : -0.15, er = el;
-    let lean = a.mode === 3 ? 0.32 : a.mode === 2 ? 0.18 : a.mode === 1 ? 0.05 : 0;
-    let bob = moving ? Math.abs(Math.sin(phase.current)) * (a.mode >= 2 ? 0.07 : 0.035) : Math.sin(tt * 2) * 0.008;
-    let armZ = 0.08;
+    let lx = sw * amp, rx = -sw * amp, kl = Math.max(0, -cs) * amp * 1.18, kr = Math.max(0, cs) * amp * 1.18;
+    let al = -sw * amp * 0.92, ar = sw * amp * 0.92, el = a.mode >= 2 ? -1.15 : -0.22, er = el;
+    let lean = a.mode === 3 ? 0.34 : a.mode === 2 ? 0.2 : a.mode === 1 ? 0.06 : 0;
+    let torsoY = moving ? sw * amp * 0.16 : Math.sin(tt * 1.1) * 0.04;
+    let hipY = moving ? -sw * amp * 0.12 : -Math.sin(tt * 1.1) * 0.03;
+    let hipZ = moving ? sw * amp * 0.05 : Math.sin(tt * 1.1) * 0.02;
+    let bob = moving ? Math.abs(sw) * (a.mode >= 2 ? 0.072 : 0.038) : Math.sin(tt * 2.1) * 0.01;
+    let armZ = 0.09, armRY = 0, armLY = 0;
+
     if (a.air) {
-      lx = a.vy > 0 ? -0.9 : -0.4; rx = a.vy > 0 ? 0.3 : 0.2; kl = 1.2; kr = 0.7;
-      al = -2.5; ar = -2.5; el = -0.3; er = -0.3; armZ = 0.3; lean = 0.05; bob = 0;
+      lx = a.vy > 0 ? -0.92 : -0.42; rx = a.vy > 0 ? 0.32 : 0.22; kl = 1.22; kr = 0.72;
+      al = -2.5; ar = -2.5; el = -0.3; er = -0.3; armZ = 0.3; lean = 0.06; bob = 0;
     } else if (a.land > 0) {
-      lx = -0.6; rx = -0.6; kl = 1.2; kr = 1.2; bob = -0.18 * Math.min(1, a.land / 0.15); lean = 0.25; al = -0.4; ar = -0.4;
+      lx = -0.65; rx = -0.65; kl = 1.28; kr = 1.28; bob = -0.2 * Math.min(1, a.land / 0.15); lean = 0.28; al = -0.4; ar = -0.4;
+    } else if (a.launch === 1) {
+      // 3-2-1 coiled Blader Ripcord Ready Stance
+      const pulse = Math.sin(tt * 9) * 0.03;
+      lx = -0.58; rx = 0.42; kl = 0.85; kr = 0.48;
+      bob = -0.14 + pulse * 0.4; lean = 0.32; torsoY = -0.55; hipY = 0.25;
+      al = -1.45; el = -0.45; armLY = 0.35; // Left arm holds Bey-Launcher forward
+      ar = -1.35 + pulse; er = -1.85; armRY = -0.55; // Right hand grips ripcord handle
+    } else if (a.launch === 2) {
+      // LET IT RIP! Explosive ripcord yank & forward launcher thrust
+      lx = -0.72; rx = 0.58; kl = 0.72; kr = 0.28;
+      bob = -0.08; lean = 0.38; torsoY = 0.62; hipY = -0.22;
+      al = -1.62; el = -0.12; armLY = -0.15;
+      ar = -0.35; er = -0.2; armZ = 0.85; armRY = 0.6;
+    } else if (a.cheer) {
+      const jmp = Math.abs(Math.sin(tt * 6.5));
+      bob = jmp * 0.16; lx = -0.25 * jmp; rx = 0.2 * jmp; kl = 0.5 * jmp; kr = 0.4 * jmp;
+      ar = -2.85 + Math.sin(tt * 13) * 0.18; er = -0.25; al = -0.5; el = -1.1; torsoY = Math.sin(tt * 6.5) * 0.15;
     } else if (!moving) {
-      al = Math.sin(tt * 1.6) * 0.04; ar = -Math.sin(tt * 1.6) * 0.04; armZ = 0.1 + Math.sin(tt * 1.6) * 0.02;
+      al = -0.05 + Math.sin(tt * 1.8) * 0.04; ar = -0.05 - Math.sin(tt * 1.8) * 0.04; armZ = 0.11 + Math.sin(tt * 1.8) * 0.02;
+      el = -0.28; er = -0.28;
     }
-    if (a.wave > 0) { ar = -2.3 + Math.sin(tt * 12) * 0.25; er = -0.5; }
+    if (a.wave > 0) { ar = -2.35 + Math.sin(tt * 12) * 0.26; er = -0.5; }
     if (a.talk) { ar = -0.9 + Math.sin(tt * 4) * 0.25; er = -1.2; al = 0.1; }
+
     set(legL.current, lx); set(legR.current, rx);
     set(kneeL.current, kl); set(kneeR.current, kr);
-    set(armL.current, al, 0, armZ); set(armR.current, ar, 0, -armZ);
+    set(armL.current, al, armLY, armZ); set(armR.current, ar, armRY, -armZ);
     set(elbL.current, el); set(elbR.current, er);
-    if (hips.current) { hips.current.position.y += (0.92 + bob - hips.current.position.y) * k; }
-    set(torso.current, lean, Math.sin(phase.current) * amp * 0.12);
+    if (hips.current) {
+      hips.current.position.y += (0.92 + bob - hips.current.position.y) * k;
+      set(hips.current, 0, hipY, hipZ);
+    }
+    set(torso.current, lean, torsoY, -hipZ * 0.6);
     if (head.current) {
-      head.current.rotation.x += ((a.talk ? Math.sin(tt * 5) * 0.06 : 0) - lean * 0.8 + (a.air ? -0.1 : 0) - head.current.rotation.x) * k;
+      const headScan = !moving && !a.launch && !a.cheer ? Math.sin(tt * 0.7 + phase.current) * 0.08 : 0;
+      set(head.current, (a.talk ? Math.sin(tt * 5) * 0.06 : 0) - lean * 0.75 + (a.air ? -0.1 : 0), headScan - torsoY * 0.45, 0);
+    }
+    // Natural anime eye blink
+    if (eyesRef.current) {
+      const bl = Math.sin(tt * 0.95 + phase.current) > 0.986 ? 0.1 : 1;
+      eyesRef.current.scale.y = bl;
+    }
+    // Dynamic billowing cape & scarf
+    const flow = moving ? (a.mode === 3 ? 1 : a.mode === 2 ? 0.75 : 0.4) : a.launch === 2 ? 0.95 : a.air ? 0.85 : 0.08;
+    if (capeRef.current) {
+      capeRef.current.rotation.x = 0.14 + flow * 0.68 + Math.sin(tt * (3.5 + flow * 6)) * (0.05 + flow * 0.12);
+      capeRef.current.rotation.z = -torsoY * 0.3 + Math.cos(tt * 2.6) * 0.04;
+    }
+    if (scarfRef.current) {
+      scarfRef.current.rotation.x = 0.22 + flow * 0.78 + Math.sin(tt * (4.2 + flow * 6.5)) * (0.06 + flow * 0.14);
+      scarfRef.current.rotation.z = 0.1 - torsoY * 0.35 + Math.cos(tt * 3.1) * 0.05;
     }
     if (root.current) { void root.current; }
   });
@@ -214,8 +264,19 @@ export function Character({ look, anim, scale = 1 }: { look: Look; anim: Mutable
           <M g={G.box} c={top2} p={[0, 0.5, 0.02]} s={[0.1 * b, 0.05, 0.16 * b]} />
           {look.coat && <M g={G.cone} c={top2} p={[0, -0.12, 0]} r={[Math.PI, 0, 0]} s={[0.3 * b, 0.55, 0.2 * b]} o />}
           {look.skirt && <M g={G.cone} c={look.pants} p={[0, -0.12, 0]} r={[Math.PI, 0, 0]} s={[0.27 * b, 0.3, 0.2 * b]} o />}
-          {look.acc === 'scarf' && (<><M g={G.torus} c={look.accColor} p={[0, 0.54, 0]} r={[Math.PI / 2, 0, 0]} s={[0.15, 0.15, 1.3]} /><M g={G.box} c={look.accColor} p={[0.1, 0.35, -0.16]} r={[0.2, 0, 0.1]} s={[0.1, 0.4, 0.03]} /></>)}
-          {look.acc === 'cape' && <M g={G.box} c={look.accColor} p={[0, 0.05, -0.17]} r={[0.12, 0, 0]} s={[0.4 * b, 0.95, 0.03]} />}
+          {look.acc === 'scarf' && (
+            <>
+              <M g={G.torus} c={look.accColor} p={[0, 0.54, 0]} r={[Math.PI / 2, 0, 0]} s={[0.15, 0.15, 1.3]} />
+              <group ref={scarfRef} position={[0.1, 0.53, -0.15]} rotation={[0.2, 0, 0.1]}>
+                <M g={G.box} c={look.accColor} p={[0, -0.2, 0]} s={[0.1, 0.42, 0.03]} />
+              </group>
+            </>
+          )}
+          {look.acc === 'cape' && (
+            <group ref={capeRef} position={[0, 0.5, -0.16]} rotation={[0.12, 0, 0]}>
+              <M g={G.box} c={look.accColor} p={[0, -0.47, 0]} s={[0.42 * b, 0.96, 0.03]} />
+            </group>
+          )}
           {/* arms */}
           {([-1, 1] as const).map((sx) => (
             <group key={sx} ref={sx < 0 ? armL : armR} position={[sx * 0.265 * b, 0.47, 0]}>
@@ -233,7 +294,7 @@ export function Character({ look, anim, scale = 1 }: { look: Look; anim: Mutable
             <M g={G.sphere} c={skin} s={[0.235, 0.25, 0.235]} o />
             <M g={G.sphere} c={skin} p={[-0.235, -0.02, 0]} s={[0.035, 0.05, 0.03]} />
             <M g={G.sphere} c={skin} p={[0.235, -0.02, 0]} s={[0.035, 0.05, 0.03]} />
-            <Face look={look} />
+            <Face look={look} eyesRef={eyesRef} />
             <Hair look={look} />
             <Accessory look={look} />
           </group>

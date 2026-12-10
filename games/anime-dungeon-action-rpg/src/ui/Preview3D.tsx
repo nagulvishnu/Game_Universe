@@ -131,18 +131,32 @@ export function Preview3D({ look, height = 300 }: Preview3DProps) {
       const rig = rigRef.current;
       if (rig) {
         const breathe = Math.sin(t * 2.3);
-        rig.body.position.y = 0.95 + breathe * 0.018;
-        rig.armR.rotation.set(-0.34 + breathe * 0.04, 0, -0.14);
-        rig.armL.rotation.set(-0.2 + breathe * 0.03, 0, 0.14);
+        const sway = Math.sin(t * 1.15);
+        rig.body.position.y = 0.94 + breathe * 0.018;
+        rig.body.rotation.z = -sway * 0.025;
+        rig.torso.rotation.y = -sway * 0.05;
+        rig.armR.rotation.set(-0.3 + breathe * 0.04, 0, -0.14);
+        rig.armL.rotation.set(-0.18 + breathe * 0.03, 0, 0.14);
+        rig.foreR.rotation.x = -0.32 + breathe * 0.03;
+        rig.foreL.rotation.x = -0.26 - breathe * 0.02;
+        rig.legR.rotation.x = -0.06;
+        rig.legL.rotation.x = 0.06;
+        rig.shinR.rotation.x = 0.08;
+        rig.shinL.rotation.x = 0.06;
         rig.head.rotation.y = Math.sin(t * 1.1) * 0.08;
         rig.cape.forEach((c, idx) => {
           c.rotation.x = 0.12 + Math.sin(t * 3.1 - idx * 0.7) * (0.06 + idx * 0.025);
+          c.rotation.z = Math.cos(t * 2.3 - idx * 0.5) * 0.035;
         });
         if (rig.wings) {
-          rig.wings.children.forEach((f, idx) => {
-            f.rotation.z += Math.sin(t * 3.8 + idx * 0.5) * 0.0025;
+          rig.wings.children.forEach((f) => {
+            const u = f.userData;
+            const beat = Math.sin(t * 3.8 - u.i * 0.45) * 0.15;
+            f.rotation.z = u.bz + u.sx * beat;
+            f.rotation.y = u.by + u.sx * beat * 0.4;
           });
         }
+        if (rig.weapon?.userData.runeRing) rig.weapon.userData.runeRing.rotation.z = t * 1.8;
         if (rig.halo) rig.halo.rotation.z = t * 0.9;
       }
 

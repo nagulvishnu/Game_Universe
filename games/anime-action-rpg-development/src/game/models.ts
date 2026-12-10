@@ -59,8 +59,8 @@ export function labelSprite(text: string, color = '#fff') {
 
 // ── Pose system ──
 export type Pose = Record<string, number>;
-const KEYS = ['rootY', 'hipsX', 'hipsZ', 'spineX', 'spineY', 'spineZ', 'headX', 'headY', 'aRX', 'aRY', 'aRZ', 'fRX', 'aLX', 'aLY', 'aLZ', 'fLX', 'lRX', 'lRZ', 'sRX', 'lLX', 'lLZ', 'sLX'];
-const IDLE: Pose = { rootY: 0, hipsX: 0.03, hipsZ: 0, spineX: 0, spineY: 0, spineZ: 0, headX: 0, headY: 0, aRX: 0, aRY: 0, aRZ: -0.1, fRX: -0.25, aLX: 0, aLY: 0, aLZ: 0.1, fLX: -0.25, lRX: 0, lRZ: 0, sRX: 0, lLX: 0, lLZ: 0, sLX: 0 };
+const KEYS = ['rootY', 'hipsX', 'hipsY', 'hipsZ', 'spineX', 'spineY', 'spineZ', 'headX', 'headY', 'aRX', 'aRY', 'aRZ', 'fRX', 'aLX', 'aLY', 'aLZ', 'fLX', 'lRX', 'lRZ', 'sRX', 'lLX', 'lLZ', 'sLX'];
+const IDLE: Pose = { rootY: 0, hipsX: 0.03, hipsY: 0, hipsZ: 0, spineX: 0, spineY: 0, spineZ: 0, headX: 0, headY: 0, aRX: 0, aRY: 0, aRZ: -0.1, fRX: -0.25, aLX: 0, aLY: 0, aLZ: 0.1, fLX: -0.25, lRX: 0, lRZ: 0, sRX: 0, lLX: 0, lLZ: 0, sLX: 0 };
 const P = (o: Pose): Pose => ({ ...IDLE, ...o });
 const ease = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function mix(a: Pose, b: Pose, t: number): Pose { const o: Pose = {}; for (const k of KEYS) o[k] = a[k] + (b[k] - a[k]) * t; return o; }
@@ -81,10 +81,15 @@ const ST: Record<string, [Pose, Pose]> = {
 };
 function attackPose(style: string, t: number): Pose {
   const [W, S] = ST[style] || ST.slashR;
-  if (t < 0.3) return mix(IDLE, W, ease(t / 0.3));
-  if (t < 0.5) return mix(W, S, ease((t - 0.3) / 0.2));
-  if (t < 0.7) return S;
-  return mix(S, IDLE, ease((t - 0.7) / 0.3));
+  if (t < 0.25) return mix(IDLE, W, ease(t / 0.25));
+  if (t < 0.46) {
+    const u = Math.max(0, Math.min(1, (t - 0.25) / 0.21));
+    // Explosive cubic-out snap with subtle 10% impact overshoot
+    const snap = 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 0.1;
+    return mix(W, S, snap);
+  }
+  if (t < 0.68) return mix(S, W, (t - 0.46) * 0.12);
+  return mix(S, IDLE, ease((t - 0.68) / 0.32));
 }
 const POSES: Record<string, Pose> = {
   jump: P({ aRX: -0.7, aRZ: -0.7, aLX: -0.5, aLZ: 0.7, fRX: -0.8, fLX: -0.8, lRX: -0.7, sRX: 1.1, lLX: 0.2, sLX: 0.4, hipsX: 0.1 }),
@@ -192,11 +197,53 @@ export class Rig implements Model {
     const s = a.state; const t = a.t ?? 0; this.time += dt;
     if (s === 'attack') return attackPose(a.style || 'slashR', t);
     if (s === 'move') {
-      const sp = a.speed; const run = Math.min(1.4, sp / 6); this.phase += sp * dt * (a.sprint ? 2.5 : 3.1);
-      const ph = this.phase; const A = Math.min(1.1, 0.25 + run * 0.9);
-      return P({ rootY: -Math.abs(Math.sin(ph)) * 0.05 * run - 0.02 * run, hipsX: 0.05 + 0.2 * run + (a.sprint ? 0.15 : 0), spineY: Math.sin(ph) * 0.12 * run, lRX: -Math.sin(ph) * A, lLX: Math.sin(ph) * A, sRX: Math.max(0, -Math.cos(ph)) * A * 1.3, sLX: Math.max(0, Math.cos(ph)) * A * 1.3, aRX: Math.sin(ph) * A * 0.8, aLX: -Math.sin(ph) * A * 0.8, fRX: -0.3 - run * 0.9, fLX: -0.3 - run * 0.9, aRZ: -0.1, aLZ: 0.1 });
+      const sp = a.speed; const run = Math.min(1.4, sp / 6); this.phase += sp * dt * (a.sprint ? 2.55 : 3.15);
+      const ph = this.phase; const sn = Math.sin(ph), cs = Math.cos(ph); const A = Math.min(1.15, 0.28 + run * 0.92);
+      return P({
+        rootY: -Math.abs(sn) * 0.058 * run - 0.025 * run,
+        hipsX: 0.06 + 0.22 * run + (a.sprint ? 0.16 : 0),
+        hipsY: -sn * 0.14 * run,
+        hipsZ: sn * 0.055 * run,
+        spineY: sn * 0.22 * run,
+        spineZ: -sn * 0.045 * run,
+        headX: -0.04 - run * 0.08,
+        headY: -sn * 0.06 * run,
+        lRX: -sn * A,
+        lLX: sn * A,
+        sRX: Math.max(0, -cs) * A * 1.35 + 0.06,
+        sLX: Math.max(0, cs) * A * 1.35 + 0.06,
+        aRX: sn * A * 0.85,
+        aLX: -sn * A * 0.85,
+        fRX: -0.35 - run * 0.92,
+        fLX: -0.35 - run * 0.92,
+        aRZ: -0.1,
+        aLZ: 0.1,
+      });
     }
-    if (s === 'idle') { const b = Math.sin(this.time * 2); return P({ rootY: b * 0.006, hipsX: 0.03 + b * 0.012, aRZ: -0.1 - b * 0.02, aLZ: 0.1 + b * 0.02, headX: -b * 0.015, aRX: -0.05, aLX: -0.05 }); }
+    if (s === 'idle') {
+      const b = Math.sin(this.time * 2.1);
+      const sw = Math.sin(this.time * 1.05);
+      return P({
+        rootY: b * 0.01 - 0.015,
+        hipsX: 0.035 + b * 0.014,
+        hipsY: sw * 0.045,
+        hipsZ: sw * 0.024,
+        spineY: -sw * 0.05,
+        spineX: b * 0.018,
+        aRZ: -0.12 - b * 0.025,
+        aLZ: 0.12 + b * 0.025,
+        headX: -b * 0.02,
+        headY: Math.sin(this.time * 0.65) * 0.06,
+        aRX: -0.08 + b * 0.03,
+        aLX: -0.06 - b * 0.02,
+        fRX: -0.34,
+        fLX: -0.28,
+        lRX: -0.06,
+        lLX: 0.06,
+        sRX: 0.08,
+        sLX: 0.06,
+      });
+    }
     if (s === 'knock') return POSES.lying;
     if (s === 'dead') return POSES.lying;
     if (s === 'getup') return mix(POSES.lying, IDLE, ease(t));
@@ -207,11 +254,11 @@ export class Rig implements Model {
     return POSES[s] || IDLE;
   }
   update(dt: number, a: AnimIn) {
-    const tp = this.target(dt, a); const rate = a.state === 'attack' ? 32 : a.state === 'move' ? 18 : 13; const k = Math.min(1, rate * dt);
+    const tp = this.target(dt, a); const rate = a.state === 'attack' ? 36 : a.state === 'move' ? 19 : 14; const k = Math.min(1, rate * dt);
     for (const key of KEYS) this.pose[key] += (tp[key] - this.pose[key]) * k;
     const p = this.pose; const sc = 1;
     this.pivot.position.y = p.rootY * sc;
-    this.hips.rotation.set(p.hipsX, 0, p.hipsZ); this.spine.rotation.set(p.spineX, p.spineY, p.spineZ); this.head.rotation.set(p.headX, p.headY, 0);
+    this.hips.rotation.set(p.hipsX, p.hipsY, p.hipsZ); this.spine.rotation.set(p.spineX, p.spineY, p.spineZ); this.head.rotation.set(p.headX, p.headY, 0);
     this.aR.rotation.set(p.aRX, p.aRY, p.aRZ); this.fR.rotation.set(p.fRX, 0, 0); this.aL.rotation.set(p.aLX, p.aLY, p.aLZ); this.fL.rotation.set(p.fLX, 0, 0);
     this.lR.rotation.set(p.lRX, 0, p.lRZ); this.sR.rotation.set(p.sRX, 0, 0); this.lL.rotation.set(p.lLX, 0, p.lLZ); this.sL.rotation.set(p.sLX, 0, 0);
     // special direct-driven rotations
@@ -220,7 +267,11 @@ export class Rig implements Model {
     if (a.state === 'transform') yaw = 0;
     this.pivot.rotation.y = yaw;
     if (a.state === 'dodge') { this.hips.rotation.x += ease(tt) * Math.PI * 2; }
-    if (this.capeJ) { this.capeJ.rotation.x = 0.12 + Math.min(1, a.speed / 8) * 0.55 + Math.sin(this.time * 3) * 0.04 + (a.state === 'jump' ? 0.3 : 0); }
+    if (this.capeJ) {
+      const flow = Math.min(1.2, (a.speed || 0) / 7.5);
+      this.capeJ.rotation.x = 0.14 + flow * 0.62 + Math.sin(this.time * (3.4 + flow * 4.5)) * (0.045 + flow * 0.08) + (a.state === 'jump' || a.state === 'fall' ? 0.35 : 0);
+      this.capeJ.rotation.z = -p.spineY * 0.32 + Math.cos(this.time * 2.6) * 0.04;
+    }
     if (this.flashV > 0.01 || this.flashV !== -1) { this.applyFlash(); }
     this.flashV = Math.max(0, this.flashV - dt * 6);
   }
@@ -557,11 +608,23 @@ export class HeroRig extends Rig {
   }
   update(dt: number, a: AnimIn) {
     super.update(dt, a);
+    const flow = Math.min(1.2, (a.speed || 0) / 8);
+    if (this.scarf.visible && this.scarf.children[1]) {
+      const tail = this.scarf.children[1];
+      tail.rotation.x = 0.22 + flow * 0.65 + Math.sin(this.time * (4.2 + flow * 4)) * (0.06 + flow * 0.09);
+      tail.rotation.z = -this.pose.spineY * 0.28 + Math.cos(this.time * 3.1) * 0.05;
+    }
     if (this.aura.visible) {
-      this.aura.children.forEach((c, i) => { if (c.name === 'ring') { c.position.y = ((this.time * 0.8 + i * 0.5) % 2.4) + 0.1; c.rotation.z += dt * 2; } });
-      this.wingShards.forEach((sh) => { const u = sh.userData; sh.position.y = u.by + Math.sin(this.time * 4.5 + u.i * 0.9) * 0.06; sh.rotation.z = -u.s * (0.85 + u.i * 0.26 + Math.sin(this.time * 3.5 + u.i) * 0.09); });
+      this.aura.children.forEach((c, i) => { if (c.name === 'ring') { c.position.y = ((this.time * 0.85 + i * 0.5) % 2.4) + 0.1; c.rotation.z += dt * 2.4; } });
+      this.wingShards.forEach((sh) => {
+        const u = sh.userData;
+        const beat = Math.sin(this.time * 5.2 + u.i * 0.7) * (0.12 + flow * 0.1);
+        sh.position.y = u.by + Math.sin(this.time * 4.5 + u.i * 0.9) * 0.07;
+        sh.rotation.z = -u.s * (0.85 + u.i * 0.26 + beat);
+        sh.rotation.y = u.s * (-0.22 + beat * 0.45);
+      });
       this.auraMat.opacity = 0.2 + Math.sin(this.time * 6) * 0.06;
-      this.wingMat.opacity = 0.62 + Math.sin(this.time * 5) * 0.14;
+      this.wingMat.opacity = 0.64 + Math.sin(this.time * 5) * 0.15;
     }
   }
 }

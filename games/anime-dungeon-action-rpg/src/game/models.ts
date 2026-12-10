@@ -145,7 +145,8 @@ export interface Look {
   boots?: Item | null; ring?: Item | null; artifact?: Item | null; awakened?: boolean; custom?: HeroCustom;
 }
 export interface PlayerRig {
-  root: THREE.Group; body: THREE.Group; torso: THREE.Group; head: THREE.Group; armR: THREE.Group; armL: THREE.Group; legR: THREE.Group; legL: THREE.Group;
+  root: THREE.Group; body: THREE.Group; torso: THREE.Group; head: THREE.Group; armR: THREE.Group; armL: THREE.Group; foreR: THREE.Group; foreL: THREE.Group;
+  legR: THREE.Group; legL: THREE.Group; shinR: THREE.Group; shinL: THREE.Group;
   hand: THREE.Group; handL: THREE.Group; cape: THREE.Group[]; wings: THREE.Group | null; weapon: WeaponModel | null; weapon2: WeaponModel | null;
   holster: WeaponModel | null; aura: THREE.Mesh | null; halo: THREE.Object3D | null; family: WeaponFamily;
 }
@@ -225,23 +226,28 @@ export function buildPlayer(look: Look, ghost?: number): PlayerRig {
     M(head, G.cone(0.05, 0.22, 4), hm, [-0.22, 0.16, 0], [0, 0, 0.9]);
   }
 
-  // arms
+  // articulated arms (shoulder + forearm elbow + hand)
   const mkArm = (sx: number) => {
     const a = grp(torso, [sx * 0.37, 0.58, 0]);
-    M(a, G.cyl(0.075, 0.065, 0.5, 8), cloth, [0, -0.25, 0]);
-    M(a, G.cyl(0.095, 0.085, 0.22, 8), gt ? mat(gt, { metal: 0.7, rough: 0.35, em: gt, ei: 0.15 }) : armorC, [0, -0.5, 0]);
-    M(a, G.sph(0.075), look.gloves ? mat(gt as number, { metal: 0.6 }) : skin, [0, -0.62, 0]);
-    const h = grp(a, [0, -0.62, 0]); return { a, h };
+    M(a, G.cyl(0.075, 0.068, 0.3, 8), cloth, [0, -0.15, 0]);
+    const fore = grp(a, [0, -0.31, 0]);
+    M(fore, G.cyl(0.066, 0.062, 0.16, 8), cloth, [0, -0.08, 0]);
+    M(fore, G.cyl(0.095, 0.085, 0.22, 8), gt ? mat(gt, { metal: 0.7, rough: 0.35, em: gt, ei: 0.15 }) : armorC, [0, -0.19, 0]);
+    M(fore, G.sph(0.075), look.gloves ? mat(gt as number, { metal: 0.6 }) : skin, [0, -0.31, 0]);
+    const h = grp(fore, [0, -0.31, 0]); return { a, fore, h };
   };
   const R = mkArm(-1), L = mkArm(1);
 
-  // legs
+  // articulated legs (thigh + knee shin + boot)
   const mkLeg = (sx: number) => {
     const l = grp(body, [sx * 0.13, 0, 0]);
-    M(l, G.cyl(0.095, 0.075, 0.5, 8), cloth, [0, -0.25, 0]);
+    M(l, G.cyl(0.095, 0.075, 0.48, 8), cloth, [0, -0.24, 0]);
+    const shin = grp(l, [0, -0.49, 0]);
+    M(shin, G.sph(0.09), trim, [0, -0.01, 0.05], undefined, [1, 0.7, 1]);
     const bm = look.boots ? mat(bt as number, { metal: 0.6, rough: 0.4, em: bt as number, ei: 0.12 }) : mat(0x24243a, { rough: 0.6 });
-    M(l, G.cyl(0.085, 0.1, 0.4, 8), bm, [0, -0.68, 0]); M(l, G.box(0.14, 0.09, 0.26), bm, [0, -0.89, 0.05]); M(l, G.sph(0.09), trim, [0, -0.5, 0.05], undefined, [1, 0.7, 1]);
-    return l;
+    M(shin, G.cyl(0.085, 0.1, 0.4, 8), bm, [0, -0.19, 0]);
+    M(shin, G.box(0.14, 0.09, 0.26), bm, [0, -0.4, 0.05]);
+    return { l, shin };
   };
   const legR = mkLeg(1), legL = mkLeg(-1);
 
@@ -262,7 +268,10 @@ export function buildPlayer(look: Look, ghost?: number): PlayerRig {
   if (aw) {
     wings = grp(torso, [0, 0.55, -0.22]);
     for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
-      const f = grp(wings, [sx * 0.1, 0.12 - i * 0.04, 0], [0, sx * (0.48 + i * 0.1), sx * (0.48 + i * 0.28)]);
+      const bz = sx * (0.48 + i * 0.28);
+      const by = sx * (0.48 + i * 0.1);
+      const f = grp(wings, [sx * 0.1, 0.12 - i * 0.04, 0], [0, by, bz]);
+      f.userData = { sx, i, bz, by };
       M(f, G.cone(0.075 - i * 0.008, 1.35 - i * 0.18, 4), addMat(i % 2 ? 0xffe27a : 0xfff6c0, 0.72), [0, 0.62 - i * 0.07, 0], undefined, [1, 1, 0.25], false);
     }
     halo = M(head, G.tor(0.32, 0.018, 6, 28), glowMat(0xffd860, 3), [0, 0.52, -0.04], [Math.PI / 2 - 0.2, 0, 0], 1, false);
@@ -291,7 +300,7 @@ export function buildPlayer(look: Look, ghost?: number): PlayerRig {
 
   if (ghost !== undefined) { const gm = new THREE.MeshBasicMaterial({ color: ghost, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }); root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = gm; }); }
   root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
-  return { root, body, torso, head, armR: R.a, armL: L.a, legR, legL, hand: R.h, handL: L.h, cape, wings, weapon, weapon2, holster, aura, halo, family: fam };
+  return { root, body, torso, head, armR: R.a, armL: L.a, foreR: R.fore, foreL: L.fore, legR: legR.l, legL: legL.l, shinR: legR.shin, shinL: legL.shin, hand: R.h, handL: L.h, cape, wings, weapon, weapon2, holster, aura, halo, family: fam };
 }
 export function disposeObject(o: THREE.Object3D) {
   o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (m.geometry as THREE.BufferGeometry & { userData: { own?: boolean } }).userData?.own) m.geometry.dispose(); });

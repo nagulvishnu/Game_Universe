@@ -513,16 +513,65 @@ export class Player {
     P.ax = damp(P.ax, T.ax, k, dt); P.az = damp(P.az, T.az, k, dt); P.lx = damp(P.lx, T.lx, k, dt); P.lz = damp(P.lz, T.lz, k, dt); P.tw = damp(P.tw, T.tw, k, dt); P.lean = damp(P.lean, T.lean, k * 0.8, dt);
     P.drop = damp(P.drop, T.drop, 20, dt); P.head = damp(P.head, T.head, 12, dt); P.spin = T.spin; P.roll = T.roll || damp(P.roll, 0, 30, dt);
     this.pw[0] = damp(this.pw[0], wr[0], 24, dt); this.pw[1] = damp(this.pw[1], wr[1], 24, dt); this.pw[2] = damp(this.pw[2], wr[2], 24, dt);
-    r.armR.rotation.set(P.ax, 0, P.az); r.armL.rotation.set(P.lx, 0, P.lz); r.torso.rotation.y = P.tw; r.head.rotation.x = P.head; r.head.rotation.y = -P.tw * 0.4;
-    r.body.rotation.x = P.roll ? P.roll : P.lean; r.body.position.y = 0.95 + P.drop + (run > 0.2 && this.grounded ? Math.abs(Math.sin(this.walkPh)) * 0.05 : 0);
+    const idleSway = run < 0.12 && this.grounded && this.state === 'free' ? Math.sin(t * 1.1) : 0;
+    const runTwist = this.state === 'free' ? Math.sin(this.walkPh) * run * 0.18 : 0;
+    r.armR.rotation.set(P.ax, 0, P.az); r.armL.rotation.set(P.lx, 0, P.lz);
+    const atkBend = this.state === 'atk' || this.state === 'cast' ? -0.22 : this.state === 'guard' ? -0.85 : -0.25 - run * 0.55;
+    r.foreR.rotation.x = damp(r.foreR.rotation.x, atkBend, 22, dt);
+    r.foreL.rotation.x = damp(r.foreL.rotation.x, this.state === 'atk' && this.stats.family !== 'dual' ? -0.55 : -0.28 - run * 0.65, 22, dt);
+    r.torso.rotation.y = P.tw + runTwist - idleSway * 0.04;
+    r.torso.rotation.z = -Math.sin(this.walkPh) * run * 0.04 + idleSway * 0.02;
+    r.head.rotation.x = P.head - P.lean * 0.35;
+    r.head.rotation.y = -(P.tw + runTwist) * 0.45 + idleSway * 0.07;
+    r.body.rotation.x = P.roll ? P.roll : P.lean;
+    r.body.rotation.z = Math.sin(this.walkPh) * run * 0.045 - idleSway * 0.025;
+    r.body.position.y = 0.95 + P.drop - (run > 0.15 && this.grounded ? Math.abs(Math.sin(this.walkPh)) * 0.055 * run : 0);
     r.root.rotation.y = P.spin; this.group.rotation.y = this.yaw; this.group.position.copy(this.pos);
-    if (r.weapon) { r.weapon.rotation.set(this.pw[0], this.pw[1], this.pw[2]); if (this.stats.family === 'dual' && r.weapon2) r.weapon2.rotation.set(this.pw[0], -this.pw[1], -this.pw[2]); }
+    if (r.weapon) {
+      r.weapon.rotation.set(this.pw[0], this.pw[1], this.pw[2]);
+      if (r.weapon.userData.runeRing) r.weapon.userData.runeRing.rotation.z = t * 2.2;
+      if (this.stats.family === 'dual' && r.weapon2) r.weapon2.rotation.set(this.pw[0], -this.pw[1], -this.pw[2]);
+    }
     const air = !this.grounded;
-    r.legR.rotation.x = air ? -0.7 : sw * 0.9; r.legL.rotation.x = air ? 0.35 : -sw * 0.9;
-    if (this.state === 'dodge') { r.legR.rotation.x = -0.8; r.legL.rotation.x = 0.4; }
-    for (let i = 0; i < r.cape.length; i++) r.cape[i].rotation.x = damp(r.cape[i].rotation.x, 0.1 + clamp(mag / 9, 0, 1) * 0.5 * (1 + i * 0.25) + Math.sin(t * 3 + i * 0.8) * 0.06 + (air ? 0.3 : 0), 8, dt);
-    if (r.wings) r.wings.children.forEach((c, i) => { c.rotation.z += Math.sin(t * 2.4 + i) * 0.004; }); if (r.halo) r.halo.rotation.z = t * 1.2; if (r.aura) { r.aura.scale.setScalar(1 + Math.sin(t * 8) * 0.06); r.aura.rotation.y = t; }
-    if (this.invisT > 0 && this.ghost) { this.ghost.root.visible = true; this.ghost.root.position.set(0, 0, 0); this.ghost.armR.rotation.copy(r.armR.rotation); this.ghost.armL.rotation.copy(r.armL.rotation); this.ghost.legR.rotation.copy(r.legR.rotation); this.ghost.legL.rotation.copy(r.legL.rotation); this.ghost.body.rotation.copy(r.body.rotation); this.ghost.body.position.y = r.body.position.y; this.ghost.root.rotation.y = r.root.rotation.y; if (this.ghost.weapon) this.ghost.weapon.rotation.copy(r.weapon?.rotation || this.ghost.weapon.rotation); }
+    const lungeAtk = (this.state === 'atk' || this.state === 'cast') && !air;
+    if (this.state === 'dodge') {
+      r.legR.rotation.x = -1.05; r.legL.rotation.x = -0.85;
+      r.shinR.rotation.x = 1.65; r.shinL.rotation.x = 1.55;
+    } else if (air) {
+      r.legR.rotation.x = -0.78; r.legL.rotation.x = 0.25;
+      r.shinR.rotation.x = 1.15; r.shinL.rotation.x = 0.55;
+    } else if (lungeAtk) {
+      r.legR.rotation.x = -0.52; r.legL.rotation.x = 0.42;
+      r.shinR.rotation.x = 0.65; r.shinL.rotation.x = 0.28;
+    } else {
+      r.legR.rotation.x = -sw * 0.88 - 0.04 * (1 - run);
+      r.legL.rotation.x = sw * 0.88 + 0.04 * (1 - run);
+      r.shinR.rotation.x = Math.max(0, -Math.cos(this.walkPh)) * run * 1.18 + (this.landT > 0 ? 0.85 : 0.06);
+      r.shinL.rotation.x = Math.max(0, Math.cos(this.walkPh)) * run * 1.18 + (this.landT > 0 ? 0.85 : 0.06);
+    }
+    const flow = clamp(mag / 9, 0, 1.15);
+    for (let i = 0; i < r.cape.length; i++) {
+      r.cape[i].rotation.x = damp(r.cape[i].rotation.x, 0.1 + flow * 0.48 * (1 + i * 0.28) + Math.sin(t * (3.4 + flow * 4) - i * 0.85) * (0.065 + flow * 0.08) + (air ? 0.32 : 0), 10, dt);
+      r.cape[i].rotation.z = damp(r.cape[i].rotation.z, -(P.tw + runTwist) * 0.22 * (i + 1) + Math.cos(t * 2.5 - i * 0.6) * 0.035, 10, dt);
+    }
+    if (r.wings) {
+      r.wings.children.forEach((c) => {
+        const u = c.userData;
+        const beat = Math.sin(t * (4.2 + flow * 3.5) - u.i * 0.45) * (0.16 + flow * 0.12);
+        c.rotation.z = u.bz + u.sx * beat;
+        c.rotation.y = u.by + u.sx * beat * 0.45;
+      });
+    }
+    if (r.halo) r.halo.rotation.z = t * 1.2; if (r.aura) { r.aura.scale.setScalar(1 + Math.sin(t * 8) * 0.06); r.aura.rotation.y = t; }
+    if (this.invisT > 0 && this.ghost) {
+      this.ghost.root.visible = true; this.ghost.root.position.set(0, 0, 0);
+      this.ghost.armR.rotation.copy(r.armR.rotation); this.ghost.armL.rotation.copy(r.armL.rotation);
+      this.ghost.foreR.rotation.copy(r.foreR.rotation); this.ghost.foreL.rotation.copy(r.foreL.rotation);
+      this.ghost.legR.rotation.copy(r.legR.rotation); this.ghost.legL.rotation.copy(r.legL.rotation);
+      this.ghost.shinR.rotation.copy(r.shinR.rotation); this.ghost.shinL.rotation.copy(r.shinL.rotation);
+      this.ghost.body.rotation.copy(r.body.rotation); this.ghost.body.position.y = r.body.position.y; this.ghost.root.rotation.y = r.root.rotation.y;
+      if (this.ghost.weapon) this.ghost.weapon.rotation.copy(r.weapon?.rotation || this.ghost.weapon.rotation);
+    }
     const flick = this.iframes > 0 && this.state === 'hurt' ? Math.sin(t * 60) > 0 : true; if (this.invisT <= 0) r.root.visible = flick;
   }
   xpBar() { const s = useStore.getState().save; return [s.xp, xpNeed(s.level)]; }

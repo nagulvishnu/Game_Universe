@@ -340,6 +340,8 @@ export interface Human {
   body: THREE.Group;
   legL: THREE.Object3D;
   legR: THREE.Object3D;
+  shinL: THREE.Group;
+  shinR: THREE.Group;
   armL: THREE.Group;
   head: THREE.Group;
   holder: THREE.Group;
@@ -370,27 +372,31 @@ function buildArm(shirt: number, accent: number): THREE.Group {
   return g;
 }
 
-function buildLeg(pants: number, hasHolster: boolean): THREE.Group {
+function buildLeg(pants: number, hasHolster: boolean): { thigh: THREE.Group; shin: THREE.Group } {
   const g = new THREE.Group();
   const pantMat = pbr(pants, 0.12, 0.74);
   const padMat = pbr(0x28303d, 0.42, 0.45);
   const bootMat = pbr(BOOT, 0.28, 0.58);
   const soleMat = pbr(0x0b0d12, 0.1, 0.88);
 
-  g.add(
-    cylY(0.098, 0.36, pantMat, 0, -0.2, 0),
-    sph(0.095, 0.075, 0.105, padMat, 0, -0.42, -0.015),
-    cylY(0.082, 0.25, pantMat, 0, -0.58, 0),
-    mbx(0.185, 0.115, 0.28, bootMat, 0, -0.74, -0.035),
-    mbx(0.195, 0.035, 0.3, soleMat, 0, -0.805, -0.035),
-  );
+  g.add(cylY(0.098, 0.36, pantMat, 0, -0.2, 0));
   if (hasHolster) {
     g.add(
       mbx(0.055, 0.15, 0.11, padMat, 0.095, -0.22, -0.01),
       mbx(0.21, 0.03, 0.21, padMat, 0, -0.22, 0),
     );
   }
-  return g;
+
+  const shin = new THREE.Group();
+  shin.position.y = -0.42;
+  shin.add(
+    sph(0.095, 0.075, 0.105, padMat, 0, 0, -0.015),
+    cylY(0.082, 0.25, pantMat, 0, -0.16, 0),
+    mbx(0.185, 0.115, 0.28, bootMat, 0, -0.32, -0.035),
+    mbx(0.195, 0.035, 0.3, soleMat, 0, -0.385, -0.035),
+  );
+  g.add(shin);
+  return { thigh: g, shin };
 }
 
 function buildHead(skin: number, shirt: number, variant: number, op?: OperatorDef): THREE.Group {
@@ -580,11 +586,11 @@ export function makeHuman(shirt: number, variant = 0, operatorId?: string): Huma
     cylY(0.068, 0.1, pbr(skin, 0.05, 0.68), 0, 1.54, 0),
   );
 
-  const legL = buildLeg(pants, false);
-  const legR = buildLeg(pants, true);
-  legL.position.set(-0.145, 0.86, 0);
-  legR.position.set(0.145, 0.86, 0);
-  body.add(legL, legR);
+  const lL = buildLeg(pants, false);
+  const lR = buildLeg(pants, true);
+  lL.thigh.position.set(-0.145, 0.86, 0);
+  lR.thigh.position.set(0.145, 0.86, 0);
+  body.add(lL.thigh, lR.thigh);
 
   const holder = buildArm(shirtCol, accent);
   holder.position.set(0.33, 1.4, -0.02);
@@ -606,7 +612,22 @@ export function makeHuman(shirt: number, variant = 0, operatorId?: string): Huma
   shadow.position.y = 0.04;
   root.add(shadow);
 
-  return { root, body, legL, legR, armL, head, holder, canopy, shadow, weapon: null, weaponId: null, tag: null };
+  return {
+    root,
+    body,
+    legL: lL.thigh,
+    legR: lR.thigh,
+    shinL: lL.shin,
+    shinR: lR.shin,
+    armL,
+    head,
+    holder,
+    canopy,
+    shadow,
+    weapon: null,
+    weaponId: null,
+    tag: null,
+  };
 }
 
 export function disposeHumanTag(h: Human) {

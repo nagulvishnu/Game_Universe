@@ -55,6 +55,7 @@ export class Viewmodel {
   private seeded = false;
   private actionT = -1;
   private hideAmt = 0;
+  private crouchAmt = 0;
   private equipAmt = 0;
   private lastTool: ActiveTool = 'none';
   private lensMat: THREE.MeshStandardMaterial;
@@ -214,43 +215,85 @@ export class Viewmodel {
 
     if ((s.throwing || s.swinging) && this.actionT < 0) this.actionT = 0;
     if (this.actionT >= 0) {
-      this.actionT += dt * 3.8;
+      this.actionT += dt * (tool === 'crossbow' ? 3.2 : 3.6);
       if (this.actionT > 1) this.actionT = -1;
     }
-    const pulse = this.actionT >= 0 ? Math.sin(this.actionT * Math.PI) : 0;
     this.hideAmt += ((s.hidden ? 1 : 0) - this.hideAmt) * Math.min(1, dt * 9);
+    this.crouchAmt += ((s.crouch ? 1 : 0) - this.crouchAmt) * Math.min(1, dt * 10);
 
-    const speedK = clamp(s.speed / 2.75, 0, 1.5);
-    const stride = s.crouch ? 0.7 : 1;
-    const breathe = Math.sin(s.time * 1.5) * 0.0035;
-    const tremble = s.fear > 0.35 ? Math.sin(s.time * 23) * 0.004 * s.fear : 0;
+    const speedK = clamp(s.speed / 2.75, 0, 1.55);
+    const stride = s.crouch ? 0.68 : s.sprinting ? 1.25 : 1;
+    const breathe = Math.sin(s.time * (1.55 + s.fear * 1.8)) * (0.0038 + s.fear * 0.0025);
+    const tremble = s.fear > 0.3 ? Math.sin(s.time * 24) * 0.0045 * s.fear : 0;
     const jitter = s.shake > 0.05 ? (Math.random() - 0.5) * 0.02 * s.shake : 0;
 
-    // Left Torch Rig
+    // Lissajous figure-8 footstep curve + sprint pump
+    const lissX = Math.sin(s.bob * 0.5) * 0.011 * speedK * stride;
+    const lissY = -Math.abs(Math.cos(s.bob * 0.5)) * 0.016 * speedK * stride;
+
+    // Left Torch Rig (with crouch tactical cant & sprint tilt)
     this.leftRig.position.set(
-      this.leftBase.x + Math.cos(s.bob * 0.5) * 0.006 * speedK * stride + tremble + jitter,
-      this.leftBase.y + Math.sin(s.bob) * 0.012 * speedK + breathe - this.hideAmt * 0.5,
-      this.leftBase.z,
+      this.leftBase.x + lissX + this.crouchAmt * 0.025 + tremble + jitter,
+      this.leftBase.y + lissY + breathe - this.hideAmt * 0.5 - this.crouchAmt * 0.02,
+      this.leftBase.z + (s.sprinting ? 0.02 * speedK : 0),
     );
     this.leftRig.rotation.set(
-      this.leftRot.x + this.swayX + (s.trapped ? Math.sin(s.time * 30) * 0.03 : 0),
-      this.leftRot.y + this.swayY,
-      this.leftRot.z + this.swayX * 0.35,
+      this.leftRot.x + this.swayX - (s.sprinting ? 0.08 * speedK : 0) + (s.trapped ? Math.sin(s.time * 30) * 0.035 : 0),
+      this.leftRot.y + this.swayY + lissX * 0.8,
+      this.leftRot.z + this.swayX * 0.35 + this.crouchAmt * 0.14,
     );
 
-    // Right Tool/Weapon Rig
-    const dropY = (1 - this.equipAmt) * 0.42 + this.hideAmt * 0.5;
-    this.rightRig.visible = this.equipAmt > 0.02;
+    // 3-phase action curve: anticipation coil -> snappy strike/shot -> recovery
+    let actRotX = 0, actRotZ = 0, actPosY = 0, actPosZ = 0;
     const isBow = tool === 'crossbow';
+    if (this.actionT >= 0) {
+      const t = this.actionT;
+      if (isBow) {
+        // Crisp trigger recoil kick + smooth bolt settle
+        const kick = t < 0.18 ? t / 0.18 : Math.max(0, 1 - (t - 0.18) / 0.82);
+        const e = kick * kick * (3 - 2 * kick);
+        actRotX = e * 0.24;
+        actPosZ = e * 0.095;
+        actPosY = e * 0.022;
+      } else {
+        // Claw hammer / bottle: windup back (0..0.32) -> snap smash/hurl (0.32..0.62) -> follow-through (0.62..1)
+        if (t < 0.32) {
+          const u = t / 0.32;
+          actRotX = 0.48 * u;
+          actRotZ = -0.22 * u;
+          actPosY = 0.065 * u;
+          actPosZ = 0.04 * u;
+        } else if (t < 0.65) {
+          const u = (t - 0.32) / 0.33;
+          const snap = 1 - Math.pow(1 - u, 3);
+          actRotX = 0.48 - 1.48 * snap;
+          actRotZ = -0.22 + 0.42 * snap;
+          actPosY = 0.065 - 0.09 * snap;
+          actPosZ = 0.04 - 0.16 * snap;
+        } else {
+          const u = (t - 0.65) / 0.35;
+          actRotX = -1.0 * (1 - u);
+          actRotZ = 0.2 * (1 - u);
+          actPosY = -0.025 * (1 - u);
+          actPosZ = -0.12 * (1 - u);
+        }
+      }
+    }
+
+    // Spring-overshoot equip curve
+    const eq = this.equipAmt;
+    const equipOvershoot = eq > 0.01 && eq < 0.99 ? Math.sin(eq * Math.PI) * 0.035 : 0;
+    const dropY = (1 - eq) * 0.42 - equipOvershoot + this.hideAmt * 0.5;
+    this.rightRig.visible = eq > 0.02;
     this.rightRig.position.set(
-      this.rightBase.x - (isBow ? 0.04 : 0) - Math.cos(s.bob * 0.5) * 0.006 * speedK * stride + tremble + jitter,
-      this.rightBase.y + (isBow ? 0.04 : 0) + Math.sin(s.bob + 1.2) * 0.012 * speedK + breathe - dropY + (isBow ? pulse * 0.02 : pulse * 0.05),
-      this.rightBase.z + (isBow ? pulse * 0.08 : -pulse * 0.1),
+      this.rightBase.x - (isBow ? 0.04 : 0) - lissX - this.crouchAmt * 0.02 + tremble + jitter,
+      this.rightBase.y + (isBow ? 0.04 : 0) + lissY + breathe - dropY + actPosY,
+      this.rightBase.z + actPosZ,
     );
     this.rightRig.rotation.set(
-      this.rightRot.x + this.swayX + (isBow ? pulse * 0.18 : -pulse * 0.85),
+      this.rightRot.x + this.swayX + actRotX - (1 - eq) * 0.35,
       this.rightRot.y + this.swayY,
-      this.rightRot.z - this.swayX * 0.4,
+      this.rightRot.z - this.swayX * 0.4 - this.crouchAmt * 0.12 + actRotZ,
     );
 
     const on = s.flashOn ? 1 : 0;

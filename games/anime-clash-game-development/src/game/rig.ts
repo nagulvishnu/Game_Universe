@@ -239,6 +239,7 @@ export class FighterRig {
   aura!: THREE.Mesh;
   auraMat!: THREE.ShaderMaterial;
   formHalo = new THREE.Group();
+  cryoShards: THREE.Mesh[] = [];
   weapons = new THREE.Group();
   iceShell = new THREE.Group();
   handL = new THREE.Object3D();
@@ -285,28 +286,31 @@ export class FighterRig {
     const cur = this.cur, tg = this.target;
     for (let i = 0; i < POSE_LEN; i++) cur[i] += (tg[i] - cur[i]) * k;
     this.form += (this.formTarget - this.form) * (1 - Math.exp(-4 * dt));
-    // procedural overlays
-    const br = Math.sin(time * 2.2) * 0.02;
-    this.walkPhase += dt * 11 * this.walk * this.speedScale;
+    // procedural overlays: fighting-game footwork bounce, pelvic counter-rotation, spine twist & elbow pump
+    const br = Math.sin(time * 2.4) * 0.022;
+    const footwork = Math.abs(Math.sin(time * 4.2)) * 0.018;
+    const sway = Math.sin(time * 2.1);
+    this.walkPhase += dt * 11.8 * this.walk * this.speedScale;
     const wp = this.walkPhase, wa = this.walk;
+    const sn = Math.sin(wp), cs = Math.cos(wp);
     const add = (j: Joint, ax: number, ay: number, az: number) => {
       const i = JOINTS.indexOf(j) * 3;
       this.joints[j].rotation.set(cur[i] + ax, cur[i + 1] + ay, cur[i + 2] + az);
     };
     const lay = cur[LAY];
-    const idle = 1 - Math.min(1, wa) * 0.6;
-    add("hips", 0, 0, 0);
-    add("spine", br * idle, 0, 0);
-    add("chest", br * 0.6 * idle, 0, 0);
-    add("head", -br * 0.5, this.headTurn, 0);
-    add("lSh", br * 1.6 * idle - Math.sin(wp) * 0.35 * wa, 0, 0);
-    add("rSh", -br * 1.6 * idle + Math.sin(wp) * 0.35 * wa, 0, 0);
-    add("lEl", 0, 0, 0);
-    add("rEl", 0, 0, 0);
-    add("lHp", -Math.sin(wp) * 0.7 * wa, 0, 0);
-    add("rHp", Math.sin(wp) * 0.7 * wa, 0, 0);
-    add("lKn", Math.max(0, Math.cos(wp)) * 0.9 * wa, 0, 0);
-    add("rKn", Math.max(0, -Math.cos(wp)) * 0.9 * wa, 0, 0);
+    const idle = Math.max(0, 1 - Math.min(1, wa) * 0.85) * (1 - lay);
+    add("hips", wa * 0.12, -sn * 0.15 * wa + sway * 0.035 * idle, sn * 0.055 * wa + sway * 0.02 * idle);
+    add("spine", br * idle + wa * 0.08, sn * 0.2 * wa - sway * 0.04 * idle, -sn * 0.04 * wa);
+    add("chest", br * 0.8 * idle + wa * 0.06, sn * 0.14 * wa, 0);
+    add("head", -br * 0.6 - wa * 0.1, this.headTurn - sn * 0.06 * wa, sway * 0.015 * idle);
+    add("lSh", br * 1.8 * idle - sn * 0.65 * wa, 0, Math.abs(br) * 0.8 * idle);
+    add("rSh", -br * 1.8 * idle + sn * 0.65 * wa, 0, -Math.abs(br) * 0.8 * idle);
+    add("lEl", -Math.max(0, -sn) * 0.55 * wa - wa * 0.25, 0, 0);
+    add("rEl", -Math.max(0, sn) * 0.55 * wa - wa * 0.25, 0, 0);
+    add("lHp", -sn * 0.82 * wa - footwork * 0.9 * idle, 0, 0);
+    add("rHp", sn * 0.82 * wa - footwork * 0.9 * idle, 0, 0);
+    add("lKn", Math.max(0, cs) * 1.08 * wa + footwork * 1.8 * idle, 0, 0);
+    add("rKn", Math.max(0, -cs) * 1.08 * wa + footwork * 1.8 * idle, 0, 0);
     // grounding via forward kinematics of both legs
     const L1 = 0.41, L2 = 0.39;
     const reach = (hp: Joint, kn: Joint) => {
@@ -315,7 +319,7 @@ export class FighterRig {
       return (L1 * Math.cos(th) + L2 * Math.cos(th - n.x)) * Math.cos(h.z) * Math.cos(h.y * 0.5);
     };
     let targetY: number;
-    if (this.grounded && lay < 0.3) targetY = 0.06 + 0.07 + Math.max(reach("lHp", "lKn"), reach("rHp", "rKn"));
+    if (this.grounded && lay < 0.3) targetY = 0.06 + 0.07 + Math.max(reach("lHp", "lKn"), reach("rHp", "rKn")) - Math.abs(sn) * 0.032 * wa;
     else targetY = 0.93 + cur[HY];
     this.hipsY += (targetY - this.hipsY) * (1 - Math.exp(-(this.grounded ? 30 : 14) * dt));
     this.joints.hips.position.y = this.hipsY;
@@ -360,6 +364,13 @@ export class FighterRig {
     if (this.formHalo.visible) {
       this.formHalo.scale.setScalar(0.35 + this.form * 0.72 + Math.sin(time * 5) * 0.04);
       this.formHalo.rotation.z = time * 1.35;
+    }
+    // levitating cryo crystal wing shards
+    for (const sh of this.cryoShards) {
+      const u = sh.userData;
+      const spd = 3.2 + this.form * 3.5 + g * 2.5;
+      sh.position.y = u.by + Math.sin(time * spd + u.ph) * (0.045 + this.form * 0.04);
+      sh.rotation.z = u.bz - u.sx * (Math.sin(time * (spd * 0.8) + u.ph) * (0.1 + this.form * 0.14));
     }
   }
 
@@ -691,11 +702,15 @@ export function buildRig(id: string): FighterRig {
     // floating cryo wing shards
     for (const sx of [-1, 1]) {
       for (let i = 0; i < 2; i++) {
-        mesh(cone(0.038, 0.34 - i * 0.06, 4), glowPart(0x76e2ff, 0.95), chest, {
-          p: [sx * (0.3 + i * 0.14), 0.32 - i * 0.12, -0.22],
-          r: [0.15, 0, -sx * (0.7 + i * 0.35)],
+        const by = 0.32 - i * 0.12;
+        const bz = -sx * (0.7 + i * 0.35);
+        const sh = mesh(cone(0.038, 0.34 - i * 0.06, 4), glowPart(0x76e2ff, 0.95), chest, {
+          p: [sx * (0.3 + i * 0.14), by, -0.22],
+          r: [0.15, 0, bz],
           s: [1, 1, 0.45],
         });
+        sh.userData = { by, bz, sx, ph: i * 1.3 + (sx > 0 ? 0 : 0.7) };
+        rig.cryoShards.push(sh);
       }
     }
   }

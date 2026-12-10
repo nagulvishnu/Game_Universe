@@ -89,7 +89,7 @@ export interface AnimState {
 }
 export const defaultAnim = (): AnimState => ({ mode: 'idle', speed: 0, atkP: 0, combo: 0, wtype: '', heavy: false, lean: 0, vy: 0, boost: 0, fly01: 0, castP: 0, transP: 0, hit: 0, landP: 0, ride: false, style: '' });
 
-const AXX = new THREE.Vector3(1, 0, 0); const UP = new THREE.Vector3(0, 1, 0); const tq = new THREE.Quaternion(); const tv = new THREE.Vector3();
+const tmpEul = new THREE.Euler(); const UP = new THREE.Vector3(0, 1, 0); const tq = new THREE.Quaternion(); const tv = new THREE.Vector3();
 
 export function buildRig(look: Look, castShadow = true): Rig {
   const L = look; const o = L.outfit; const ol = L.outline;
@@ -546,15 +546,28 @@ function computePose(rig: Rig, s: AnimState, o: Float32Array) {
   o[P.LSZ] = 0.1; o[P.RSZ] = 0.1; o[P.LEX] = -0.22; o[P.REX] = armed ? -1.1 : -0.22; o[P.RSX] = armed ? -0.35 : 0; o[P.LHZ] = 0.03; o[P.RHZ] = 0.03; o[P.EO] = 1; o[P.MO] = 0;
   const m = s.mode;
   if (m === 'idle' || m === 'run') {
-    o[P.SX] = Math.sin(t * 1.7) * 0.018; o[P.HX] = Math.sin(t * 1.1) * 0.03; o[P.HY] = Math.sin(t * 1.7) * 0.006; o[P.LSZ] += Math.sin(t * 1.7) * 0.02; o[P.RSZ] += Math.sin(t * 1.7) * 0.02;
-    if (m === 'idle') { o[P.HYW] = Math.sin(t * 0.55) * 0.035; o[P.SY] = Math.sin(t * 0.8) * 0.018; o[P.HY] += Math.sin(t * 2.2) * 0.008; }
+    const breath = Math.sin(t * 1.9);
+    const sway = Math.sin(t * 0.95);
+    o[P.SX] = breath * 0.024; o[P.HX] = Math.sin(t * 1.15) * 0.034; o[P.HY] = breath * 0.009; o[P.LSZ] += breath * 0.025; o[P.RSZ] += breath * 0.025;
+    if (m === 'idle') {
+      o[P.HYW] = Math.sin(t * 0.58) * 0.065;
+      o[P.SY] = sway * 0.04 + (armed ? -0.14 : 0);
+      o[P.RY] = -sway * 0.03 + (armed ? 0.12 : 0);
+      o[P.RR] = sway * 0.022;
+      o[P.SZ] = -sway * 0.018;
+      o[P.HY] += Math.sin(t * 2.2) * 0.01 - (armed ? 0.025 : 0);
+      if (armed) { o[P.LHX] = -0.12; o[P.RHX] = 0.12; o[P.LKX] = 0.16; o[P.RKX] = 0.14; o[P.LSX] = -0.18 + breath * 0.03; }
+    }
     if (m === 'run' && a > 0.02) {
-      const ph = rig.phase; const sn = Math.sin(ph), cs = Math.cos(ph); const A = 0.5 + run * 0.65;
-      o[P.LHX] = -sn * A * a; o[P.RHX] = sn * A * a; o[P.LKX] = (Math.max(0, cs) * (0.7 + run * 0.9) + 0.06) * a; o[P.RKX] = (Math.max(0, -cs) * (0.7 + run * 0.9) + 0.06) * a;
-      o[P.LAX] = sn * 0.25 * a; o[P.RAX] = -sn * 0.25 * a;
-      o[P.LSX] = sn * (0.55 + run * 0.35) * a; o[P.LEX] = -0.3 - run * 0.9; o[P.SY] = sn * 0.16 * a; o[P.SX] = 0.06 + run * 0.16; o[P.HX] = -0.05 - run * 0.1; o[P.HY] = -Math.abs(cs) * 0.035 * a - run * 0.05;
-      if (armed) { o[P.RSX] = -0.3 + Math.sin(ph) * 0.15; o[P.REX] = -1.0; } else { o[P.RSX] = -sn * (0.55 + run * 0.35) * a; o[P.REX] = -0.3 - run * 0.9; }
-      o[P.RP] = 0.04 + run * 0.1;
+      const ph = rig.phase; const sn = Math.sin(ph), cs = Math.cos(ph); const A = 0.54 + run * 0.68;
+      o[P.LHX] = -sn * A * a; o[P.RHX] = sn * A * a; o[P.LKX] = (Math.max(0, cs) * (0.78 + run * 0.95) + 0.08) * a; o[P.RKX] = (Math.max(0, -cs) * (0.78 + run * 0.95) + 0.08) * a;
+      o[P.LAX] = sn * 0.28 * a; o[P.RAX] = -sn * 0.28 * a;
+      o[P.RY] = -sn * 0.14 * a; o[P.RR] = sn * 0.055 * a + s.lean * 0.22;
+      o[P.LSX] = sn * (0.6 + run * 0.38) * a; o[P.LEX] = -0.35 - run * 0.92; o[P.SY] = sn * 0.24 * a; o[P.SZ] = -sn * 0.05 * a;
+      o[P.SX] = 0.07 + run * 0.2; o[P.HX] = -0.06 - run * 0.12; o[P.HYW] = -sn * 0.06 * a;
+      o[P.HY] = -Math.abs(cs) * 0.048 * a - run * 0.055;
+      if (armed) { o[P.RSX] = -0.34 + sn * 0.22 * a; o[P.REX] = -1.02 + cs * 0.08 * a; } else { o[P.RSX] = -sn * (0.6 + run * 0.38) * a; o[P.REX] = -0.35 - run * 0.92; }
+      o[P.RP] = 0.05 + run * 0.12;
     }
   } else if (m === 'air') {
     const up = Math.max(0, Math.min(1, s.vy / 8)); const dn = 1 - up;
@@ -653,11 +666,23 @@ export function updateRig(rig: Rig, s: AnimState, dt: number, speedNorm: number)
   for (const e of rig.eyes) e.scale.y = Math.max(0.06, q[P.EO] * blink);
   rig.mouth.scale.set(1 - q[P.MO] * 0.2, 1 + q[P.MO] * 6, 1);
   rig.brows.forEach((b, i) => { const sx = i === 0 ? -1 : 1; b.rotation.z = sx * -(rig.browBase + q[P.BR]); b.position.y = 0.114 - q[P.BR] * 0.01; });
-  // dynamic hair & cloth
+  // dynamic hair & cloth (pitch wind + lateral whip from spine twist & banking)
   rig.flow = damp2(rig.flow, speedNorm, 6, dt); const fl = rig.flow; const t = rig.t;
-  for (const h of rig.hair) { const a = (fl * 0.55 + Math.sin(t * 3 + h.ph) * (0.04 + fl * 0.06)) * h.w; tq.setFromAxisAngle(AXX, a); h.g.quaternion.copy(h.q).multiply(tq); }
-  for (const c of rig.cloth) { const a = 0.05 + fl * 0.9 * c.w + Math.sin(t * 4 + c.ph) * (0.03 + fl * 0.1); tq.setFromAxisAngle(AXX, a); c.g.quaternion.copy(c.q).multiply(tq); }
-  rig.wings.forEach((w, i) => { const sx = i === 0 ? -1 : 1; w.rotation.y = sx * (0.35 + Math.sin(t * 3) * 0.1 + fl * 0.5); });
+  const latWhip = THREE.MathUtils.clamp(-q[P.SY] * 0.45 - s.lean * 0.35, -0.5, 0.5);
+  for (const h of rig.hair) {
+    const ax = (fl * 0.6 + Math.sin(t * 3.4 + h.ph) * (0.048 + fl * 0.08)) * h.w;
+    const az = (latWhip * 0.55 + Math.cos(t * 2.7 + h.ph) * (0.025 + fl * 0.05)) * h.w;
+    tq.setFromEuler(tmpEul.set(ax, 0, az));
+    h.g.quaternion.copy(h.q).multiply(tq);
+  }
+  for (const c of rig.cloth) {
+    const ax = 0.06 + fl * 0.95 * c.w + Math.sin(t * 4.4 + c.ph) * (0.04 + fl * 0.12);
+    const az = latWhip * 0.65 * c.w + Math.cos(t * 3.2 + c.ph) * (0.03 + fl * 0.07);
+    tq.setFromEuler(tmpEul.set(ax, 0, az));
+    c.g.quaternion.copy(c.q).multiply(tq);
+  }
+  const wingBeat = s.mode === 'fly' || s.mode === 'dive' ? Math.sin(t * 8.5) * 0.28 : s.mode === 'transform' ? Math.sin(t * 14) * 0.35 : Math.sin(t * 3) * 0.12;
+  rig.wings.forEach((w, i) => { const sx = i === 0 ? -1 : 1; w.rotation.y = sx * (0.35 + wingBeat + fl * 0.45); w.rotation.z = sx * (wingBeat * 0.3); });
   for (const sp of rig.spinners) sp.rotation.z += dt * 2;
   // animated weapon rings & orbiting soul wisps
   for (const g of rig.wGroup) {

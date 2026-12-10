@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { PLAYER_LOOKS } from '../data/player';
 import { STADIUM_MAP } from '../data/stadiums';
 import { audio } from '../game/audio/audio';
 import { AIController, DIFF_PARAMS, hashString } from '../game/battle/ai/ai';
@@ -10,6 +11,7 @@ import { computeStats } from '../game/customization/stats';
 import { runtime } from '../game/runtime';
 import { useGame, type BattleSetup } from '../game/store';
 import { BeybladeModel, makeHandle } from './BeybladeModel';
+import { Character, makeAnim } from './Character';
 import { fx, FxLayer } from './Fx';
 import { Stadium, dishY } from './Stadium';
 
@@ -25,12 +27,16 @@ export function BattleScene() {
 function BattleInner({ setup }: { setup: BattleSetup }) {
   const def = STADIUM_MAP[setup.stadium] ?? STADIUM_MAP.arena;
   const quality = useGame((s) => s.settings.quality);
+  const outfit = useGame((s) => s.save.profile.outfit);
+  const playerLook = PLAYER_LOOKS[outfit % PLAYER_LOOKS.length].look;
   const { scene, camera } = useThree();
   const stats = useMemo(() => [computeStats(setup.playerBey), computeStats(setup.opponent.bey)] as const, [setup]);
   const sim = useMemo(() => new BattleSim([stats[0], stats[1]], def), [stats, def]);
   const ai = useMemo(() => new AIController({ strategy: setup.opponent.strategy, difficulty: setup.opponent.difficulty, seed: hashString(setup.battleId) }), [setup]);
   const h0 = useRef(makeHandle());
   const h1 = useRef(makeHandle());
+  const pAnim = useRef(makeAnim());
+  const oAnim = useRef(makeAnim());
   const S = useRef({ phase: 'intro' as 'intro' | 'countdown' | 'fight' | 'finish' | 'done', t: 0, acc: 0, shake: 0, slow: 1, finishT: 0, dash: false, trail: 0, camT: 0, lastCount: 4, lowWarned: false });
   const cmd = useMemo<[Command, Command]>(() => [{ mx: 0, mz: 0, dash: false }, { mx: 0, mz: 0, dash: false }], []);
   const camTarget = useMemo(() => new THREE.Vector3(), []);
@@ -180,9 +186,11 @@ function BattleInner({ setup }: { setup: BattleSetup }) {
       h.root.position.set(t.x, y + (s.phase === 'intro' ? 0.35 + Math.sin(s.camT * 3 + i) * 0.05 : 0), t.z);
       h.spin.rotation.y = t.angle;
       const sp = Math.hypot(t.vx, t.vz);
-      const wob = (1 - Math.min(1, t.stamina / 25)) * 0.5;
-      let tx = THREE.MathUtils.clamp(t.vz * 0.025, -0.3, 0.3) + Math.sin(s.camT * 9 + i) * wob * 0.3;
-      let tz = THREE.MathUtils.clamp(-t.vx * 0.025, -0.3, 0.3) + Math.cos(s.camT * 7 + i) * wob * 0.3;
+      // Gyroscopic nutation precession + centripetal banking into curved trajectories
+      const wob = (1 - Math.min(1, t.stamina / 32)) * 0.55;
+      const nutSpd = 7 + (1 - Math.min(1, t.stamina / 40)) * 9;
+      let tx = THREE.MathUtils.clamp(t.vz * 0.032, -0.34, 0.34) + Math.sin(s.camT * nutSpd + i * 2.1) * wob * 0.35;
+      let tz = THREE.MathUtils.clamp(-t.vx * 0.032, -0.34, 0.34) + Math.cos(s.camT * nutSpd + i * 2.1) * wob * 0.35;
       if (res && i === res.loser && res.finish === 'SPIN') { const k = Math.min(1, bt / 1.6); tx += k * 1.15; h.root.position.y -= k * 0.25; }
       h.root.rotation.set(tx, 0, tz);
       // burst: layer / disc / driver separate
@@ -200,13 +208,34 @@ function BattleInner({ setup }: { setup: BattleSetup }) {
         const showSp = i === 0 && live.spiritActive > 0 && t.burstTime < 0;
         h.spirit.visible = showSp;
         if (showSp) {
-          h.spirit.rotation.y = s.camT * 2.2;
-          h.spirit.position.y = Math.sin(s.camT * 5) * 0.08;
+          h.spirit.rotation.y = s.camT * 2.4;
+          h.spirit.rotation.z = Math.sin(s.camT * 4.5) * 0.1;
+          h.spirit.position.y = Math.sin(s.camT * 5.5) * 0.1;
+          const pulse = 1 + Math.sin(s.camT * 8) * 0.08;
+          h.spirit.scale.setScalar(pulse);
         }
       }
       if (s.phase === 'fight' && sp > 3.5 && s.trail > 0.03) fx.trail(t.x, y + 0.15, t.z, i === 0 ? setup.playerBey.color : setup.opponent.bey.color);
     }
     if (s.trail > 0.03) s.trail = 0;
+
+    // --- Stadium-side 3D Blader Launch & Reaction Choreography ---
+    const pa = pAnim.current, oa = oAnim.current;
+    if (s.phase === 'countdown') {
+      pa.launch = 1; oa.launch = 1; pa.cheer = false; oa.cheer = false;
+    } else if (s.phase === 'fight') {
+      const launching = sim.time < 0.75;
+      pa.launch = launching ? 2 : 0;
+      oa.launch = launching ? 2 : 0;
+      pa.cheer = live.spiritActive > 2.8;
+      oa.cheer = false;
+    } else if (s.phase === 'finish' && res) {
+      pa.launch = 0; oa.launch = 0;
+      pa.cheer = res.winner === 0;
+      oa.cheer = res.winner === 1;
+    } else {
+      pa.launch = 0; oa.launch = 0; pa.cheer = false; oa.cheer = false;
+    }
 
     // --- camera ---
     s.shake = Math.max(0, s.shake - dt * 1.6);
@@ -240,6 +269,12 @@ function BattleInner({ setup }: { setup: BattleSetup }) {
       <directionalLight position={[8, 20, 10]} intensity={1.4} castShadow={shadows} shadow-mapSize={[quality === 'high' ? 2048 : 1024, quality === 'high' ? 2048 : 1024]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-bias={-0.0004} />
       <pointLight position={[0, 6, 0]} intensity={25} color={def.accent} distance={30} />
       <Stadium def={def} crowd />
+      <group position={[-(def.radius + 1.85), 0.15, 0.4]} rotation={[0, Math.PI * 0.48, 0]}>
+        <Character look={playerLook} anim={pAnim} scale={1.55} />
+      </group>
+      <group position={[def.radius + 1.85, 0.15, 0.4]} rotation={[0, -Math.PI * 0.48, 0]}>
+        <Character look={setup.opponent.look} anim={oAnim} scale={1.55} />
+      </group>
       <BeybladeModel config={setup.playerBey} handle={h0} scale={0.82} />
       <BeybladeModel config={setup.opponent.bey} handle={h1} scale={0.82} />
       <FxLayer />
