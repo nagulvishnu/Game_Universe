@@ -4,7 +4,7 @@ import { Game, HudSnap, MatchResult } from '../engine/Game';
 import { Input } from '../engine/player';
 import { audio } from '../audio/audio';
 
-export type Screen = 'menu' | 'select' | 'lobby' | 'settings' | 'stats' | 'loading' | 'playing';
+export type Screen = 'menu' | 'select' | 'armory' | 'lobby' | 'settings' | 'stats' | 'loading' | 'playing';
 export type Overlay = 'none' | 'inventory' | 'map' | 'pause';
 
 export interface Settings { sens: number; music: number; sfx: number; autoPickup: boolean; gfx: GfxSettings }

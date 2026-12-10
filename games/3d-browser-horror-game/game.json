@@ -1,14 +1,14 @@
 {
   "id": "grannys-house",
   "title": "Granny's House",
-  "description": "A 3D first-person horror escape. Sneak through the dark house, solve puzzles, and get out before Granny catches you.",
+  "description": "3D first-person survival horror inside a two-story Victorian manor. Evade Granny's acoustic hunter AI, wield the Tranquilizer Crossbow, Claw Hammer, and Glass Lure Bottles, unlock the sealed Front Door, and escape before your nights run out.",
   "genre": "Horror",
   "category": "3D",
   "entry": "dist/index.html",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "developer": "Game Universe",
-  "tags": ["Horror", "Survival", "Escape", "Stealth", "3D"],
-  "controls": ["WASD", "Mouse", "Shift", "E", "Esc"],
-  "featured": false,
+  "tags": ["Horror", "Survival", "Escape", "Stealth", "3D", "First-Person"],
+  "controls": ["WASD", "Mouse", "Shift", "C", "E", "F", "1-4", "Q / Click", "Esc"],
+  "featured": true,
   "status": "playable"
 }

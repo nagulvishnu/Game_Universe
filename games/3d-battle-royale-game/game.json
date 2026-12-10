@@ -1,11 +1,11 @@
 {
   "id": "dropzone-50",
   "title": "Dropzone 50",
-  "description": "A 3D battle royale. Insert into the drop, scavenge weapons and armour, and fight it out to be the last one standing.",
+  "description": "50-player 3D tactical battle royale across 5 biomes and 9 playlists. Customize 6 3D operators, inspect 10 bespoke 3D weapons in the 360° Armory, skydive from a C-130 dropship, drive offroad vehicles, and outlast the closing storm.",
   "genre": "Battle Royale",
   "category": "3D",
   "entry": "dist/index.html",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "developer": "Game Universe",
   "tags": ["Battle Royale", "Aerial Insertion", "Squad", "Shooter", "3D"],
   "controls": ["WASD", "Mouse", "Space", "1-3", "E", "R"],

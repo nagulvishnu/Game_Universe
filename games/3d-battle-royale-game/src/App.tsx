@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Game, type GameState, type Hud as HudData, type Result, type UI } from './game/game';
 import { initAudio, isMuted, setMuted, sfx } from './game/audio';
-import { addScore, getName, setName as saveName, getMapSel, setMapSel, getSettings } from './game/storage';
+import { addScore, getName, setName as saveName, getMapSel, setMapSel, getOperatorSel, setOperatorSel, getSettings } from './game/storage';
 import type { Settings } from './game/storage';
 import type { Difficulty } from './game/data';
 import Hud, { type FeedItem, type PickItem, type ToastItem } from './ui/Hud';
@@ -40,6 +40,7 @@ export default function App() {
   const [name, setNameState] = useState(getName());
   const [mode, setMode] = useState('classic');
   const [mapId, setMapId] = useState(() => getMapSel());
+  const [operatorId, setOperatorId] = useState(() => getOperatorSel());
   const [diff, setDiff] = useState<Difficulty>('normal');
   const [settings, setSettingsState] = useState<Settings>(() => getSettings());
   const nameRef = useRef(name);
@@ -116,8 +117,8 @@ export default function App() {
     setResult(null);
     setHud(EMPTY);
     game.isTouch = isTouch;
-    game.startMatch(mode, diff, name.trim() || 'YOU', mapId);
-  }, [game, mode, diff, name, mapId, isTouch]);
+    game.startMatch(mode, diff, name.trim() || 'YOU', mapId, operatorId);
+  }, [game, mode, diff, name, mapId, operatorId, isTouch]);
 
   const restart = useCallback(() => {
     if (!game) return;
@@ -190,6 +191,13 @@ export default function App() {
             setMapId(id);
             setMapSel(id);
             game?.previewMap(id);
+          }}
+          operatorId={operatorId}
+          setOperatorId={(opId) => {
+            sfx('ui');
+            setOperatorId(opId);
+            setOperatorSel(opId);
+            game?.setOperator(opId);
           }}
           diff={diff}
           setDiff={setDiff}

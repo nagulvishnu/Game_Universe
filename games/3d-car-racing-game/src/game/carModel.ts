@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CarDef } from "./data";
+import type { CarDef, LiveryStyle } from "./data";
 
 export interface WheelRig {
   pivot: THREE.Group;
@@ -31,6 +31,7 @@ interface Shape {
   body: P2[];
   cabin: P2[];
   roof?: { z: number; y: number; len: number; w: number };
+  hoodZ?: [number, number, number]; // [zCenter, y, len]
   wheelR: number;
   wheelW: number;
   axleF: number;
@@ -65,6 +66,7 @@ const SHAPES: Record<string, Shape> = {
       [-1.55, 0.95],
     ],
     roof: { z: -0.12, y: 1.385, len: 1.2, w: 1.38 },
+    hoodZ: [1.55, 0.86, 1.05],
     wheelR: 0.36,
     wheelW: 0.3,
     axleF: 1.4,
@@ -76,6 +78,39 @@ const SHAPES: Record<string, Shape> = {
     rim: 0xc9ced6,
     underY: 0.36,
     underH: 0.22,
+  },
+  jdm: {
+    len: 4.55,
+    wid: 2.02,
+    body: [
+      [-2.22, 0.29],
+      [2.24, 0.28],
+      [2.32, 0.5],
+      [2.08, 0.74],
+      [1.02, 0.86],
+      [-0.95, 0.92],
+      [-2.05, 0.96],
+      [-2.28, 0.78],
+    ],
+    cabin: [
+      [0.98, 0.84],
+      [0.42, 1.33],
+      [-0.82, 1.34],
+      [-1.62, 0.93],
+    ],
+    roof: { z: -0.2, y: 1.345, len: 1.22, w: 1.36 },
+    hoodZ: [1.52, 0.82, 1.08],
+    wheelR: 0.36,
+    wheelW: 0.33,
+    axleF: 1.38,
+    axleR: -1.36,
+    headY: 0.62,
+    tailY: 0.84,
+    zF: 2.28,
+    zR: -2.26,
+    rim: 0xd4af37,
+    underY: 0.33,
+    underH: 0.21,
   },
   muscle: {
     len: 4.9,
@@ -97,6 +132,7 @@ const SHAPES: Record<string, Shape> = {
       [-1.7, 1.08],
     ],
     roof: { z: -0.35, y: 1.525, len: 1.3, w: 1.5 },
+    hoodZ: [1.52, 1.02, 1.35],
     wheelR: 0.4,
     wheelW: 0.34,
     axleF: 1.5,
@@ -130,6 +166,7 @@ const SHAPES: Record<string, Shape> = {
       [-1.4, 0.94],
     ],
     roof: { z: -0.15, y: 1.175, len: 0.8, w: 1.2 },
+    hoodZ: [1.45, 0.7, 0.95],
     wheelR: 0.37,
     wheelW: 0.36,
     axleF: 1.4,
@@ -141,6 +178,40 @@ const SHAPES: Record<string, Shape> = {
     rim: 0x2a2d33,
     underY: 0.29,
     underH: 0.2,
+  },
+  hyper: {
+    len: 4.85,
+    wid: 2.08,
+    body: [
+      [-2.38, 0.22],
+      [2.38, 0.22],
+      [2.46, 0.38],
+      [1.95, 0.56],
+      [0.85, 0.68],
+      [-0.35, 0.82],
+      [-1.65, 0.84],
+      [-2.35, 0.72],
+      [-2.44, 0.48],
+    ],
+    cabin: [
+      [1.05, 0.66],
+      [0.35, 1.12],
+      [-0.55, 1.12],
+      [-1.35, 0.82],
+    ],
+    roof: { z: -0.1, y: 1.125, len: 0.85, w: 1.06 },
+    hoodZ: [1.58, 0.58, 0.95],
+    wheelR: 0.37,
+    wheelW: 0.38,
+    axleF: 1.52,
+    axleR: -1.46,
+    headY: 0.48,
+    tailY: 0.72,
+    zF: 2.42,
+    zR: -2.4,
+    rim: 0x1e222b,
+    underY: 0.25,
+    underH: 0.18,
   },
   rally: {
     len: 4.1,
@@ -161,6 +232,7 @@ const SHAPES: Record<string, Shape> = {
       [-1.92, 1.06],
     ],
     roof: { z: -0.62, y: 1.625, len: 2.05, w: 1.4 },
+    hoodZ: [1.42, 1.03, 0.88],
     wheelR: 0.42,
     wheelW: 0.3,
     axleF: 1.28,
@@ -194,6 +266,7 @@ const SHAPES: Record<string, Shape> = {
       [-0.55, 1.45],
     ],
     roof: { z: 0.1, y: 2.155, len: 1.0, w: 1.7 },
+    hoodZ: [1.7, 1.48, 1.3],
     wheelR: 0.58,
     wheelW: 0.42,
     axleF: 1.65,
@@ -226,7 +299,13 @@ function extrude(pts: P2[], width: number, bevel = 0.05) {
   return g;
 }
 
-function numberTexture(num: number) {
+function numberTexture(num: number): THREE.Texture {
+  if (typeof document === "undefined") {
+    const dt = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    dt.colorSpace = THREE.SRGBColorSpace;
+    dt.needsUpdate = true;
+    return dt;
+  }
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d")!;
@@ -234,8 +313,11 @@ function numberTexture(num: number) {
   g.beginPath();
   g.arc(64, 64, 58, 0, Math.PI * 2);
   g.fill();
+  g.strokeStyle = "#111827";
+  g.lineWidth = 5;
+  g.stroke();
   g.fillStyle = "#111";
-  g.font = "bold 78px Arial Black, Arial, sans-serif";
+  g.font = "bold 76px Arial Black, Arial, sans-serif";
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText(String(num), 64, 70);
@@ -244,7 +326,7 @@ function numberTexture(num: number) {
   return t;
 }
 
-export function buildCar(def: CarDef, color: number, carNumber = 7): CarModel {
+export function buildCar(def: CarDef, color: number, carNumber = 7, livery: LiveryStyle = "solid"): CarModel {
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(o: T): T => {
     disposables.push(o);
@@ -288,14 +370,24 @@ export function buildCar(def: CarDef, color: number, carNumber = 7): CarModel {
   const paint = track(
     new THREE.MeshPhysicalMaterial({
       color,
-      metalness: 0.55,
-      roughness: 0.32,
+      metalness: 0.58,
+      roughness: 0.28,
       clearcoat: 1,
-      clearcoatRoughness: 0.08,
+      clearcoatRoughness: 0.06,
     }),
   );
   const glass = track(new THREE.MeshPhysicalMaterial({ color: 0x0b1018, metalness: 0.9, roughness: 0.06 }));
   const black = track(new THREE.MeshStandardMaterial({ color: 0x0f1013, roughness: 0.6, metalness: 0.3 }));
+  const carbon = track(new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.36, metalness: 0.55 }));
+  const stripeMat = track(
+    new THREE.MeshStandardMaterial({
+      color: color === 0xf5f5f5 ? 0x111827 : 0xf8fafc,
+      roughness: 0.25,
+      metalness: 0.35,
+    }),
+  );
+  const gtGold = track(new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.8 }));
+  const caliperMat = track(new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.5 }));
   const chrome = track(new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.15, metalness: 1 }));
   const tireMat = track(new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.92 }));
   const rimMat = track(new THREE.MeshStandardMaterial({ color: S.rim, roughness: 0.25, metalness: 0.9 }));
@@ -322,32 +414,60 @@ export function buildCar(def: CarDef, color: number, carNumber = 7): CarModel {
   // ---- main bodywork
   add(extrude(S.body, isFormula ? 0.78 : W), paint);
   if (S.cabin.length) {
-    add(extrude(S.cabin, W * 0.86, 0.04), glass);
+    add(extrude(S.cabin, def.type === "hyper" ? W * 0.64 : W * 0.86, 0.04), glass);
   }
-  if (S.roof) box(S.roof.w, 0.05, S.roof.len, paint, 0, S.roof.y, S.roof.z);
+  if (S.roof) {
+    box(S.roof.w, 0.05, S.roof.len, livery === "carbon" ? carbon : paint, 0, S.roof.y, S.roof.z);
+  }
+
+  // ---- Livery overlays (Twin Stripes / Carbon Aero / Works GT)
   if (!isFormula) {
-    // dark underbody + side skirts
+    if (livery === "stripe") {
+      for (const sx of [-0.17, 0.17]) {
+        if (S.roof) box(0.14, 0.015, S.roof.len * 0.98, stripeMat, sx, S.roof.y + 0.03, S.roof.z, false);
+        if (S.hoodZ) box(0.14, 0.018, S.hoodZ[2], stripeMat, sx, S.hoodZ[1] + 0.025, S.hoodZ[0], false);
+      }
+    } else if (livery === "carbon" && S.hoodZ) {
+      box(W * 0.72, 0.02, S.hoodZ[2], carbon, 0, S.hoodZ[1] + 0.022, S.hoodZ[0], false);
+    } else if (livery === "gtspec") {
+      for (const sx of [-1, 1]) {
+        box(0.035, 0.045, S.len * 0.62, gtGold, sx * (W / 2 + 0.008), S.underY + 0.02, 0, false);
+      }
+      if (S.roof) box(0.18, 0.016, S.roof.len * 0.98, gtGold, 0, S.roof.y + 0.03, S.roof.z, false);
+    }
+  }
+
+  if (!isFormula) {
+    // dark underbody + side skirts + rear diffuser fins + tow strap
     box(W * 0.94, S.underH, S.len * 0.9, black, 0, S.underY, 0, false);
+    for (let df = -2; df <= 2; df++) {
+      box(0.025, 0.12, 0.24, carbon, df * 0.2, S.underY - 0.02, S.zR + 0.14, false);
+    }
+    box(0.07, 0.02, 0.12, caliperMat, W * 0.24, S.underY + 0.02, S.zF + 0.03, false); // red racing tow strap
+
     // grille + intake
     box(W * 0.5, 0.12, 0.05, black, 0, S.headY - 0.02, S.zF - 0.06, false);
-    // mirrors
+    // wing mirrors + stalks
     for (const sx of [-1, 1]) {
       const my = (S.body[4]?.[1] ?? 1) + 0.12;
-      box(0.12, 0.09, 0.2, paint, sx * (W / 2 + 0.05), my, S.cabin.length ? S.cabin[0][0] - 0.25 : 0.5);
+      const mz = S.cabin.length ? S.cabin[0][0] - 0.25 : 0.5;
+      box(0.06, 0.04, 0.06, carbon, sx * (W * 0.45), my - 0.03, mz, false);
+      box(0.13, 0.085, 0.19, livery === "carbon" ? carbon : paint, sx * (W / 2 + 0.05), my, mz);
     }
-    // lights
+    // headlights + DRL blades + full-width LED tail bar
     for (const sx of [-1, 1]) {
       box(W * 0.2, 0.09, 0.07, headMat, sx * W * 0.34, S.headY, S.zF - 0.05, false);
+      box(W * 0.22, 0.024, 0.08, headMat, sx * W * 0.34, S.headY + 0.055, S.zF - 0.04, false);
       box(W * 0.14, 0.09, 0.06, brakeMat, sx * W * 0.36, S.tailY, S.zR + 0.04, false);
     }
-    box(W * 0.5, 0.06, 0.05, brakeMat, 0, S.tailY, S.zR + 0.04, false);
-    // exhaust
+    box(W * 0.56, 0.055, 0.05, brakeMat, 0, S.tailY, S.zR + 0.04, false);
+    // twin exhausts
     for (const sx of [-1, 1]) {
       const ex = new THREE.CylinderGeometry(0.07, 0.07, 0.25, 12);
       ex.rotateX(Math.PI / 2);
       add(ex, chrome, sx * W * 0.28, S.underY + 0.05, S.zR - 0.04, false);
     }
-    // door numbers
+    // door race numbers
     const nt = track(numberTexture(carNumber));
     const nm = track(new THREE.MeshBasicMaterial({ map: nt, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
     for (const sx of [-1, 1]) {
@@ -359,94 +479,110 @@ export function buildCar(def: CarDef, color: number, carNumber = 7): CarModel {
     }
   }
 
-  // ---- body-type specific parts
+  // ---- body-type specific aero & motorsport parts
   const wing = (y: number, z: number, width: number, chord: number, postH: number) => {
-    box(width, 0.05, chord, paint, 0, y, z);
+    box(width, 0.05, chord, livery === "carbon" ? carbon : paint, 0, y, z);
     for (const sx of [-1, 1]) {
-      box(0.05, 0.22, chord + 0.05, black, sx * (width / 2), y + 0.03, z);
+      box(0.05, 0.22, chord + 0.05, livery === "gtspec" ? gtGold : black, sx * (width / 2), y + 0.03, z);
       box(0.06, postH, 0.12, black, sx * width * 0.28, y - postH / 2, z + 0.05);
     }
   };
 
   switch (def.type) {
     case "coupe":
-      box(W * 0.8, 0.04, 0.3, paint, 0, 1.03, -2.17);
-      box(W * 0.96, 0.05, 0.24, black, 0, 0.3, 2.28, false);
+      box(W * 0.82, 0.04, 0.3, paint, 0, 1.03, -2.17);
+      box(W * 0.96, 0.05, 0.26, carbon, 0, 0.3, 2.28, false);
       break;
+    case "jdm": {
+      // Exposed front-mount aluminum intercooler + widebody overfenders + swan-neck GT wing + vortex fins
+      box(W * 0.52, 0.18, 0.08, chrome, 0, 0.42, S.zF + 0.01, false);
+      box(W * 1.02, 0.04, 0.36, carbon, 0, 0.27, S.zF + 0.04, false);
+      for (const sx of [-1, 1]) {
+        box(0.08, 0.18, 0.85, paint, sx * (W / 2 + 0.02), 0.56, S.axleF, false);
+        box(0.08, 0.2, 0.88, paint, sx * (W / 2 + 0.02), 0.58, S.axleR, false);
+        box(0.18, 0.03, 0.28, carbon, sx * 0.32, 0.85, 1.45, false); // hood vents
+      }
+      wing(1.36, -2.12, W * 0.98, 0.42, 0.44);
+      for (let v = -2; v <= 2; v++) {
+        box(0.03, 0.05, 0.09, carbon, v * 0.16, 1.37, -0.78, false); // roof vortex generators
+      }
+      break;
+    }
     case "muscle":
-      box(0.62, 0.12, 0.95, black, 0, 1.1, 0.95, false);
+      // Supercharger blower + butterfly scoop + chrome bumpers + ducktail spoiler
+      box(0.62, 0.14, 0.95, carbon, 0, 1.1, 0.95, false);
+      box(0.36, 0.11, 0.42, chrome, 0, 1.2, 1.08, false);
       box(W * 0.98, 0.12, 0.14, chrome, 0, 0.5, S.zF + 0.01, false);
       box(W * 0.98, 0.12, 0.14, chrome, 0, 0.5, S.zR - 0.01, false);
-      box(W * 0.78, 0.04, 0.34, paint, 0, 1.15, -2.3);
+      box(W * 0.8, 0.05, 0.34, paint, 0, 1.15, -2.3);
       break;
     case "super":
       wing(1.2, -2.12, W * 0.96, 0.46, 0.3);
-      box(W * 0.98, 0.03, 0.5, black, 0, 0.25, 2.3, false);
+      box(W * 0.98, 0.03, 0.5, carbon, 0, 0.25, 2.3, false);
       for (const sx of [-1, 1]) box(0.08, 0.2, 0.7, black, sx * (W / 2 - 0.02), 0.55, -0.75, false);
       box(W * 0.6, 0.12, 0.35, black, 0, 0.36, -2.3, false);
       break;
+    case "hyper": {
+      // LMP dorsal shark-fin stabilizer + dual-element rear wing + front dive-plane canards + roof scoop
+      box(0.04, 0.36, 1.55, carbon, 0, 1.12, -1.32); // dorsal shark fin
+      box(0.24, 0.14, 0.42, carbon, 0, 1.2, -0.35, false); // roof air intake
+      wing(1.26, -2.26, W * 0.98, 0.48, 0.46);
+      box(W * 1.02, 0.035, 0.56, carbon, 0, 0.22, 2.38, false);
+      for (const sx of [-1, 1]) {
+        box(0.14, 0.025, 0.3, carbon, sx * (W * 0.48), 0.4, 2.26, false); // front aero canards
+        box(0.24, 0.03, 0.36, black, sx * (W * 0.35), 0.68, S.axleF, false); // wheel arch louvers
+      }
+      break;
+    }
     case "rally": {
       wing(1.78, -1.95, W * 0.92, 0.38, 0.5);
       box(0.5, 0.1, 0.5, black, 0, 1.68, 0.55, false);
-      // roof light bar
       for (const sx of [-1.5, -0.5, 0.5, 1.5]) {
         const l = new THREE.CylinderGeometry(0.1, 0.1, 0.08, 12);
         l.rotateX(Math.PI / 2);
         add(l, headMat, sx * 0.19, 1.15, 2.0, false);
       }
       box(W * 0.96, 0.1, 0.2, black, 0, 0.5, S.zF, false);
-      // mud flaps
       for (const sx of [-1, 1]) {
-        box(0.04, 0.2, 0.24, black, sx * (W / 2 - 0.1), 0.42, S.axleR - 0.5, false);
+        box(0.04, 0.2, 0.24, caliperMat, sx * (W / 2 - 0.1), 0.42, S.axleR - 0.5, false);
       }
       break;
     }
     case "truck": {
-      // bull bar
       box(W * 0.8, 0.07, 0.07, black, 0, 0.96, S.zF + 0.12, false);
       for (const sx of [-1, 1]) box(0.07, 0.5, 0.07, black, sx * W * 0.4, 0.95, S.zF + 0.1, false);
       box(W * 0.9, 0.14, 0.18, black, 0, 0.8, S.zF + 0.02, false);
-      // roof light bar
       box(1.5, 0.1, 0.12, black, 0, 2.25, 0.7, false);
       for (let i = -3; i <= 3; i++) box(0.14, 0.07, 0.04, headMat, i * 0.2, 2.25, 0.77, false);
-      // bed rails & tailgate
       for (const sx of [-1, 1]) box(0.1, 0.3, 2.0, paint, sx * (W / 2 - 0.07), 1.5, -1.55);
       box(W * 0.96, 0.3, 0.08, paint, 0, 1.5, -2.6);
       box(W * 0.9, 0.1, 1.8, black, 0, 1.38, -1.55, false);
-      // stacks
       for (const sx of [-1, 1]) box(0.09, 0.9, 0.09, chrome, sx * (W / 2 + 0.03), 1.8, -0.62, false);
       break;
     }
     case "formula": {
-      // side pods
       for (const sx of [-1, 1]) {
         box(0.5, 0.36, 1.8, paint, sx * 0.62, 0.48, -0.3);
         box(0.36, 0.2, 0.5, black, sx * 0.62, 0.56, 0.68, false);
-        // suspension arms
-        box(0.9, 0.04, 0.05, black, sx * 0.55, 0.38, S.axleF, false);
-        box(0.9, 0.04, 0.05, black, sx * 0.55, 0.38, S.axleR, false);
+        box(0.9, 0.04, 0.05, carbon, sx * 0.55, 0.38, S.axleF, false);
+        box(0.9, 0.04, 0.05, carbon, sx * 0.55, 0.38, S.axleR, false);
       }
-      // engine cover / airbox
       box(0.46, 0.5, 1.5, paint, 0, 0.92, -1.0);
+      box(0.04, 0.34, 1.15, carbon, 0, 1.24, -1.25); // F1 shark fin
       box(0.3, 0.3, 0.3, black, 0, 1.25, -0.5, false);
-      // helmet + halo
       const helmet = new THREE.SphereGeometry(0.2, 16, 12);
       add(helmet, track(new THREE.MeshStandardMaterial({ color: 0xffd21f, roughness: 0.3, metalness: 0.4 })), 0, 0.9, 0.05);
       const halo = new THREE.TorusGeometry(0.28, 0.025, 6, 16, Math.PI);
       halo.rotateX(Math.PI / 2);
       halo.rotateY(Math.PI / 2);
-      add(halo, black, 0, 1.0, 0.1, false);
-      // front wing
+      add(halo, carbon, 0, 1.0, 0.1, false);
       box(2.1, 0.05, 0.5, paint, 0, 0.16, 2.35);
-      box(2.1, 0.04, 0.3, black, 0, 0.23, 2.2, false);
+      box(2.1, 0.04, 0.3, carbon, 0, 0.23, 2.2, false);
       for (const sx of [-1, 1]) box(0.04, 0.22, 0.6, black, sx * 1.05, 0.25, 2.35, false);
-      // rear wing
       wing(1.15, -2.2, 1.35, 0.42, 0.45);
       box(0.4, 0.05, 0.3, black, 0, 0.42, -2.45, false);
-      // lights
       box(0.5, 0.06, 0.05, brakeMat, 0, 0.75, -2.0, false);
       box(0.34, 0.07, 0.07, headMat, 0, 0.4, 2.48, false);
-      // livery number on nose
       const nt = track(numberTexture(carNumber));
       const nm = track(new THREE.MeshBasicMaterial({ map: nt, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
       for (const sx of [-1, 1]) {
@@ -459,19 +595,21 @@ export function buildCar(def: CarDef, color: number, carNumber = 7): CarModel {
     }
   }
 
-  // ---- wheels
+  // ---- wheels + ventilated rotors + painted brake calipers
   const wheels: WheelRig[] = [];
   const tireGeo = track(new THREE.CylinderGeometry(S.wheelR, S.wheelR, S.wheelW, 24));
   tireGeo.rotateZ(Math.PI / 2);
   const rimGeo = track(new THREE.CylinderGeometry(S.wheelR * 0.64, S.wheelR * 0.64, S.wheelW + 0.02, 18));
   rimGeo.rotateZ(Math.PI / 2);
-  const spokeGeo = track(new THREE.BoxGeometry(S.wheelW + 0.04, S.wheelR * 1.15, S.wheelR * 0.09));
+  const spokeGeo = track(new THREE.BoxGeometry(S.wheelW + 0.04, S.wheelR * 1.15, S.wheelR * 0.075));
   const hubGeo = track(new THREE.CylinderGeometry(S.wheelR * 0.16, S.wheelR * 0.16, S.wheelW + 0.06, 10));
   hubGeo.rotateZ(Math.PI / 2);
-  const discGeo = track(new THREE.CylinderGeometry(S.wheelR * 0.5, S.wheelR * 0.5, S.wheelW * 0.5, 18));
+  const discGeo = track(new THREE.CylinderGeometry(S.wheelR * 0.52, S.wheelR * 0.52, S.wheelW * 0.45, 18));
   discGeo.rotateZ(Math.PI / 2);
-  const discMat = track(new THREE.MeshStandardMaterial({ color: 0x555a63, metalness: 0.8, roughness: 0.4 }));
+  const caliperGeo = track(new THREE.BoxGeometry(S.wheelW * 0.55, S.wheelR * 0.36, S.wheelR * 0.22));
+  const discMat = track(new THREE.MeshStandardMaterial({ color: 0x646b75, metalness: 0.85, roughness: 0.35 }));
   const halfTrack = isFormula ? 1.02 : W / 2 - S.wheelW / 2 + 0.03;
+
   for (const [z, front] of [
     [S.axleF, true],
     [S.axleR, false],
@@ -479,6 +617,12 @@ export function buildCar(def: CarDef, color: number, carNumber = 7): CarModel {
     for (const sx of [-1, 1]) {
       const pivot = new THREE.Group();
       pivot.position.set(sx * halfTrack, S.wheelR, z);
+
+      // Fixed brake caliper attached to steering knuckle (doesn't spin with wheel!)
+      const cal = new THREE.Mesh(caliperGeo, caliperMat);
+      cal.position.set(sx * 0.02, S.wheelR * 0.12, front ? -S.wheelR * 0.34 : S.wheelR * 0.34);
+      pivot.add(cal);
+
       const spin = new THREE.Group();
       const tire = new THREE.Mesh(tireGeo, tireMat);
       tire.castShadow = true;
@@ -497,16 +641,16 @@ export function buildCar(def: CarDef, color: number, carNumber = 7): CarModel {
     }
   }
 
-  // ---- nitro flames
+  // ---- nitro twin afterburner cones
   const flames: THREE.Mesh[] = [];
-  const flameGeo = track(new THREE.ConeGeometry(0.13, 1.5, 10));
-  flameGeo.translate(0, 0.75, 0); // base at origin, tip along +y
-  flameGeo.rotateX(-Math.PI / 2); // tip now points to -z (behind the car)
+  const flameGeo = track(new THREE.ConeGeometry(0.13, 1.55, 10));
+  flameGeo.translate(0, 0.775, 0);
+  flameGeo.rotateX(-Math.PI / 2);
   const flameMat = track(
     new THREE.MeshBasicMaterial({
       color: 0x59b8ff,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.88,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),

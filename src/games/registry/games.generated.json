@@ -69,12 +69,12 @@
     {
       "id": "dropzone-50",
       "title": "Dropzone 50",
-      "description": "A 3D battle royale. Insert into the drop, scavenge weapons and armour, and fight it out to be the last one standing.",
+      "description": "50-player 3D tactical battle royale across 5 biomes and 9 playlists. Customize 6 3D operators, inspect 10 bespoke 3D weapons in the 360° Armory, skydive from a C-130 dropship, drive offroad vehicles, and outlast the closing storm.",
       "genre": "Battle Royale",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
         "Battle Royale",
         "Aerial Insertion",
@@ -103,27 +103,32 @@
     {
       "id": "grannys-house",
       "title": "Granny's House",
-      "description": "A 3D first-person horror escape. Sneak through the dark house, solve puzzles, and get out before Granny catches you.",
+      "description": "3D first-person survival horror inside a two-story Victorian manor. Evade Granny's acoustic hunter AI, wield the Tranquilizer Crossbow, Claw Hammer, and Glass Lure Bottles, unlock the sealed Front Door, and escape before your nights run out.",
       "genre": "Horror",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Horror",
         "Survival",
         "Escape",
         "Stealth",
-        "3D"
+        "3D",
+        "First-Person"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Shift",
+        "C",
         "E",
+        "F",
+        "1-4",
+        "Q / Click",
         "Esc"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "flagship": false,
@@ -136,24 +141,29 @@
     {
       "id": "turbo-horizon",
       "title": "Turbo Horizon",
-      "description": "A high-octane 3D arcade racing game. Five tracks, six cars, changing weather and AI rivals to fight through. Chase your best lap time.",
+      "description": "High-octane 3D championship arcade racing across six world circuits—from Sakura Touge to Tokyo Bay—with eight custom-built machines, four racing liveries, aerodynamic slipstream drafting, drift chains, dynamic weather, and AI rivals.",
       "genre": "Racing",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
         "Racing",
         "Arcade",
         "Cars",
-        "Tracks",
+        "Drift",
+        "Slipstream",
         "Weather",
-        "AI Rivals"
+        "3D"
       ],
       "controls": [
         "WASD",
         "Arrow Keys",
-        "Space"
+        "Space",
+        "Shift",
+        "C",
+        "R",
+        "P"
       ],
       "featured": true,
       "status": "playable",

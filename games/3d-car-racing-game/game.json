@@ -1,14 +1,14 @@
 {
   "id": "turbo-horizon",
   "title": "Turbo Horizon",
-  "description": "A high-octane 3D arcade racing game. Five tracks, six cars, changing weather and AI rivals to fight through. Chase your best lap time.",
+  "description": "High-octane 3D championship arcade racing across six world circuits—from Sakura Touge to Tokyo Bay—with eight custom-built machines, four racing liveries, aerodynamic slipstream drafting, drift chains, dynamic weather, and AI rivals.",
   "genre": "Racing",
   "category": "3D",
   "entry": "dist/index.html",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "developer": "Game Universe",
-  "tags": ["Racing", "Arcade", "Cars", "Tracks", "Weather", "AI Rivals"],
-  "controls": ["WASD", "Arrow Keys", "Space"],
+  "tags": ["Racing", "Arcade", "Cars", "Drift", "Slipstream", "Weather", "3D"],
+  "controls": ["WASD", "Arrow Keys", "Space", "Shift", "C", "R", "P"],
   "featured": true,
   "status": "playable"
 }

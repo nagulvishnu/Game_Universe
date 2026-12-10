@@ -45,6 +45,9 @@ export interface SimCar {
   rpm: number;
   onRoad: boolean;
   sliding: boolean;
+  slipstream: boolean;
+  driftChain: number;
+  driftPts: number;
 
   idx: number;
   sAbs: number;
@@ -116,6 +119,9 @@ export function createSimCar(
     rpm: 0.2,
     onRoad: true,
     sliding: false,
+    slipstream: false,
+    driftChain: 0,
+    driftPts: 0,
     idx: 0,
     sAbs: 0,
     along: 0,
@@ -209,13 +215,17 @@ export function stepCar(t: TrackData, car: SimCar, dt: number, env: Env) {
   car.onRoad = Math.abs(car.lat) <= t.halfWidth + CURB;
   const gripMul = car.onRoad ? env.roadGrip : env.offroadGrip + (1 - env.offroadGrip) * def.offroad * 0.75;
 
-  // --- nitro
+  // --- nitro & aerodynamic slipstream
   const wantNitro = car.nitroWant && car.nitro > 1 && car.throttle > 0.1;
   car.nitroOn = wantNitro;
   if (car.nitroOn) car.nitro = Math.max(0, car.nitro - 26 * dt);
-  else car.nitro = Math.min(100, car.nitro + (car.sliding ? 9 : 2.5) * dt);
+  else car.nitro = Math.min(100, car.nitro + ((car.sliding ? 9.5 : 2.5) + (car.slipstream ? 5.5 : 0)) * dt);
 
-  const vmax = def.maxSpeed * (car.nitroOn ? 1.18 : 1) * (car.onRoad ? 1 : 0.88 + 0.12 * def.offroad);
+  const vmax =
+    def.maxSpeed *
+    (car.nitroOn ? 1.18 : 1) *
+    (car.slipstream ? 1.07 : 1) *
+    (car.onRoad ? 1 : 0.88 + 0.12 * def.offroad);
 
   // --- yaw
   const dir = car.speed >= 0 ? 1 : -1;
@@ -279,6 +289,12 @@ export function stepCar(t: TrackData, car: SimCar, dt: number, env: Env) {
   car.speed = vf;
   car.vs = vs;
   car.sliding = Math.abs(vs) > 2.6 && Math.abs(vf) > 8;
+  if (car.sliding && car.onRoad && vf > 12) {
+    car.driftChain += Math.abs(vs) * vf * 2.1 * dt;
+  } else if (car.driftChain > 0) {
+    car.driftPts += Math.round(car.driftChain);
+    car.driftChain = 0;
+  }
   const la = (vf - prevVf) / Math.max(dt, 1e-4);
   car.longAcc += (la - car.longAcc) * Math.min(1, dt * 6);
 
@@ -493,6 +509,23 @@ export function updateLaps(t: TrackData, car: SimCar, now: number, totalLaps: nu
     return true;
   }
   return false;
+}
+
+export function updateSlipstream(t: TrackData, cars: SimCar[]) {
+  for (const c of cars) {
+    c.slipstream = false;
+    if (c.speed < 24 || !c.onRoad) continue;
+    for (const lead of cars) {
+      if (lead === c || lead.speed < 18) continue;
+      let dS = lead.sAbs - c.sAbs;
+      if (dS < -t.length / 2) dS += t.length;
+      else if (dS > t.length / 2) dS -= t.length;
+      if (dS > 4.5 && dS < 28 && Math.abs(lead.lat - c.lat) < 2.6) {
+        c.slipstream = true;
+        break;
+      }
+    }
+  }
 }
 
 export function rankCars(cars: SimCar[]): SimCar[] {

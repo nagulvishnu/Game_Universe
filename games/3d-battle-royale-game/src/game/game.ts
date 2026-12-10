@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import {
   WEAPONS, MODES, DIFFS, BOT_NAMES, SHIRTS, RARITY_COLORS,
-  MAPS, getMap, BIOME_SKY, DEFAULT_MAP,
+  MAPS, getMap, BIOME_SKY, BIOME_MAP_PALETTE, DEFAULT_MAP, getOperator,
   type MapDef, type ModeDef, type Difficulty, type WeaponId, type WeaponDef, type VehicleType, type AmmoType,
 } from './data';
 import { Actor, Vehicle, type Loot, type Phase } from './actor';
 import { World, rayCyl } from './world';
 import { FX } from './fx';
-import { makeHuman, setHumanWeapon, setHumanTag, makePlane, makeVehicle, weaponModel, bx, basic, makeLootBox, mat } from './models';
+import { makeHuman, setHumanWeapon, setHumanTag, disposeHumanTag, makePlane, makeVehicle, weaponModel, basic, makeLootBox, makeSupplyItem, mat } from './models';
 import { sfx, setEngine, setVolume } from './audio';
 import { updateBot, initBot } from './bots';
-import { getSettings, saveSettings, type Settings } from './storage';
+import { getSettings, saveSettings, getOperatorSel, type Settings } from './storage';
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'over';
 
@@ -64,7 +64,6 @@ interface Proj { x: number; y: number; z: number; vx: number; vy: number; vz: nu
 const SPHERE = new THREE.SphereGeometry(1, 12, 9);
 const RING = new THREE.RingGeometry(0.55, 0.8, 24).rotateX(-Math.PI / 2);
 const BEAM = new THREE.CylinderGeometry(0.25, 0.25, 40, 8, 1, true).translate(0, 20, 0);
-const AMMO_COL: Record<AmmoType, number> = { light: 0xfacc15, rifle: 0xfb923c, shell: 0xef4444 };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -94,6 +93,7 @@ export class Game {
   diff: Difficulty = 'normal';
   botSkill = 0.8;
   playerName = 'YOU';
+  playerOperator = getOperatorSel();
   state: GameState = 'menu';
   actors: Actor[] = [];
   vehicles: Vehicle[] = [];
@@ -210,6 +210,8 @@ export class Game {
     window.removeEventListener('blur', this.onBlur);
     document.removeEventListener('pointerlockchange', this.onLockChange);
     document.removeEventListener('pointerlockerror', this.onLockError);
+    for (const a of this.actors) disposeHumanTag(a.human);
+    this.zoneTex?.dispose();
     setEngine(false);
     this.renderer.dispose();
   }
@@ -318,6 +320,7 @@ export class Game {
 
   buildWorld(mode: ModeDef, populate: boolean) {
     this.mode = mode;
+    for (const a of this.actors) disposeHumanTag(a.human);
     this.scene.remove(this.worldGroup, this.actorGroup);
     this.worldGroup.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -458,25 +461,11 @@ export class Game {
     item.position.y = 0.95;
     if (kind === 'weapon' && opts.wid) {
       const w = weaponModel(opts.wid);
-      w.scale.setScalar(1.5);
+      w.scale.setScalar(1.62);
       w.rotation.y = Math.PI / 2;
       item.add(w);
-    } else if (kind === 'ammo') {
-      item.add(bx(0.45, 0.3, 0.65, AMMO_COL[opts.ammo ?? 'light']), bx(0.47, 0.06, 0.2, 0x111827, 0, 0.1, 0));
-    } else if (kind === 'medkit') {
-      item.add(bx(0.65, 0.42, 0.5, 0xffffff), bx(0.4, 0.44, 0.12, 0xef4444), bx(0.12, 0.44, 0.4, 0xef4444));
-    } else if (kind === 'shield') {
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), new THREE.MeshLambertMaterial({ color: 0x38bdf8, emissive: 0x0b4a6f }));
-      m.scale.y = 1.2;
-      item.add(m);
-    } else if (kind === 'grenade') {
-      const m = new THREE.Mesh(SPHERE, mat(0x4d7c0f));
-      m.scale.setScalar(0.24);
-      item.add(m, bx(0.1, 0.12, 0.1, 0x9ca3af, 0, 0.26, 0));
     } else {
-      const m = new THREE.Mesh(SPHERE, mat(0x111418));
-      m.scale.setScalar(0.4);
-      item.add(m, bx(0.1, 0.16, 0.1, 0xef4444, 0, 0.42, 0), bx(0.82, 0.08, 0.82, 0xef4444));
+      item.add(makeSupplyItem(kind as 'ammo' | 'medkit' | 'shield' | 'grenade' | 'bomb', opts.ammo));
     }
     l.mesh.add(item);
     l.mesh.userData.item = item;
@@ -539,10 +528,11 @@ export class Game {
     this.plane = { dx, dz, sx: -dx * len / 2 - dz * off, sz: -dz * len / 2 + dx * off, len, p: 0.06, speed: 62, alt: 165, x: 0, z: 0, mesh };
     mesh.rotation.y = Math.atan2(-dx, -dz);
     const ts = mode.teamSize ?? 1;
+    const op = getOperator(this.playerOperator);
     for (let i = 0; i < total; i++) {
       const isP = i === 0;
-      const color = isP ? 0xf59e0b : SHIRTS[i % SHIRTS.length];
-      const a = new Actor(i, isP ? this.playerName : names[i % names.length], isP, makeHuman(color, isP ? -1 : i), color);
+      const color = isP ? op.shirt : SHIRTS[i % SHIRTS.length];
+      const a = new Actor(i, isP ? this.playerName : names[i % names.length], isP, makeHuman(color, isP ? -1 : i, isP ? this.playerOperator : undefined), color);
       // teams: solo = everyone own team · duos/squads = player's team 0, rival teams 1..N
       if (ts <= 1) a.team = i;
       else if (i < ts) a.team = 0;
@@ -581,10 +571,11 @@ export class Game {
     const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
     const ts = mode.teamSize ?? 1;
     const h = mode.half;
+    const op = getOperator(this.playerOperator);
     for (let i = 0; i < mode.players; i++) {
       const isP = i === 0;
-      const color = isP ? 0xf59e0b : SHIRTS[i % SHIRTS.length];
-      const a = new Actor(i, isP ? this.playerName : names[i % names.length], isP, makeHuman(color, isP ? -1 : i), color);
+      const color = isP ? op.shirt : SHIRTS[i % SHIRTS.length];
+      const a = new Actor(i, isP ? this.playerName : names[i % names.length], isP, makeHuman(color, isP ? -1 : i, isP ? this.playerOperator : undefined), color);
       // arena: player + allies on team 0, everyone else on team 1
       if (ts <= 1) a.team = i;
       else a.team = i < ts ? 0 : 1;
@@ -657,7 +648,12 @@ export class Game {
     this.applySky();
   }
 
-  startMatch(modeId: string, diff: Difficulty, name: string, mapId: string = DEFAULT_MAP) {
+  setOperator(id: string) {
+    this.playerOperator = id;
+  }
+
+  startMatch(modeId: string, diff: Difficulty, name: string, mapId: string = DEFAULT_MAP, operatorId?: string) {
+    if (operatorId) this.playerOperator = operatorId;
     const mode = this.scaleMode(MODES.find((m) => m.id === modeId) ?? MODES[0], mapId);
     this.lastCfg = { mode: modeId, diff, name, map: mapId };
     this.diff = diff;
@@ -941,12 +937,12 @@ export class Game {
   swapWeapon(p: Actor, l: Loot) {
     const def = WEAPONS[l.wid!];
     if (def.kind === 'melee') {
-      this.addLoot('weapon', p.x + 0.6, p.z + 0.6, { wid: p.melee });
+      this.addLoot('weapon', p.x + 0.6, p.z + 0.6, { wid: p.melee, y: p.y });
       p.melee = def.id;
     } else {
       const idx = p.slot > 0 ? p.slot - 1 : 0;
       const old = p.guns[idx]!;
-      this.addLoot('weapon', p.x + 0.8, p.z + 0.4, { wid: old.id });
+      this.addLoot('weapon', p.x + 0.8, p.z + 0.4, { wid: old.id, y: p.y });
       p.guns[idx] = { id: def.id, mag: def.mag };
       p.ammo[def.ammo!] += def.mag;
       if (p.slot === 0) p.slot = idx + 1;
@@ -1564,6 +1560,7 @@ export class Game {
     const p = this.player;
     for (const l of this.loot) {
       if (l.taken) continue;
+      if (Math.abs(l.y - p.y) > 1.8) continue;
       const dx = l.x - p.x, dz = l.z - p.z;
       if (dx * dx + dz * dz > 5.2) continue;
       switch (l.kind) {
@@ -1571,7 +1568,7 @@ export class Game {
           const def = WEAPONS[l.wid!];
           if (def.kind === 'melee') {
             if (def.tier > WEAPONS[p.melee].tier) {
-              this.addLoot('weapon', p.x + 1, p.z + 1, { wid: p.melee });
+              this.addLoot('weapon', p.x + 1, p.z + 1, { wid: p.melee, y: p.y });
               p.melee = def.id;
               this.syncWeapon(p);
               this.takeLoot(l, def.name);
@@ -1701,8 +1698,10 @@ export class Game {
     pl.z = pl.sz + pl.dz * pl.len * pl.p;
     pl.mesh.position.set(pl.x, pl.alt, pl.z);
     pl.mesh.visible = pl.p < 1.1;
-    const prop = pl.mesh.userData.prop as THREE.Object3D;
+    const prop = pl.mesh.userData.prop as THREE.Object3D | undefined;
+    const prop2 = pl.mesh.userData.prop2 as THREE.Object3D | undefined;
     if (prop) prop.rotation.z += dt * 40;
+    if (prop2) prop2.rotation.z -= dt * 40;
     for (const a of this.actors) {
       if (a.phase !== 'plane') continue;
       a.x = pl.x; a.z = pl.z; a.y = pl.alt;
@@ -2367,20 +2366,34 @@ export class Game {
     ctx.save();
     ctx.translate(W / 2, H / 2);
     ctx.scale(scale, scale);
+    const pal = BIOME_MAP_PALETTE[this.mapDef.biome];
     // ground
-    ctx.fillStyle = '#2d4f2a';
+    ctx.fillStyle = pal.land;
     ctx.fillRect(-half, -half, half * 2, half * 2);
     // towns
-    ctx.fillStyle = '#3d5a38';
+    ctx.fillStyle = pal.town;
     for (const t of this.world.towns) {
       ctx.beginPath();
       ctx.arc(t.x, t.z, t.r, 0, Math.PI * 2);
       ctx.fill();
     }
     // buildings
-    ctx.fillStyle = '#c9b99a';
+    ctx.fillStyle = pal.bld;
     for (const b of this.world.buildings) {
       ctx.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
+    }
+    // plane flight path
+    const pl = this.plane;
+    if (pl && pl.p < 1.05) {
+      ctx.save();
+      ctx.setLineDash([8 / scale, 6 / scale]);
+      ctx.strokeStyle = 'rgba(251,191,36,0.65)';
+      ctx.lineWidth = 2 / scale;
+      ctx.beginPath();
+      ctx.moveTo(pl.sx, pl.sz);
+      ctx.lineTo(pl.sx + pl.dx * pl.len, pl.sz + pl.dz * pl.len);
+      ctx.stroke();
+      ctx.restore();
     }
     // zone
     const z = this.zone;
@@ -2401,6 +2414,20 @@ export class Game {
       ctx.beginPath();
       ctx.arc(z.tx, z.tz, Math.max(0.1, z.tr), 0, Math.PI * 2);
       ctx.stroke();
+      // guide line when outside target safe zone
+      const dzx = z.tx - p.x, dzz = z.tz - p.z;
+      const distT = Math.hypot(dzx, dzz);
+      if (distT > z.tr) {
+        ctx.save();
+        ctx.setLineDash([5 / scale, 5 / scale]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1.5 / scale;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.z);
+        ctx.lineTo(z.tx - (dzx / distT) * z.tr, z.tz - (dzz / distT) * z.tr);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     // vehicles
     ctx.fillStyle = '#facc15';
@@ -2467,7 +2494,8 @@ export class Game {
     ctx.beginPath();
     ctx.arc(W / 2, H / 2, W / 2 - 1, 0, Math.PI * 2);
     ctx.clip();
-    ctx.fillStyle = '#2d4f2a';
+    const pal = BIOME_MAP_PALETTE[this.mapDef.biome];
+    ctx.fillStyle = pal.out;
     ctx.fillRect(0, 0, W, H);
     ctx.translate(W / 2, H / 2);
     ctx.rotate(this.camYaw);
@@ -2475,12 +2503,12 @@ export class Game {
     ctx.translate(-p.x, -p.z);
     // map bounds
     const hf = this.mode.half + 15;
-    ctx.fillStyle = '#1b2430';
+    ctx.fillStyle = pal.out;
     ctx.fillRect(p.x - 400, p.z - 400, 800, 800);
-    ctx.fillStyle = '#3d6b38';
+    ctx.fillStyle = pal.land;
     ctx.fillRect(-hf, -hf, hf * 2, hf * 2);
     // buildings
-    ctx.fillStyle = '#c9b99a';
+    ctx.fillStyle = pal.bld;
     for (const b of this.world.buildings) {
       if (Math.abs(b.x0 - p.x) > win * 1.5 || Math.abs(b.z0 - p.z) > win * 1.5) continue;
       ctx.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
@@ -2504,6 +2532,19 @@ export class Game {
       ctx.beginPath();
       ctx.arc(z.tx, z.tz, Math.max(0.1, z.tr), 0, Math.PI * 2);
       ctx.stroke();
+      const dzx = z.tx - p.x, dzz = z.tz - p.z;
+      const distT = Math.hypot(dzx, dzz);
+      if (distT > z.tr) {
+        ctx.save();
+        ctx.setLineDash([4 / s, 4 / s]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+        ctx.lineWidth = 1.5 / s;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.z);
+        ctx.lineTo(z.tx - (dzx / distT) * z.tr, z.tz - (dzz / distT) * z.tr);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     // view cone
     ctx.fillStyle = 'rgba(255,255,255,0.07)';

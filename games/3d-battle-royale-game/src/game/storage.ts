@@ -14,6 +14,22 @@ const KEY = 'dropzone50.scores.v1';
 const NAME = 'dropzone50.name';
 const STATS = 'dropzone50.stats.v1';
 const MAPKEY = 'dropzone50.map';
+const SKINKEY = 'dropzone50.operator';
+
+export function getOperatorSel(fallback = 'vanguard'): string {
+  try {
+    return localStorage.getItem(SKINKEY) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function setOperatorSel(id: string) {
+  try {
+    localStorage.setItem(SKINKEY, id);
+  } catch {
+    /* ignore */
+  }
+}
 
 export function getMapSel(fallback = 'valley'): string {
   try {
@@ -67,6 +83,14 @@ export function getScores(): ScoreEntry[] {
     return Array.isArray(arr) ? arr : [];
   } catch {
     return [];
+  }
+}
+
+export function clearScores() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
   }
 }
 

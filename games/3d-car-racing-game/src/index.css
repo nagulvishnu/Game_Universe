@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../dist";
 
 :root {
   font-family: "Rajdhani", "Orbitron", "Segoe UI", system-ui, -apple-system, sans-serif;

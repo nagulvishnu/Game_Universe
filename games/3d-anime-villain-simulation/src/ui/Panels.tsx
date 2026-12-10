@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
 import {
-  AURAS, CATS, CAT_COL, COATS, EYEC, FACES, FORMS, GLOVES, HAIRC, HAIRSTYLES, ICATS, ITEMS, ITEM_MAP, MISSIONS, RARITIES, RCOL, REGIONS, REGION_MAP, SKILLS, SKILL_MAP, SKINS, STAGES, WORLD_OFF, regionCenter,
+  AURAS, CATS, CAT_COL, COATS, EYEC, FACES, FORMS, GLOVES, HAIRC, HAIRSTYLES, HERO_MAP, ICATS, ITEMS, ITEM_MAP, MISSIONS, RARITIES, RCOL, REGIONS, REGION_MAP, RIVAL_MAP, SKILLS, SKILL_MAP, SKINS, STAGES, WORLD_OFF, regionCenter,
   type ICat, type Cat, type TState,
 } from '../game/data';
 import { derive, missionAvail, progressOf, rankOf, unlockedSkill, useGame, ownedTerr, facLv } from '../game/store';
@@ -75,6 +75,28 @@ export function Inventory() {
             {['Weapons', 'Armor', 'Outfits', 'Accessories'].includes(it.cat) ? <Preview3D item={it} height={210} /> : <div className="rounded-xl border border-white/10 flex justify-center py-3 bg-[radial-gradient(circle_at_50%_35%,rgba(124,58,237,0.28),rgba(7,8,18,0.96)_72%)]"><div style={{ animation: 'floaty 3s ease-in-out infinite' }}><ItemArt item={it} size={148} anim /></div></div>}
             <div className="mt-3 flex items-start justify-between gap-2"><div className="text-xl font-extrabold leading-tight" style={{ color: RCOL[it.rarity] }}>{it.name}{wlv ? ` +${wlv}` : ''}</div><Rb r={it.rarity} /></div>
             <div className="text-[10px] uppercase tracking-[0.16em] text-white/45 mt-1">{it.cat}{it.wtype ? ` • ${it.wtype}` : ''} • Qty {s.inv[it.id]}</div>
+            {!equipped && it.cat === 'Weapons' && it.atk !== undefined && (() => {
+              const curW = ITEM_MAP[s.weapon];
+              const curAtk = curW?.atk ? Math.round(curW.atk * (1 + 0.2 * (s.wlv[curW.id] ?? 0))) : 0;
+              const candAtk = Math.round(it.atk * (1 + 0.2 * wlv));
+              const diff = candAtk - curAtk;
+              return (
+                <div className={`mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold ${diff >= 0 ? 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300' : 'bg-rose-500/15 border border-rose-400/35 text-rose-300'}`}>
+                  <span>vs {curW?.name ?? 'Fists'}:</span>
+                  <span>{diff >= 0 ? `+${diff}` : diff} ATK</span>
+                </div>
+              );
+            })()}
+            {!equipped && it.cat === 'Armor' && it.def !== undefined && (() => {
+              const curA = ITEM_MAP[s.armor];
+              const diff = it.def - (curA?.def ?? 0);
+              return (
+                <div className={`mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold ${diff >= 0 ? 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300' : 'bg-rose-500/15 border border-rose-400/35 text-rose-300'}`}>
+                  <span>vs {curA?.name ?? 'Unarmored'}:</span>
+                  <span>{diff >= 0 ? `+${diff}` : diff} DEF</span>
+                </div>
+              );
+            })()}
             <p className="text-sm leading-relaxed text-white/70 my-3">{it.desc}</p>
             {it.stats && <div className="grid grid-cols-2 gap-1.5 my-3">{Object.entries(it.stats).map(([k, v]) => <div key={k} className="inventory-detail-stat"><span className="text-white/45">{k}</span><b>{typeof v === 'number' && k === 'Attack' ? Math.round(v * (1 + 0.2 * wlv)) : v}</b></div>)}</div>}
             {it.effects?.length ? <div className="border-t border-white/10 pt-2 mt-3">{it.effects.map((e) => <div key={e} className="text-xs text-emerald-300 py-0.5">✦ {e}</div>)}</div> : null}
@@ -156,6 +178,8 @@ export function MapPanel() {
     }; draw(); const iv = setInterval(draw, 100); return () => clearInterval(iv);
   }, [s.terr, sel]);
   const r = REGION_MAP[sel]; const t = s.terr[sel]; const own = t.state === 'Villain-Controlled' || t.state === 'Fully Conquered'; const cmd = s.members.find((m) => m.id === t.commander);
+  const bossHero = r.bossKind === 'hero' ? HERO_MAP[r.boss] : undefined;
+  const bossRival = r.bossKind === 'rival' ? RIVAL_MAP[r.boss] : undefined;
   return (
     <div className="flex h-full gap-4">
       <canvas ref={ref} width={S} height={S} className="rounded-lg border border-white/15 cursor-pointer shrink-0" style={{ width: 'min(100%, 62vh)', height: 'min(auto, 62vh)', aspectRatio: '1' }} onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); const gx = Math.floor(((e.clientX - b.left) / b.width) * 3), gy = Math.floor(((e.clientY - b.top) / b.height) * 3); const rr = REGIONS.find((x) => x.gx === gx && x.gy === gy); if (rr) setSel(rr.id); }} />
@@ -163,6 +187,24 @@ export function MapPanel() {
         <div className="text-2xl font-extrabold title-font" style={{ color: r.accent }}>{r.name}</div>
         <div className="inline-block text-xs font-bold px-2 py-0.5 rounded my-1" style={{ background: SCOL[t.state], color: '#000' }}>{t.state.toUpperCase()}</div>
         <p className="text-sm text-white/70 my-2">{r.desc}</p>
+        {(bossHero || bossRival) && (
+          <div className="mb-2.5 p-2.5 rounded-lg bg-rose-500/10 border border-rose-400/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div className="text-[10px] uppercase tracking-widest text-rose-300 font-bold">District Guardian Dossier</div>
+              <b className="text-white">{r.bossName}</b> <span className="text-white/55">— {bossHero ? bossHero.title : bossRival?.title}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-sky-200 font-semibold">
+                Power: {bossHero ? bossHero.power : bossRival?.power}
+              </span>
+              {bossHero && (
+                <span className="px-2 py-0.5 rounded bg-amber-400/20 border border-amber-300/40 text-amber-200 font-black">
+                  1.5× Weak: {bossHero.weak}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2 text-xs">
           {[['Boss / Commander', r.bossName], ['Recommended level', r.lvl], ['Garrison', r.garrison + ' + boss'], ['Income when owned', money(r.income * 0.05) + ' / cycle'], ['Defense', Math.round(t.defense + (cmd?.str ?? 0) * 0.6)], ['Governor', cmd ? cmd.name : own ? 'None assigned' : '—']].map(([a, b]) => <div key={String(a)} className="bg-white/5 rounded px-2 py-1.5 flex justify-between"><span className="text-white/50">{a}</span><b>{b}</b></div>)}
         </div>
@@ -234,16 +276,191 @@ export function Character() {
 // ───────────── Market ─────────────
 const STOCK = ['medkit', 'energycell', 'stim', 'scrap', 'circuit', 'darkcrystal', 'plasmacore', 'katana', 'plasma_pistol', 'fangs', 'ironbreaker', 'jacket', 'trench', 'ironplate', 'o_suit', 'o_ninja', 'o_neon', 'a_mask', 'a_goggles', 'a_scarf', 'a_ear', 'venom_spear', 'reaper', 'tf_shadow', 'tf_crimson', 'cloak'];
 export function Market() {
-  const s = useGame(); const [tab, setTab] = useState<'buy' | 'sell'>('buy'); const rank = rankOf(s);
+  const s = useGame();
+  const [tab, setTab] = useState<'buy' | 'sell'>('buy');
+  const [cat, setCat] = useState<ICat | 'All'>('All');
+  const [sel, setSel] = useState<string>('katana');
+  const rank = rankOf(s);
+
+  const buyList = useMemo(
+    () => STOCK.map((id) => ITEM_MAP[id]).filter((it) => it && (cat === 'All' || it.cat === cat)),
+    [cat],
+  );
+  const sellList = useMemo(
+    () =>
+      ITEMS.filter(
+        (i) =>
+          s.inv[i.id] &&
+          !(s.weapon === i.id || s.armor === i.id || s.outfit === i.id || s.accs.includes(i.id)) &&
+          i.id !== 'knife' &&
+          i.id !== 'o_street' &&
+          (cat === 'All' || i.cat === cat),
+      ),
+    [s.inv, s.weapon, s.armor, s.outfit, s.accs, cat],
+  );
+  const activeList = tab === 'buy' ? buyList : sellList;
+
+  useEffect(() => {
+    if (!activeList.some((x) => x.id === sel)) setSel(activeList[0]?.id ?? '');
+  }, [activeList, sel]);
+
+  const it = ITEM_MAP[sel];
+  const buyPrice = it ? Math.round(it.price * 1.5) : 0;
+  const sellPrice = it ? Math.round(it.price * 0.5) : 0;
+  const locked = it ? buyPrice > 15000 * rank : false;
+
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex gap-2 mb-3 items-center"><Chip on={tab === 'buy'} onClick={() => setTab('buy')}>Buy</Chip><Chip on={tab === 'sell'} onClick={() => setTab('sell')}>Sell (50%)</Chip><span className="ml-auto text-amber-300 font-bold">{money(s.money)}</span></div>
-      <div className="scroll overflow-y-auto grid gap-2 pr-1 content-start" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(130px,1fr))' }}>
-        {tab === 'buy' ? STOCK.map((id) => { const it = ITEM_MAP[id]; const price = Math.round(it.price * 1.5); const locked = price > 15000 * rank; return (
-          <div key={id} className="relative"><ItemCard item={it} qty={s.inv[id]} /><div className="mt-1"><Btn className="w-full" primary disabled={locked || s.money < price || (!it.stack && !!s.inv[id])} onClick={() => s.buy(id)}>{locked ? `Rank ${Math.ceil(price / 15000)}+` : money(price)}</Btn></div></div>); })
-          : ITEMS.filter((i) => s.inv[i.id] && !(s.weapon === i.id || s.armor === i.id || s.outfit === i.id || s.accs.includes(i.id)) && i.id !== 'knife' && i.id !== 'o_street').map((it) => (
-            <div key={it.id}><ItemCard item={it} qty={s.inv[it.id]} /><div className="mt-1 flex gap-1"><Btn className="flex-1" onClick={() => s.sell(it.id)}>{money(it.price * 0.5)}</Btn>{(s.inv[it.id] ?? 0) > 1 && <Btn onClick={() => s.sell(it.id, s.inv[it.id])}>All</Btn>}</div></div>))}
-      </div>
+    <div className="h-full min-h-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,0.85fr)] min-[840px]:grid-rows-1 min-[840px]:grid-cols-[minmax(0,1fr)_minmax(270px,350px)] gap-3">
+      <section className="min-w-0 min-h-0 flex flex-col rounded-xl border border-white/10 bg-black/25 p-3 sm:p-4">
+        <div className="flex flex-wrap gap-2 mb-2.5 items-center">
+          <Chip on={tab === 'buy'} onClick={() => setTab('buy')}>Buy Contraband</Chip>
+          <Chip on={tab === 'sell'} onClick={() => setTab('sell')}>Fence Loot (50%)</Chip>
+          <span className="text-[11px] text-purple-300 font-semibold ml-2">Syndicate Rank {rank}</span>
+          <span className="ml-auto text-amber-300 font-extrabold">{money(s.money)}</span>
+        </div>
+        <div className="inventory-categories flex flex-wrap gap-1.5 mb-3">
+          {(['All', 'Weapons', 'Armor', 'Outfits', 'Accessories', 'Consumables', 'Materials', 'Transformation'] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCat(c)}
+              className={`inventory-filter ${cat === c ? 'active' : ''}`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="scroll min-h-0 flex-1 overflow-y-auto grid gap-2 pr-1 content-start"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(126px, 1fr))' }}
+        >
+          {tab === 'buy'
+            ? buyList.map((item) => {
+                const price = Math.round(item.price * 1.5);
+                const lk = price > 15000 * rank;
+                return (
+                  <div key={item.id} className="relative">
+                    <ItemCard item={item} qty={s.inv[item.id]} sel={sel === item.id} onClick={() => setSel(item.id)} />
+                    <div className="mt-1">
+                      <Btn
+                        className="w-full"
+                        primary={!lk}
+                        disabled={lk || s.money < price || (!item.stack && !!s.inv[item.id])}
+                        onClick={() => {
+                          setSel(item.id);
+                          s.buy(item.id);
+                        }}
+                      >
+                        {lk ? `Rank ${Math.ceil(price / 15000)}+` : !item.stack && s.inv[item.id] ? 'Owned' : money(price)}
+                      </Btn>
+                    </div>
+                  </div>
+                );
+              })
+            : sellList.map((item) => (
+                <div key={item.id}>
+                  <ItemCard item={item} qty={s.inv[item.id]} sel={sel === item.id} onClick={() => setSel(item.id)} />
+                  <div className="mt-1 flex gap-1">
+                    <Btn className="flex-1" onClick={() => s.sell(item.id)}>{money(item.price * 0.5)}</Btn>
+                    {(s.inv[item.id] ?? 0) > 1 && <Btn onClick={() => s.sell(item.id, s.inv[item.id])}>All</Btn>}
+                  </div>
+                </div>
+              ))}
+          {!activeList.length && (
+            <div className="inventory-empty col-span-full">
+              <div className="title-font text-lg text-white/75">NO CONTRABAND IN THIS CATEGORY</div>
+              <div className="text-xs text-white/45 mt-1">Switch categories or recover more loot across the districts.</div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <aside className="min-h-0 scroll overflow-y-auto rounded-xl border border-fuchsia-400/20 bg-gradient-to-b from-fuchsia-950/25 to-black/40 p-3 sm:p-4">
+        {it ? (
+          <div className="fadein" key={it.id}>
+            <div className="flex items-center justify-between text-[9px] uppercase tracking-[0.22em] text-fuchsia-300/75 mb-2">
+              <span>3D Dealer Inspection</span>
+              {s.inv[it.id] ? <span className="text-emerald-300">Owned ×{s.inv[it.id]}</span> : null}
+            </div>
+            {['Weapons', 'Armor', 'Outfits', 'Accessories'].includes(it.cat) ? (
+              <Preview3D item={it} height={215} />
+            ) : (
+              <div className="rounded-xl border border-white/10 flex justify-center py-4 bg-[radial-gradient(circle_at_50%_35%,rgba(192,77,255,0.28),rgba(7,8,18,0.96)_72%)]">
+                <div style={{ animation: 'floaty 3s ease-in-out infinite' }}>
+                  <ItemArt item={it} size={142} anim />
+                </div>
+              </div>
+            )}
+            <div className="mt-3 flex items-start justify-between gap-2">
+              <div className="text-xl font-extrabold leading-tight" style={{ color: RCOL[it.rarity] }}>{it.name}</div>
+              <Rb r={it.rarity} />
+            </div>
+            <div className="text-[10px] uppercase tracking-[0.16em] text-white/45 mt-1">
+              {it.cat}{it.wtype ? ` • ${it.wtype}` : ''}
+            </div>
+            {it.cat === 'Weapons' && it.atk !== undefined && (() => {
+              const curW = ITEM_MAP[s.weapon];
+              const curAtk = curW?.atk ? Math.round(curW.atk * (1 + 0.2 * (s.wlv[curW.id] ?? 0))) : 0;
+              const diff = it.atk - curAtk;
+              return (
+                <div className={`mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold ${diff >= 0 ? 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300' : 'bg-rose-500/15 border border-rose-400/35 text-rose-300'}`}>
+                  <span>vs {curW?.name ?? 'Fists'}:</span>
+                  <span>{diff >= 0 ? `+${diff}` : diff} ATK</span>
+                </div>
+              );
+            })()}
+            <p className="text-sm leading-relaxed text-white/70 my-3">{it.desc}</p>
+            {it.stats && (
+              <div className="grid grid-cols-2 gap-1.5 my-3">
+                {Object.entries(it.stats).map(([k, v]) => (
+                  <div key={k} className="inventory-detail-stat">
+                    <span className="text-white/45">{k}</span>
+                    <b>{v}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+            {it.effects?.length ? (
+              <div className="border-t border-white/10 pt-2 mt-2">
+                {it.effects.map((e) => <div key={e} className="text-xs text-emerald-300 py-0.5">✦ {e}</div>)}
+              </div>
+            ) : null}
+            <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-2">
+              {tab === 'buy' ? (
+                <Btn
+                  primary
+                  className="w-full"
+                  disabled={locked || s.money < buyPrice || (!it.stack && !!s.inv[it.id])}
+                  onClick={() => s.buy(it.id)}
+                >
+                  {locked
+                    ? `Requires Syndicate Rank ${Math.ceil(buyPrice / 15000)}`
+                    : !it.stack && s.inv[it.id]
+                    ? 'Already in Arsenal'
+                    : `Purchase — ${money(buyPrice)}`}
+                </Btn>
+              ) : (
+                <>
+                  <Btn primary className="flex-1" onClick={() => s.sell(it.id)}>
+                    Sell 1 — {money(sellPrice)}
+                  </Btn>
+                  {(s.inv[it.id] ?? 0) > 1 && (
+                    <Btn onClick={() => s.sell(it.id, s.inv[it.id])}>
+                      Sell All ({money(sellPrice * (s.inv[it.id] ?? 1))})
+                    </Btn>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="inventory-empty h-full min-h-48">
+            <div className="title-font text-lg text-white/75">SELECT CONTRABAND</div>
+            <div className="text-xs text-white/45 mt-1">Inspect any item in 3D before trading.</div>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

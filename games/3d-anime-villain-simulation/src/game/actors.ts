@@ -226,8 +226,9 @@ const barBg = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, op
 const barGeo = new THREE.PlaneGeometry(1, 0.1);
 function ensureRig(a: Actor) {
   if (a.rig) return; const rig = buildRig(a.look, a.boss || a.kind === 'hero'); rig.root.scale.setScalar(a.scale); rootAdd(rig.root);
-  const w = ITEM_MAP[a.weapon === 'energy' ? 'plasma_pistol' : a.weapon === 'sword' ? 'katana' : a.weapon === 'dagger' ? 'knife' : a.weapon === 'greatsword' ? 'ironbreaker' : a.weapon === 'dual' ? 'fangs' : a.weapon === 'special' ? 'soulrender' : ''];
-  if (w && a.team !== 'civ') setWeapon(rig, w.wtype!, a.weapon === 'special' ? a.color : w.color, false);
+  const wid = a.def === 'ragnar' ? 'dragonfang' : a.def === 'solaris' ? 'godslayer' : a.weapon === 'energy' ? (a.boss ? 'photon_cannon' : 'plasma_pistol') : a.weapon === 'sword' ? (a.boss ? 'void_edge' : 'katana') : a.weapon === 'dagger' ? 'knife' : a.weapon === 'greatsword' ? 'ironbreaker' : a.weapon === 'dual' ? 'fangs' : a.weapon === 'scythe' ? 'reaper' : a.weapon === 'special' ? 'soulrender' : '';
+  const w = ITEM_MAP[wid];
+  if (w && a.team !== 'civ') setWeapon(rig, w.wtype!, a.weapon === 'special' || a.boss ? a.color : w.color, wid === 'photon_cannon', wid, a.boss ? 5 : 0);
   a.rig = rig; const bar = new THREE.Group(); const bg = new THREE.Mesh(barGeo, barBg); bg.renderOrder = 998; bar.add(bg); const fill = new THREE.Mesh(barGeo, barFill); fill.renderOrder = 999; fill.position.z = 0.001; bar.add(fill); bar.scale.set(a.boss ? 1.8 : 1.1, 1, 1);
   let label: THREE.Sprite | null = null;
   if (a.kind === 'hero' || a.boss || a.team === 'ally') { label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(a.name, a.team === 'ally' ? '#a7f3d0' : a.color), depthTest: false, transparent: true })); label.scale.set(3, 0.75, 1); label.renderOrder = 999; label.position.y = 0.45; bar.add(label); }

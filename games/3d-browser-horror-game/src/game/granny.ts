@@ -50,18 +50,25 @@ export class GrannyModel {
   constructor() {
     const skinTex = getTexture('granny_skin');
     const dressTex = getTexture('granny_dress').clone();
+    dressTex.wrapS = dressTex.wrapT = THREE.RepeatWrapping;
     dressTex.repeat.set(3, 2);
     dressTex.needsUpdate = true;
-    const skin = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.85 });
-    const dress = new THREE.MeshStandardMaterial({ map: dressTex, roughness: 0.95 });
-    const cardi = new THREE.MeshStandardMaterial({ color: 0x2f3a32, roughness: 1 });
-    const hair = new THREE.MeshStandardMaterial({ color: 0xc9c9c0, roughness: 0.9 });
-    const shoe = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.6 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x0c0606, roughness: 0.9 });
-    const white = new THREE.MeshStandardMaterial({ color: 0xe6e2cc, roughness: 0.4 });
-    this.eyeMat = new THREE.MeshStandardMaterial({ color: 0xe6e2cc, roughness: 0.3, emissive: 0xff1a00, emissiveIntensity: 0 });
-    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.8 });
-    const metal = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.4, metalness: 0.8 });
+
+    const skin = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.86 });
+    const dress = new THREE.MeshStandardMaterial({ map: dressTex, roughness: 0.94 });
+    const apron = new THREE.MeshStandardMaterial({ color: 0x8f8574, roughness: 0.92 });
+    const blood = new THREE.MeshStandardMaterial({ color: 0x4c0707, roughness: 0.35 });
+    const cardi = new THREE.MeshStandardMaterial({ color: 0x26312a, roughness: 0.96 });
+    const shawl = new THREE.MeshStandardMaterial({ color: 0x1c211e, roughness: 0.98 });
+    const hair = new THREE.MeshStandardMaterial({ color: 0xc8c8be, roughness: 0.88 });
+    const shoe = new THREE.MeshStandardMaterial({ color: 0x16110f, roughness: 0.55 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0b0505, roughness: 0.9 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xdcd5b8, roughness: 0.42 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xa68336, roughness: 0.35, metalness: 0.85 });
+    this.eyeMat = new THREE.MeshStandardMaterial({ color: 0xebe6d2, roughness: 0.22, emissive: 0xff1a00, emissiveIntensity: 0 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5c3c20, roughness: 0.72 });
+    const tape = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.88 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0x7c828a, roughness: 0.38, metalness: 0.86 });
 
     const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0) => {
       const m = new THREE.Mesh(geo, mat);
@@ -72,80 +79,128 @@ export class GrannyModel {
       return m;
     };
 
-    // legs
+    // Sculpted legs + bony knees + buckled orthopedic shoes
     for (const [leg, side] of [
       [this.legL, -1],
       [this.legR, 1],
     ] as [THREE.Group, number][]) {
-      leg.position.set(side * 0.1, 0.84, 0);
-      add(leg, new THREE.CylinderGeometry(0.042, 0.032, 0.78, 8), skin, 0, -0.39, 0);
-      add(leg, new THREE.BoxGeometry(0.1, 0.07, 0.23), shoe, 0, -0.81, 0.05);
+      leg.position.set(side * 0.105, 0.84, 0);
+      add(leg, new THREE.CylinderGeometry(0.05, 0.04, 0.38, 10), skin, 0, -0.2, 0);
+      add(leg, new THREE.SphereGeometry(0.044, 10, 8), skin, 0, -0.4, 0.01);
+      add(leg, new THREE.CylinderGeometry(0.04, 0.03, 0.38, 10), skin, 0, -0.59, 0);
+      add(leg, new THREE.BoxGeometry(0.105, 0.072, 0.24), shoe, 0, -0.81, 0.05);
+      add(leg, new THREE.BoxGeometry(0.112, 0.018, 0.05), shoe, 0, -0.77, 0.05);
+      add(leg, new THREE.BoxGeometry(0.024, 0.022, 0.018), brass, side * 0.052, -0.77, 0.05);
       this.group.add(leg);
     }
 
-    // torso
+    // Torso: pleated tattered dress + bloodstained apron + buttoned cardigan + hunched shawl
     this.torso.position.set(0, 0.84, 0);
     this.group.add(this.torso);
-    add(this.torso, new THREE.CylinderGeometry(0.2, 0.37, 0.56, 16), dress, 0, -0.25, 0);
-    const chest = add(this.torso, new THREE.SphereGeometry(0.19, 14, 10), cardi, 0, 0.3, 0);
-    chest.scale.set(1.0, 1.12, 0.72);
-    const belly = add(this.torso, new THREE.SphereGeometry(0.16, 12, 8), dress, 0, 0.08, 0.02);
-    belly.scale.set(1.0, 1.1, 0.85);
-    const hump = add(this.torso, new THREE.SphereGeometry(0.12, 10, 8), cardi, 0, 0.46, -0.1);
-    hump.scale.set(1.1, 0.9, 0.9);
+    add(this.torso, new THREE.CylinderGeometry(0.2, 0.38, 0.58, 18), dress, 0, -0.25, 0);
+    add(this.torso, new THREE.CylinderGeometry(0.38, 0.42, 0.09, 18), dark, 0, -0.54, 0);
+    const apronBib = add(this.torso, new THREE.BoxGeometry(0.28, 0.46, 0.03), apron, 0, -0.18, 0.21);
+    apronBib.rotation.x = -0.2;
+    add(this.torso, new THREE.SphereGeometry(0.055, 8, 6), blood, 0.05, -0.26, 0.235).scale.set(1.2, 1.8, 0.25);
+    add(this.torso, new THREE.SphereGeometry(0.035, 8, 6), blood, -0.06, -0.12, 0.215).scale.set(1, 1.4, 0.25);
 
-    // arms
+    const chest = add(this.torso, new THREE.SphereGeometry(0.195, 16, 12), cardi, 0, 0.31, 0);
+    chest.scale.set(1.04, 1.14, 0.76);
+    const belly = add(this.torso, new THREE.SphereGeometry(0.165, 14, 10), dress, 0, 0.08, 0.025);
+    belly.scale.set(1.02, 1.1, 0.86);
+    const hump = add(this.torso, new THREE.SphereGeometry(0.135, 12, 10), shawl, 0, 0.47, -0.1);
+    hump.scale.set(1.18, 0.92, 0.98);
+    // Draped ragged shawl around shoulders + 3 dark buttons
+    const shawlCollar = add(this.torso, new THREE.TorusGeometry(0.18, 0.055, 8, 16), shawl, 0, 0.48, 0.01);
+    shawlCollar.rotation.x = Math.PI / 2 + 0.22;
+    for (let b = 0; b < 3; b++) {
+      add(this.torso, new THREE.CylinderGeometry(0.012, 0.012, 0.01, 8), dark, 0, 0.39 - b * 0.09, 0.148).rotation.x = Math.PI / 2;
+    }
+
+    // Arms + gnarled skeletal hands with 5 claw fingers
     for (const [arm, fore, side] of [
       [this.armL, this.foreL, -1],
       [this.armR, this.foreR, 1],
     ] as [THREE.Group, THREE.Group, number][]) {
-      arm.position.set(side * 0.24, 0.46, 0);
-      add(arm, new THREE.SphereGeometry(0.06, 8, 6), cardi, 0, 0, 0);
-      add(arm, new THREE.CylinderGeometry(0.04, 0.035, 0.28, 8), cardi, 0, -0.14, 0);
+      arm.position.set(side * 0.245, 0.46, 0);
+      add(arm, new THREE.SphereGeometry(0.062, 10, 8), shawl, 0, 0, 0);
+      add(arm, new THREE.CylinderGeometry(0.042, 0.036, 0.28, 10), cardi, 0, -0.14, 0);
       fore.position.set(0, -0.28, 0);
-      add(fore, new THREE.CylinderGeometry(0.034, 0.03, 0.26, 8), cardi, 0, -0.13, 0);
-      add(fore, new THREE.SphereGeometry(0.042, 8, 6), skin, 0, -0.28, 0);
+      add(fore, new THREE.SphereGeometry(0.038, 8, 8), cardi, 0, 0, 0);
+      add(fore, new THREE.CylinderGeometry(0.035, 0.026, 0.25, 10), skin, 0, -0.13, 0);
+      const palm = add(fore, new THREE.BoxGeometry(0.046, 0.062, 0.058), skin, 0, -0.275, 0.008);
+      palm.rotation.z = side * 0.12;
+      for (let f = 0; f < 4; f++) {
+        const zOff = -0.021 + f * 0.014;
+        const finger = add(fore, new THREE.CylinderGeometry(0.0055, 0.0038, 0.054, 6), skin, side * -0.008, -0.325, zOff);
+        finger.rotation.z = side * -0.28;
+        add(fore, new THREE.ConeGeometry(0.004, 0.016, 5), dark, side * -0.016, -0.352, zOff).rotation.z = Math.PI + side * -0.28;
+      }
+      const thumb = add(fore, new THREE.CylinderGeometry(0.006, 0.004, 0.042, 6), skin, side * -0.022, -0.275, 0.036);
+      thumb.rotation.x = 0.55;
       arm.add(fore);
       this.torso.add(arm);
     }
-    // baseball bat with nails
+
+    // Signature Barbed-Wire & Railroad-Spike Nail Bat
     const bat = new THREE.Group();
     bat.position.set(0, -0.28, 0.02);
     bat.rotation.x = 1.15;
-    add(bat, new THREE.CylinderGeometry(0.036, 0.016, 0.85, 8), wood, 0, 0.3, 0);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + i;
-      const n = add(bat, new THREE.ConeGeometry(0.008, 0.06, 4), metal, Math.cos(a) * 0.04, 0.5 + (i % 3) * 0.06, Math.sin(a) * 0.04);
+    add(bat, new THREE.SphereGeometry(0.026, 10, 8), wood, 0, -0.135, 0); // pommel knob
+    add(bat, new THREE.CylinderGeometry(0.019, 0.016, 0.24, 10), tape, 0, -0.01, 0); // taped grip
+    add(bat, new THREE.CylinderGeometry(0.042, 0.019, 0.64, 12), wood, 0, 0.42, 0); // heavy barrel
+    add(bat, new THREE.CylinderGeometry(0.043, 0.036, 0.22, 12), blood, 0, 0.63, 0); // bloodied crown
+    for (let w = 0; w < 4; w++) {
+      const wire = add(bat, new THREE.TorusGeometry(0.041, 0.0035, 6, 14), metal, 0, 0.48 + w * 0.065, 0);
+      wire.rotation.x = Math.PI / 2 + (w % 2 === 0 ? 0.18 : -0.18);
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + i * 0.7;
+      const n = add(bat, new THREE.ConeGeometry(0.0085, 0.075, 5), metal, Math.cos(a) * 0.044, 0.47 + (i % 4) * 0.065, Math.sin(a) * 0.044);
       n.rotation.z = -Math.cos(a) * Math.PI * 0.5;
       n.rotation.x = Math.sin(a) * Math.PI * 0.5;
     }
     this.foreR.add(bat);
 
-    // head
+    // Sculpted Gaunt Skull, Cheekbones, Cataract Rage Eyes, Jagged Teeth & Hairpins
     this.head.position.set(0, 0.66, 0.1);
     this.torso.add(this.head);
-    add(this.head, new THREE.CylinderGeometry(0.04, 0.05, 0.1, 8), skin, 0, 0.0, -0.02);
-    const skull = add(this.head, new THREE.SphereGeometry(0.145, 18, 14), skin, 0, 0.15, 0.02);
-    skull.scale.set(0.9, 1.15, 1.0);
-    const dome = add(this.head, new THREE.SphereGeometry(0.155, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), hair, 0, 0.18, -0.01);
+    add(this.head, new THREE.CylinderGeometry(0.042, 0.052, 0.11, 10), skin, 0, 0.0, -0.02);
+    const skull = add(this.head, new THREE.SphereGeometry(0.146, 20, 16), skin, 0, 0.15, 0.02);
+    skull.scale.set(0.9, 1.16, 1.02);
+    const dome = add(this.head, new THREE.SphereGeometry(0.156, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, 0, 0.18, -0.01);
     dome.rotation.x = -0.4;
-    dome.scale.set(1.02, 1.15, 1.05);
-    add(this.head, new THREE.SphereGeometry(0.07, 10, 8), hair, 0, 0.27, -0.12);
+    dome.scale.set(1.03, 1.15, 1.06);
+    // Tight bun + 2 iron hairpins + wispy side strands
+    add(this.head, new THREE.SphereGeometry(0.074, 12, 10), hair, 0, 0.275, -0.125);
+    const pin1 = add(this.head, new THREE.CylinderGeometry(0.003, 0.003, 0.22, 6), metal, 0, 0.275, -0.13);
+    pin1.rotation.z = 0.85;
+    const pin2 = add(this.head, new THREE.CylinderGeometry(0.003, 0.003, 0.22, 6), metal, 0, 0.275, -0.13);
+    pin2.rotation.z = -0.75;
+
     for (const s of [-1, 1]) {
-      add(this.head, new THREE.SphereGeometry(0.042, 8, 6), dark, s * 0.052, 0.18, 0.112);
-      add(this.head, this.eyeGeo(), this.eyeMat, s * 0.052, 0.18, 0.128);
-      add(this.head, new THREE.SphereGeometry(0.013, 6, 6), dark, s * 0.052, 0.18, 0.156);
-      const brow = add(this.head, new THREE.BoxGeometry(0.058, 0.012, 0.014), dark, s * 0.052, 0.213, 0.118);
-      brow.rotation.z = s * -0.35;
-      add(this.head, new THREE.SphereGeometry(0.02, 6, 6), skin, s * 0.1, 0.13, 0.0).scale.set(0.5, 1, 0.8);
+      // Sunken eye socket + cheekbone + milky eyeball + pinpoint dark pupil + scowling brow + ear + hair wisp
+      add(this.head, new THREE.SphereGeometry(0.044, 10, 8), dark, s * 0.052, 0.18, 0.112);
+      add(this.head, this.eyeGeo(), this.eyeMat, s * 0.052, 0.18, 0.13);
+      add(this.head, new THREE.SphereGeometry(0.011, 8, 8), dark, s * 0.052, 0.18, 0.158);
+      const brow = add(this.head, new THREE.BoxGeometry(0.062, 0.013, 0.018), dark, s * 0.052, 0.215, 0.12);
+      brow.rotation.z = s * -0.38;
+      add(this.head, new THREE.SphereGeometry(0.034, 8, 6), skin, s * 0.088, 0.125, 0.095).scale.set(0.85, 0.65, 0.7);
+      add(this.head, new THREE.SphereGeometry(0.022, 8, 6), skin, s * 0.132, 0.145, 0.005).scale.set(0.45, 1.15, 0.8);
+      const wisp = add(this.head, new THREE.CylinderGeometry(0.007, 0.002, 0.16, 6), hair, s * 0.125, 0.11, 0.06);
+      wisp.rotation.z = s * 0.18;
     }
-    const nose = add(this.head, new THREE.ConeGeometry(0.022, 0.1, 6), skin, 0, 0.115, 0.145);
-    nose.rotation.x = Math.PI / 2 + 0.45;
-    add(this.head, new THREE.BoxGeometry(0.075, 0.014, 0.014), dark, 0, 0.055, 0.12);
-    for (let i = 0; i < 5; i++) add(this.head, new THREE.BoxGeometry(0.008, 0.014, 0.008), white, -0.025 + i * 0.0125, 0.045, 0.122);
-    // jaw / chin
-    const chin = add(this.head, new THREE.SphereGeometry(0.04, 8, 6), skin, 0, 0.03, 0.1);
-    chin.scale.set(1, 0.8, 0.9);
+    const nose = add(this.head, new THREE.ConeGeometry(0.023, 0.108, 8), skin, 0, 0.116, 0.15);
+    nose.rotation.x = Math.PI / 2 + 0.48;
+    // Open grimacing mouth + jagged upper & lower teeth
+    add(this.head, new THREE.BoxGeometry(0.082, 0.024, 0.02), dark, 0, 0.054, 0.122);
+    for (let i = 0; i < 6; i++) {
+      const tx = -0.03 + i * 0.012;
+      add(this.head, new THREE.BoxGeometry(0.0075, 0.013, 0.008), white, tx, 0.061, 0.13);
+      if (i % 2 === 0) add(this.head, new THREE.BoxGeometry(0.007, 0.011, 0.008), white, tx + 0.003, 0.045, 0.128);
+    }
+    const chin = add(this.head, new THREE.SphereGeometry(0.042, 10, 8), skin, 0, 0.025, 0.104);
+    chin.scale.set(0.95, 0.82, 0.95);
 
     this.group.scale.setScalar(1.0);
   }
@@ -187,11 +242,14 @@ export class GrannyModel {
       this.foreR.rotation.x = -0.2;
       this.torso.rotation.x = lean + (t > 0.4 ? 0.35 : -0.2);
     } else if (p.stun) {
-      this.armL.rotation.x = -2.6;
-      this.armR.rotation.x = -2.6;
-      this.foreL.rotation.x = -1.2;
-      this.foreR.rotation.x = -1.2;
-      this.torso.rotation.x = -0.15;
+      this.armL.rotation.x = -1.8;
+      this.armR.rotation.x = -1.6;
+      this.foreL.rotation.x = -0.9;
+      this.foreR.rotation.x = -0.8;
+      this.torso.position.y = 0.56;
+      this.torso.rotation.x = 0.55;
+      this.legL.rotation.x = -0.55;
+      this.legR.rotation.x = 0.45;
     } else if (p.running) {
       this.armR.rotation.x = -1.9 + Math.sin(this.phase * 2) * 0.12;
       this.foreR.rotation.x = -0.4;
@@ -315,13 +373,17 @@ export class Granny {
     }
   }
 
-  stun(env: GrannyEnv) {
+  stun(env: GrannyEnv, duration = 4.5) {
     if (this.state === 'catching') return;
     this.state = 'stunned';
-    this.timer = 4.2;
+    this.timer = duration;
     this.moving = false;
     this.justStunned = true;
     env.audio.grannyGrunt({ x: this.x, y: this.y + 1.4, z: this.z });
+  }
+
+  get stunLeft(): number {
+    return this.state === 'stunned' ? Math.max(0, this.timer) : 0;
   }
 
   startCatch() {

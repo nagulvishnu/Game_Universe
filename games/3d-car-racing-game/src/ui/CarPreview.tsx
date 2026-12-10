@@ -2,36 +2,43 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildCar, type CarModel } from "../game/carModel";
-import type { CarDef } from "../game/data";
+import type { CarDef, LiveryStyle } from "../game/data";
 
 interface Props {
   def: CarDef;
   color: number;
+  livery?: LiveryStyle;
   className?: string;
   accent?: number;
   zoom?: number;
 }
 
 interface Handle {
-  setCar: (d: CarDef, c: number) => void;
+  setCar: (d: CarDef, c: number, l: LiveryStyle) => void;
   setColor: (c: number) => void;
   dispose: () => void;
 }
 
-export default function CarPreview({ def, color, className = "", accent = 0x22d3ee, zoom = 1 }: Props) {
+export default function CarPreview({ def, color, livery = "solid", className = "", accent = 0x22d3ee, zoom = 1 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<Handle | null>(null);
-  const latest = useRef({ def, color });
-  latest.current = { def, color };
+  const latest = useRef({ def, color, livery });
+  latest.current = { def, color, livery };
 
   useEffect(() => {
-    const el = host.current!;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const el = host.current;
+    if (!el) return;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -42,13 +49,13 @@ export default function CarPreview({ def, color, className = "", accent = 0x22d3
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.95;
+    scene.environmentIntensity = 0.98;
 
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
     const lookAt = new THREE.Vector3(0, 0.75, 0);
 
-    scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x202030, 0.5));
-    const key = new THREE.DirectionalLight(0xffffff, 2.6);
+    scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x202030, 0.55));
+    const key = new THREE.DirectionalLight(0xffffff, 2.7);
     key.position.set(4, 8, 5);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -64,8 +71,7 @@ export default function CarPreview({ def, color, className = "", accent = 0x22d3
     rim2.position.set(5, 2, -4);
     scene.add(rim2);
 
-    // platform
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0c0f18, roughness: 0.35, metalness: 0.6 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0c0f18, roughness: 0.3, metalness: 0.65 });
     const floor = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.2, 64), floorMat);
     floor.position.y = -0.1;
     floor.receiveShadow = true;
@@ -80,20 +86,18 @@ export default function CarPreview({ def, color, className = "", accent = 0x22d3
     scene.add(turntable);
 
     let model: CarModel | null = null;
-    let curColor = latest.current.color;
-    const setCar = (d: CarDef, c: number) => {
+    const setCar = (d: CarDef, c: number, l: LiveryStyle) => {
       if (model) {
         turntable.remove(model.group);
         model.dispose();
       }
-      curColor = c;
-      model = buildCar(d, c, 7);
+      model = buildCar(d, c, 7, l);
       model.group.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true;
       });
       turntable.add(model.group);
     };
-    setCar(latest.current.def, latest.current.color);
+    setCar(latest.current.def, latest.current.color, latest.current.livery);
 
     const resize = () => {
       const w = el.clientWidth || 300;
@@ -109,7 +113,6 @@ export default function CarPreview({ def, color, className = "", accent = 0x22d3
     ro.observe(el);
     resize();
 
-    // drag to rotate
     let dragging = false;
     let lastX = 0;
     let vel = 0;
@@ -151,13 +154,9 @@ export default function CarPreview({ def, color, className = "", accent = 0x22d3
 
     handle.current = {
       setCar,
-      setColor: (c) => {
-        curColor = c;
-        model?.setColor(c);
-      },
+      setColor: (c) => model?.setColor(c),
       dispose: () => {},
     };
-    void curColor;
 
     return () => {
       cancelAnimationFrame(raf);
@@ -180,8 +179,8 @@ export default function CarPreview({ def, color, className = "", accent = 0x22d3
   }, [accent, zoom]);
 
   useEffect(() => {
-    handle.current?.setCar(def, latest.current.color);
-  }, [def]);
+    handle.current?.setCar(def, latest.current.color, livery);
+  }, [def, livery]);
   useEffect(() => {
     handle.current?.setColor(color);
   }, [color]);

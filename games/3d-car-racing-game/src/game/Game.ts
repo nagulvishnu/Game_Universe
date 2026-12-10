@@ -4,10 +4,12 @@ import {
   AI_NAMES,
   CARS,
   DIFFICULTY_SKILL,
+  LIVERIES,
   PAINTS,
   THEMES,
   type CarDef,
   type Difficulty,
+  type LiveryStyle,
   type TrackDef,
 } from "./data";
 import { buildTrackData, type TrackData } from "./trackMath";
@@ -20,6 +22,7 @@ import {
   resolveCars,
   stepCar,
   updateLaps,
+  updateSlipstream,
   wrapPi,
   type Env,
   type SimCar,
@@ -63,12 +66,16 @@ export interface HudState {
   board: BoardEntry[];
   cam: number;
   drift: boolean;
+  slipstream: boolean;
+  driftChain: number;
+  driftPts: number;
 }
 
 export interface GameOptions {
   track: TrackDef;
   car: CarDef;
   color: number;
+  livery?: LiveryStyle;
   laps: number;
   aiCount: number;
   difficulty: Difficulty;
@@ -388,7 +395,10 @@ export class Game {
         name = names[ai % names.length];
         ai++;
       }
-      const model = buildCar(def, color, isPlayer ? 1 : num());
+      const livery: LiveryStyle = isPlayer
+        ? (o.livery ?? "solid")
+        : LIVERIES[slot % LIVERIES.length].id;
+      const model = buildCar(def, color, isPlayer ? 1 : num(), livery);
       const sim = createSimCar(slot, name, def, color, { len: model.len, wid: model.wid }, isPlayer);
       sim.skill = isPlayer ? 0.95 : Math.min(1, skillBase * (0.965 + Math.random() * 0.06));
       sim.aiBaseLane = (Math.random() - 0.5) * 6;
@@ -455,7 +465,7 @@ export class Game {
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
     if (e.repeat) return;
     this.keys.add(k);
-    if (k === "c") this.camMode = (this.camMode + 1) % 3;
+    if (k === "c") this.camMode = (this.camMode + 1) % 4;
     if (k === "r" && this.phase === "racing") this.resetPlayer();
     if (k === "m") this.audio.setMuted(!this.audio.isMuted());
     if (k === "n") this.audio.setMusic(!this.audio.isMusic());
@@ -473,7 +483,7 @@ export class Game {
     Object.assign(this.touch, t);
   }
   cycleCamera() {
-    this.camMode = (this.camMode + 1) % 3;
+    this.camMode = (this.camMode + 1) % 4;
   }
   resetPlayer() {
     const p = this.player.sim;
@@ -626,6 +636,7 @@ export class Game {
     const player = this.player.sim;
     for (let s = 0; s < steps; s++) {
       this.raceTime += h;
+      updateSlipstream(track, sims);
       for (const car of sims) {
         car.hit = 0;
         car.carHit = 0;
@@ -897,6 +908,18 @@ export class Game {
       lookY = p.y + hy + 0.45 + this.track.pts[p.idx].slope * 30;
       this.camAngle = p.psi;
       targetFov = 72 + speed01 * 14 + (p.nitroOn ? 8 : 0);
+    } else if (this.camMode === 3) {
+      // Helicopter / Action Broadcast Camera
+      const orbit = p.psi + Math.sin(this.time * 0.38) * 0.42;
+      this.camAngle += wrapPi(orbit - this.camAngle) * Math.min(1, dt * 3.5);
+      const dist = 12.5 + speed01 * 2.5;
+      const desiredY = p.y + 6.2 + speed01 * 0.8;
+      this.camY += (desiredY - this.camY) * Math.min(1, dt * 5);
+      cam.position.set(p.x - Math.sin(this.camAngle) * dist, this.camY, p.z - Math.cos(this.camAngle) * dist);
+      lookX = p.x + Math.sin(p.psi) * 8;
+      lookZ = p.z + Math.cos(p.psi) * 8;
+      lookY = p.y + 1.1;
+      targetFov = 56 + speed01 * 10;
     } else {
       let ta = p.psi;
       if (p.speed > 8) {
@@ -988,6 +1011,9 @@ export class Game {
       board,
       cam: this.camMode,
       drift: p.sliding,
+      slipstream: p.slipstream,
+      driftChain: Math.round(p.driftChain),
+      driftPts: p.driftPts,
     });
   }
 

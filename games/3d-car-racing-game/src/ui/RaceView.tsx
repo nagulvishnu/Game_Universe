@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CARS, type CarDef, type Difficulty, type TrackDef } from "../game/data";
+import { CARS, type CarDef, type Difficulty, type LiveryStyle, type TrackDef } from "../game/data";
 import { Game, fmt, type HudState } from "../game/Game";
 import { THEME_STYLE } from "./Menus";
-import { loadBest, saveBest } from "./storage";
+import { loadBest, recordRaceResult, saveBest } from "./storage";
 
 export interface RaceConfig {
   track: TrackDef;
   car: CarDef;
   color: number;
+  livery: LiveryStyle;
   laps: number;
   aiCount: number;
   difficulty: Difficulty;
@@ -24,6 +25,8 @@ const ordinal = (n: number) => {
   const v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 };
+
+const CAM_LABELS = ["CHASE", "CLOSE", "HOOD", "HELI"];
 
 /* ------------------------------------------------------------------ speedometer */
 
@@ -56,7 +59,18 @@ function Speedo({ hud }: { hud: HudState }) {
         <circle cx={cx} cy={cy} r={R + 24} fill="rgba(6,8,18,0.62)" />
         <circle cx={cx} cy={cy} r={R + 24} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" />
         {ticks}
-        <circle cx={cx} cy={cy} r={R} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="12" pathLength={100} strokeDasharray="75 100" transform={`rotate(135 ${cx} ${cy})`} strokeLinecap="round" />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={R}
+          fill="none"
+          stroke="rgba(255,255,255,0.1)"
+          strokeWidth="12"
+          pathLength={100}
+          strokeDasharray="75 100"
+          transform={`rotate(135 ${cx} ${cy})`}
+          strokeLinecap="round"
+        />
         <defs>
           <linearGradient id="rpmg" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0%" stopColor="#22d3ee" />
@@ -79,7 +93,9 @@ function Speedo({ hud }: { hud: HudState }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center pt-1">
-        <div className="font-mono text-[64px] font-black leading-none tabular-nums text-white [text-shadow:0_0_18px_rgba(34,211,238,0.6)]">{Math.round(hud.speed)}</div>
+        <div className="font-mono text-[64px] font-black leading-none tabular-nums text-white [text-shadow:0_0_18px_rgba(34,211,238,0.6)]">
+          {Math.round(hud.speed)}
+        </div>
         <div className="-mt-0.5 text-xs font-bold uppercase tracking-[0.35em] text-white/60">km/h</div>
         <div className="mt-2 flex items-center gap-2">
           <span className="text-[10px] uppercase tracking-widest text-white/40">Gear</span>
@@ -89,12 +105,21 @@ function Speedo({ hud }: { hud: HudState }) {
       {/* nitro */}
       <div className="absolute -bottom-1 left-1/2 w-[200px] -translate-x-1/2">
         <div className="mb-1 flex justify-between text-[10px] font-black uppercase tracking-widest">
-          <span className={hud.nitroOn ? "text-sky-300" : "text-white/60"}>Nitro</span>
+          <span className={hud.nitroOn ? "text-sky-300" : hud.slipstream ? "text-cyan-300" : "text-white/60"}>
+            {hud.slipstream && !hud.nitroOn ? "Nitro +Draft" : "Nitro"}
+          </span>
           <span className="font-mono text-white/50">{Math.round(hud.nitro)}%</span>
         </div>
         <div className="h-2.5 overflow-hidden rounded-full border border-white/20 bg-black/50">
           <div
-            className={"h-full rounded-full transition-[width] duration-100 " + (hud.nitroOn ? "bg-gradient-to-r from-sky-300 to-white" : hud.nitro > 99 ? "bg-gradient-to-r from-sky-400 to-cyan-200" : "bg-gradient-to-r from-sky-600 to-sky-400")}
+            className={
+              "h-full rounded-full transition-[width] duration-100 " +
+              (hud.nitroOn
+                ? "bg-gradient-to-r from-sky-300 to-white"
+                : hud.nitro > 99
+                  ? "bg-gradient-to-r from-sky-400 to-cyan-200"
+                  : "bg-gradient-to-r from-sky-600 to-sky-400")
+            }
             style={{ width: hud.nitro + "%" }}
           />
         </div>
@@ -140,13 +165,14 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
   const host = useRef<HTMLDivElement>(null);
   const mini = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
+  const hudRef = useRef<HudState | null>(null);
   const [hud, setHud] = useState<HudState | null>(null);
   const [count, setCount] = useState<{ text: string; key: number } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [paused, setPaused] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [finish, setFinish] = useState<{ place: number; time: number; best: number; record: boolean } | null>(null);
+  const [finish, setFinish] = useState<{ place: number; time: number; best: number; record: boolean; ptsEarned: number; driftPts: number } | null>(null);
   const [audioState, setAudioState] = useState({ muted: false, music: true });
   const [touchUI] = useState(() => typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window));
   const toastId = useRef(0);
@@ -168,12 +194,16 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
           track: config.track,
           car: config.car,
           color: config.color,
+          livery: config.livery,
           laps: config.laps,
           aiCount: config.aiCount,
           difficulty: config.difficulty,
           recordLap: record,
           minimap: mini.current,
-          onHud: setHud,
+          onHud: (h) => {
+            hudRef.current = h;
+            setHud(h);
+          },
           onCountdown: (text) => {
             setCount({ text, key: Date.now() });
             setTimeout(() => setCount((c) => (c && c.text === text ? null : c)), 950);
@@ -183,7 +213,9 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
           onFinish: (place, time, best) => {
             const isRec = isFinite(best) && best < record;
             if (isRec) saveBest(config.track.id, best);
-            setFinish({ place, time, best, record: isRec });
+            const driftTotal = (hudRef.current?.driftPts ?? 0) + (hudRef.current?.driftChain ?? 0);
+            const { ptsEarned } = recordRaceResult(config.track.id, place, driftTotal);
+            setFinish({ place, time, best, record: isRec, ptsEarned, driftPts: driftTotal });
           },
           onReady: () => setLoading(false),
         });
@@ -212,13 +244,16 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
       <div ref={host} className="absolute inset-0" />
 
       {/* nitro speed lines */}
-      <div className={"pointer-events-none absolute inset-0 transition-opacity duration-300 " + (hud?.nitroOn ? "opacity-100" : "opacity-0")} style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(80,190,255,0.28) 100%)" }} />
+      <div
+        className={"pointer-events-none absolute inset-0 transition-opacity duration-300 " + (hud?.nitroOn ? "opacity-100" : "opacity-0")}
+        style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(80,190,255,0.28) 100%)" }}
+      />
       {hud?.offRoad && <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_120px_rgba(255,160,40,0.25)]" />}
       <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_160px_rgba(0,0,0,0.5)]" />
 
       {hud && phase !== "finished" && !error && (
         <>
-          {/* top-left: position + lap */}
+          {/* top-left: position + lap + drift score */}
           <div className="pointer-events-none absolute left-4 top-4 flex items-start gap-3 sm:left-8 sm:top-6">
             <div className="rounded-2xl border border-white/10 bg-slate-950/65 px-5 py-3 backdrop-blur">
               <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/50">Position</div>
@@ -234,6 +269,14 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
                 <span className="text-2xl text-white/50">/{hud.laps}</span>
               </div>
             </div>
+            {(hud.driftPts > 0 || hud.driftChain > 20) && (
+              <div className="hidden rounded-2xl border border-amber-400/25 bg-slate-950/65 px-4 py-3 backdrop-blur sm:block">
+                <div className="text-[10px] font-bold uppercase tracking-[0.28em] text-amber-300/80">Drift Score</div>
+                <div className="font-mono text-2xl font-black leading-none text-amber-300">
+                  {(hud.driftPts + hud.driftChain).toLocaleString()}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* top-center: times */}
@@ -255,12 +298,17 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
           <div className="race-buttons absolute right-4 top-4 flex flex-col items-end gap-2 sm:right-8 sm:top-6">
             <div className="flex gap-2">
               {[
-                { l: "Camera (C)", i: "CAM", f: () => game.current?.cycleCamera() },
+                { l: "Camera (C)", i: CAM_LABELS[hud.cam] ?? "CAM", f: () => game.current?.cycleCamera() },
                 { l: "Sound (M)", i: audioState.muted ? "OFF" : "SND", f: () => setAudioState({ ...audioState, muted: game.current!.toggleMute() }) },
                 { l: "Music (N)", i: audioState.music ? "MUS" : "MUS×", f: () => setAudioState({ ...audioState, music: game.current!.toggleMusic() }) },
                 { l: "Pause (P)", i: "II", f: () => game.current?.setPaused(true) },
               ].map((b) => (
-                <button key={b.l} title={b.l} onClick={b.f} className="h-10 min-w-10 rounded-xl border border-white/15 bg-slate-950/65 px-2 text-[11px] font-black tracking-wider backdrop-blur transition hover:bg-white/20">
+                <button
+                  key={b.l}
+                  title={b.l}
+                  onClick={b.f}
+                  className="h-10 min-w-10 rounded-xl border border-white/15 bg-slate-950/65 px-2.5 text-[11px] font-black tracking-wider backdrop-blur transition hover:bg-white/20"
+                >
                   {b.i}
                 </button>
               ))}
@@ -288,11 +336,24 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
               ⚠ Wrong way
             </div>
           )}
-          {hud.drift && hud.phase === "racing" && <div className="pointer-events-none absolute bottom-[34%] left-1/2 -translate-x-1/2 text-xl font-black uppercase italic tracking-[0.4em] text-amber-300 [text-shadow:0_0_14px_rgba(251,191,36,0.9)]">Drift!</div>}
+
+          {/* Slipstream & Drift Action Callouts */}
+          <div className="pointer-events-none absolute bottom-[34%] left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5">
+            {hud.slipstream && hud.phase === "racing" && (
+              <div className="rounded-full border border-cyan-300/60 bg-cyan-500/25 px-4 py-1 text-xs font-black uppercase italic tracking-[0.28em] text-cyan-200 shadow-[0_0_20px_rgba(34,211,238,0.5)] backdrop-blur">
+                ⚡ Slipstream Tow +NOS
+              </div>
+            )}
+            {hud.drift && hud.phase === "racing" && (
+              <div className="text-xl font-black uppercase italic tracking-[0.3em] text-amber-300 [text-shadow:0_0_14px_rgba(251,191,36,0.9)]">
+                Drift {hud.driftChain > 15 ? `+${hud.driftChain}` : "!"}
+              </div>
+            )}
+          </div>
         </>
       )}
 
-      {/* minimap (always mounted so the game can grab the canvas) */}
+      {/* minimap */}
       <div className={"race-minimap pointer-events-none absolute bottom-4 left-4 sm:bottom-6 sm:left-8 " + (hud && phase !== "finished" && !error ? "" : "invisible")}>
         <div className="rounded-2xl border border-white/10 bg-slate-950/55 p-2 backdrop-blur">
           <canvas ref={mini} width={200} height={200} className="h-[130px] w-[130px] sm:h-[190px] sm:w-[190px]" />
@@ -309,7 +370,11 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
             key={t.id}
             className={
               "toast rounded-full border px-6 py-2 text-sm font-black uppercase italic tracking-widest backdrop-blur sm:text-base " +
-              (t.kind === "good" ? "border-emerald-300/60 bg-emerald-500/30 text-emerald-100" : t.kind === "warn" ? "border-amber-300/70 bg-amber-500/35 text-amber-50" : "border-white/25 bg-slate-950/70 text-white")
+              (t.kind === "good"
+                ? "border-emerald-300/60 bg-emerald-500/30 text-emerald-100"
+                : t.kind === "warn"
+                  ? "border-amber-300/70 bg-amber-500/35 text-amber-50"
+                  : "border-white/25 bg-slate-950/70 text-white")
             }
           >
             {t.text}
@@ -321,7 +386,12 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
       {count && (
         <div key={count.key} className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div
-            className={"race-countdown-text count-pop font-black italic " + (count.text === "GO!" ? "text-[9rem] text-emerald-300 [text-shadow:0_0_60px_rgba(52,211,153,0.9)]" : "text-[10rem] text-white [text-shadow:0_0_60px_rgba(34,211,238,0.8)]")}
+            className={
+              "race-countdown-text count-pop font-black italic " +
+              (count.text === "GO!"
+                ? "text-[9rem] text-emerald-300 [text-shadow:0_0_60px_rgba(52,211,153,0.9)]"
+                : "text-[10rem] text-white [text-shadow:0_0_60px_rgba(34,211,238,0.8)]")
+            }
           >
             {count.text}
           </div>
@@ -382,7 +452,10 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
             <div className="text-xs font-bold uppercase tracking-[0.4em] text-cyan-300">Paused</div>
             <div className="mt-1 text-4xl font-black uppercase italic">{config.track.name}</div>
             <div className="mt-6 grid gap-3">
-              <button onClick={() => game.current?.setPaused(false)} className="rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 py-3 font-black uppercase italic tracking-widest text-slate-950 hover:brightness-110">
+              <button
+                onClick={() => game.current?.setPaused(false)}
+                className="rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 py-3 font-black uppercase italic tracking-widest text-slate-950 hover:brightness-110"
+              >
                 Resume
               </button>
               <button onClick={onRestart} className="rounded-xl border border-white/20 bg-white/5 py-3 font-bold uppercase tracking-widest hover:bg-white/15">
@@ -399,7 +472,7 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
                 ["← → / A D", "Steer"],
                 ["Space", "Handbrake drift"],
                 ["Shift / E", "Nitro boost"],
-                ["C", "Change camera"],
+                ["C", "Cycle 4 cameras"],
                 ["R", "Reset to track"],
                 ["M / N", "Sound / music"],
               ].map(([k, v]) => (
@@ -419,13 +492,26 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
           <div className="w-[min(96vw,680px)] rounded-3xl border border-white/15 bg-slate-950/92 p-6 sm:p-8">
             <div className="text-center">
               <div className="text-xs font-bold uppercase tracking-[0.5em] text-cyan-300">Race complete</div>
-              <div className={"mt-1 text-7xl font-black italic leading-none " + (finish.place === 1 ? "bg-gradient-to-b from-yellow-200 to-amber-500 bg-clip-text text-transparent" : finish.place <= 3 ? "text-slate-200" : "text-white/80")}>
+              <div
+                className={
+                  "mt-1 text-7xl font-black italic leading-none " +
+                  (finish.place === 1
+                    ? "bg-gradient-to-b from-yellow-200 to-amber-500 bg-clip-text text-transparent"
+                    : finish.place <= 3
+                      ? "text-slate-200"
+                      : "text-white/80")
+                }
+              >
                 {ordinal(finish.place)}
               </div>
               <div className="mt-2 text-sm text-white/60">
-                {finish.place === 1 ? "🏆 Victory! You won the race." : finish.place <= 3 ? "🥈 Podium finish — great driving." : "Keep pushing — the next one is yours."}
+                {finish.place === 1
+                  ? "🏆 Victory! Gold Trophy unlocked."
+                  : finish.place <= 3
+                    ? "🥈 Podium finish — great driving."
+                    : "Keep pushing — slipstream the pack on the straights!"}
               </div>
-              <div className="mt-4 flex justify-center gap-6 font-mono text-sm">
+              <div className="mt-4 flex flex-wrap justify-center gap-6 font-mono text-sm">
                 <div>
                   <div className="text-[10px] uppercase tracking-widest text-white/40">Total time</div>
                   <div className="text-xl font-black">{fmt(finish.time)}</div>
@@ -434,8 +520,22 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
                   <div className="text-[10px] uppercase tracking-widest text-white/40">Best lap</div>
                   <div className="text-xl font-black text-cyan-300">{fmt(finish.best)}</div>
                 </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-widest text-white/40">Championship</div>
+                  <div className="text-xl font-black text-emerald-300">+{finish.ptsEarned} PTS</div>
+                </div>
+                {finish.driftPts > 0 && (
+                  <div>
+                    <div className="text-[10px] uppercase tracking-widest text-white/40">Drift Score</div>
+                    <div className="text-xl font-black text-amber-300">{finish.driftPts.toLocaleString()}</div>
+                  </div>
+                )}
               </div>
-              {finish.record && <div className="mt-3 inline-block rounded-full border border-emerald-300/60 bg-emerald-500/25 px-4 py-1 text-xs font-black uppercase italic tracking-widest text-emerald-100">★ New track record</div>}
+              {finish.record && (
+                <div className="mt-3 inline-block rounded-full border border-emerald-300/60 bg-emerald-500/25 px-4 py-1 text-xs font-black uppercase italic tracking-widest text-emerald-100">
+                  ★ New track record
+                </div>
+              )}
             </div>
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-white/10">
@@ -452,7 +552,10 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
             </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <button onClick={onRestart} className="rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-3 font-black uppercase italic tracking-widest text-slate-950 hover:brightness-110">
+              <button
+                onClick={onRestart}
+                className="rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-3 font-black uppercase italic tracking-widest text-slate-950 hover:brightness-110"
+              >
                 Race again
               </button>
               <button onClick={onExit} className="rounded-xl border border-white/20 bg-white/5 py-3 font-bold uppercase tracking-widest hover:bg-white/15">
@@ -466,7 +569,7 @@ export default function RaceView({ config, onExit, onRestart }: { config: RaceCo
       {/* hint */}
       {hud && phase === "racing" && hud.raceTime < 9 && !paused && !touchUI && (
         <div className="pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 rounded-full border border-white/10 bg-slate-950/60 px-5 py-2 text-xs text-white/70 backdrop-blur md:block">
-          <b>↑↓←→</b> drive · <b>Space</b> drift · <b>Shift</b> nitro · <b>C</b> camera · <b>R</b> reset
+          <b>WASD / ↑↓←→</b> drive · <b>Space</b> drift · <b>Shift</b> nitro · <b>C</b> 4 cameras · <b>R</b> reset
         </div>
       )}
       <span className="hidden">{CARS.length}</span>

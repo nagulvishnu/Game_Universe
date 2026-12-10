@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild src/game/game.test.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/game.test.mjs && node node_modules/.cache/game.test.mjs",
+    "check": "npm run typecheck && npm test"
   },
   "dependencies": {
     "@types/three": "^0.186.0",
