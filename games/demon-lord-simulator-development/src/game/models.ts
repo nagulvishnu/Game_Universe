@@ -88,6 +88,15 @@ export function makeWeapon(type: string, c: string, c2: string, hi = true) {
   } else if (type === 'staff') {
     mk(g, GC(0.04, 0.045, 2.1, 6), M('#241830', { metal: 0.5 }), 0, 0.6, 0); mk(g, GS(0.17, 12, 10), glowM(c, 2.4), 0, 1.8, 0); mk(g, GT(0.24, 0.025, 6, 16), gold, 0, 1.8, 0, undefined, [PI / 2, 0, 0]);
     for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2; mk(g, GK(0.04, 0.35, 5), gold, Math.cos(a) * 0.2, 1.65, Math.sin(a) * 0.2, undefined, [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]); }
+  } else if (type === 'scythe') {
+    mk(g, GC(0.035, 0.04, 2.55, 6), M('#181022', { metal: 0.7, rough: 0.3 }), 0, 0.72, 0);
+    mk(g, GT(0.09, 0.02, 5, 14), gold, 0, -0.56, 0, undefined, [PI / 2, 0, 0]);
+    mk(g, GB(0.32, 0.09, 0.12), gold, 0, 1.92, 0);
+    mk(g, GO(0.11), glowM(c, 2.8), 0, 2.02, 0);
+    mk(g, GK(0.07, 0.32, 5), blade, -0.24, 1.95, 0, undefined, [0, 0, PI / 2]);
+    mk(g, GT(0.7, 0.055, 5, 18, PI * 0.74), blade, 0.58, 1.72, 0, undefined, [0, 0, 0.35], [1.15, 0.85, 0.45]);
+    mk(g, GT(0.75, 0.025, 5, 18, PI * 0.76), edge, 0.6, 1.72, 0, undefined, [0, 0, 0.35], [1.15, 0.85, 0.5]);
+    mk(g, GK(0.09, 0.42, 4), edge, 1.18, 1.28, 0, undefined, [0, 0, -2.35], [1, 1, 0.35]);
   } else if (type === 'bow') {
     mk(g, GT(0.55, 0.025, 5, 14, PI), M('#5a3a1a'), 0, 0.5, 0, undefined, [0, 0, -PI / 2]); mk(g, GC(0.004, 0.004, 1.1, 3), M('#e8e0c0'), 0, 0.5, 0);
   } else if (type === 'club') {
@@ -102,7 +111,7 @@ export interface Pose { by: number; lean: number; twist: number; hdx: number; hd
 export interface Rig {
   root: THREE.Group; hips: THREE.Group; spine: THREE.Group; head: THREE.Group; shL: THREE.Group; elL: THREE.Group; shR: THREE.Group; elR: THREE.Group; hpL: THREE.Group; knL: THREE.Group; hpR: THREE.Group; knR: THREE.Group;
   handR: THREE.Group; handL: THREE.Group; cape: THREE.Group[]; wingL: THREE.Group | null; wingR: THREE.Group | null; tail: THREE.Group[]; hornG: THREE.Group; glowMats: THREE.MeshStandardMaterial[]; weapon: THREE.Group | null; weapon2: THREE.Group | null;
-  pose: Pose; cfg: Cfg; scale: number; aura: THREE.Mesh | null; rings: THREE.Mesh[]; gem: THREE.Mesh | null; mantle: THREE.Group | null; hi: boolean; wtype: string; flap: number; form: number; hits: number;
+  pose: Pose; cfg: Cfg; scale: number; aura: THREE.Mesh | null; rings: THREE.Mesh[]; gem: THREE.Mesh | null; mantle: THREE.Group | null; crown: THREE.Group | null; hi: boolean; wtype: string; flap: number; form: number; hits: number;
 }
 const POSE_KEYS: (keyof Pose)[] = ['by', 'lean', 'twist', 'hdx', 'hdy', 'lsf', 'lso', 'lel', 'rsf', 'rso', 'rel', 'lhf', 'lkb', 'rhf', 'rkb', 'wing', 'rp', 'rr', 'ry'];
 const newPose = (): Pose => ({ by: 0, lean: 0, twist: 0, hdx: 0, hdy: 0, lsf: 0, lso: 0.1, lel: 0.2, rsf: 0, rso: 0.1, rel: 0.2, lhf: 0, lkb: 0, rhf: 0, rkb: 0, wing: 0, rp: 0, rr: 0, ry: 0 });
@@ -170,9 +179,14 @@ export function buildHumanoid(cfg: Cfg, detail = 0, scale = 1): Rig {
   if (cfg.hair === 'flame') for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; const c = cfg.hairColor ?? '#f80'; const m = glowM(c, 1.8); glowMats.push(m); mk(head, GK(0.05, 0.22 + (i % 3) * 0.07, 5), m, Math.cos(a) * 0.08, 0.3, Math.sin(a) * 0.08, undefined, [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3]); }
   if (cfg.hair === 'long') { const hm = M(cfg.hairColor ?? '#111', { rough: 0.5, metal: 0.2 }); mk(head, GS(0.15, 10, 8), hm, 0, 0.19, -0.025, undefined, undefined, [1, 0.95, 1]); mk(head, GB(0.3, 0.6, 0.07), hm, 0, -0.1, -0.13, undefined, [0.1, 0, 0]); if (hi) for (const s of [-1, 1]) mk(head, GB(0.04, 0.3, 0.04), hm, s * 0.13, 0.05, 0.06); }
   if (cfg.hood) { const hm = M(cloth, { rough: 0.95, metal: 0, side: THREE.DoubleSide }); mk(head, GS(0.2, 10, 8), hm, 0, 0.16, -0.02, undefined, undefined, [1, 1.1, 1.1]); mk(head, GB(0.17, 0.15, 0.06), M('#050508', { rough: 1 }), 0, 0.15, 0.115); mk(head, GK(0.12, 0.2, 6), hm, 0, 0.12, -0.18, undefined, [-1.4, 0, 0]); mk(head, GB(0.055, 0.02, 0.02), eyeM, -0.055, 0.17, 0.15); mk(head, GB(0.055, 0.02, 0.02), eyeM, 0.055, 0.17, 0.15); }
+  let crown: THREE.Group | null = null;
   if (cfg.royal) {
     const gm = M('#1a1018', { metal: 0.7 }); for (const s of [-1, 1]) mk(spine, GB(0.18, 0.42, 0.04), gm, s * 0.13, 0.82, -0.14, 'armor', [0.25, s * 0.2, s * 0.15]);
     for (let i = 0; i < 5; i++) { const a = -0.8 + i * 0.4; mk(head, GK(0.025, 0.1 + (i === 2 ? 0.08 : 0), 4), trimM, Math.sin(a) * 0.14, 0.31, Math.cos(a) * 0.1 - 0.02, 'trim'); }
+    crown = grp(head, 0, 0.44, -0.02);
+    const crGlow = glowM(glow === '#000000' ? '#ff2040' : glow, 2.6); glowMats.push(crGlow);
+    mk(crown, GT(0.21, 0.013, 5, 22), M('#e8c24a', { metal: 0.9, rough: 0.2, em: '#e8c24a', ei: 0.35 }), 0, 0, 0, undefined, [PI / 2, 0, 0]);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; mk(crown, GO(0.026), crGlow, Math.cos(a) * 0.23, (i % 2) * 0.025, Math.sin(a) * 0.23); }
   }
   if (cfg.halo) { const hm = glowM('#ffe680', 2.5); glowMats.push(hm); mk(head, GT(0.26, 0.018, 6, 22), hm, 0, 0.5, -0.04, undefined, [PI / 2, 0, 0]); }
   if (cfg.crystals) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) mk(spine, GK(0.07, 0.35 + i * 0.1, 5), glowM('#aeeaff', 1.4), s * (0.35 * b + i * 0.05), 0.75 + i * 0.05, -0.05 + i * 0.05, undefined, [0.2 * i, 0, -s * (0.4 + i * 0.2)]);
@@ -198,7 +212,7 @@ export function buildHumanoid(cfg: Cfg, detail = 0, scale = 1): Rig {
     for (let i = 0; i < 2; i++) { const r = mk(aL.el, GT(0.055, 0.012, 5, 10), glowM('#ffd24a', 1.5), 0, -0.4 + i * 0.045, 0, undefined, [PI / 2, 0, 0]); r.visible = false; rings.push(r); }
     mantle = grp(spine, 0, 0.7, 0); mantle.visible = false; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) mk(mantle, GK(0.06, 0.28, 4), M('#e8c24a', { metal: 0.9, rough: 0.25, em: '#e8c24a', ei: 0.3 }), s * (0.18 + i * 0.07), 0.12 - i * 0.02, 0, undefined, [0, 0, -s * (0.9 + i * 0.1)]);
   }
-  const rig: Rig = { root, hips, spine, head, shL: aL.sh, elL: aL.el, shR: aR.sh, elR: aR.el, hpL: L.hp, knL: L.kn, hpR: R.hp, knR: R.kn, handR: aR.hand, handL: aL.hand, cape, wingL, wingR, tail, hornG, glowMats, weapon: null, weapon2: null, pose: newPose(), cfg, scale, aura, rings, gem, mantle, hi, wtype: cfg.weapon ?? 'none', flap: 0, form: 0, hits: 0 };
+  const rig: Rig = { root, hips, spine, head, shL: aL.sh, elL: aL.el, shR: aR.sh, elR: aR.el, hpL: L.hp, knL: L.kn, hpR: R.hp, knR: R.kn, handR: aR.hand, handL: aL.hand, cape, wingL, wingR, tail, hornG, glowMats, weapon: null, weapon2: null, pose: newPose(), cfg, scale, aura, rings, gem, mantle, crown, hi, wtype: cfg.weapon ?? 'none', flap: 0, form: 0, hits: 0 };
   if (cfg.weapon && cfg.weapon !== 'none') setWeapon(rig, cfg.weapon, cfg.trim ?? '#ccc', '#222233');
   root.scale.setScalar(scale);
   if (hi) root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
@@ -209,7 +223,7 @@ export function setWeapon(rig: Rig, type: string, c: string, c2: string) {
   if (rig.weapon) { rig.handR.remove(rig.weapon); rig.weapon = null; }
   if (rig.weapon2) { rig.handL.remove(rig.weapon2); rig.weapon2 = null; }
   rig.wtype = type; if (type === 'none') return;
-  const w = makeWeapon(type, c, c2, rig.hi); rig.handR.add(w); rig.weapon = w; rig.handR.rotation.x = type === 'spear' || type === 'staff' || type === 'bow' ? 0.6 : type === 'greatsword' ? 1.1 : 1.25;
+  const w = makeWeapon(type, c, c2, rig.hi); rig.handR.add(w); rig.weapon = w; rig.handR.rotation.x = type === 'spear' || type === 'staff' || type === 'bow' ? 0.6 : type === 'scythe' ? 0.78 : type === 'greatsword' ? 1.1 : 1.25;
   if (type === 'dual') { const w2 = makeWeapon('dual', c, c2, rig.hi); rig.handL.add(w2); rig.weapon2 = w2; rig.handL.rotation.x = 1.25; }
   if (rig.hi) w.traverse((o) => { o.castShadow = true; });
 }
@@ -218,11 +232,12 @@ export function recolorArmor(rig: Rig, armor: string, trim: string) {
 }
 export function setForm(rig: Rig, on: boolean) {
   rig.form = on ? 1 : 0; rig.hornG.scale.setScalar(on ? 1.8 : 1); if (rig.wingL) { rig.wingL.visible = on || !rig.cfg.formWings; rig.wingR!.visible = rig.wingL.visible; }
+  if (rig.crown) rig.crown.scale.setScalar(on ? 1.38 : 1);
   if (rig.aura) rig.aura.visible = on; for (const m of rig.glowMats) m.emissiveIntensity = on ? 6 : 3;
 }
 
 // ---------- animation ----------
-export type Anim = 'idle' | 'walk' | 'run' | 'sprint' | 'jump' | 'fall' | 'land' | 'dodge' | 'atk1' | 'atk2' | 'atk3' | 'heavy' | 'cast' | 'flyIdle' | 'fly' | 'takeoff' | 'flyLand' | 'transform' | 'ultimate' | 'victory' | 'intimidate' | 'hit' | 'die' | 'swim' | 'charge' | 'slam' | 'aerial' | 'flurry' | 'thrust' | 'bow' | 'council';
+export type Anim = 'idle' | 'walk' | 'run' | 'sprint' | 'jump' | 'fall' | 'land' | 'dodge' | 'atk1' | 'atk2' | 'atk3' | 'heavy' | 'cast' | 'flyIdle' | 'fly' | 'takeoff' | 'flyLand' | 'transform' | 'ultimate' | 'eclipse' | 'victory' | 'intimidate' | 'hit' | 'die' | 'swim' | 'charge' | 'slam' | 'aerial' | 'flurry' | 'thrust' | 'bow' | 'council';
 function kf(p: number, ...a: number[]) {
   if (p <= a[0]) return a[1];
   for (let i = 2; i < a.length; i += 2) if (p <= a[i]) { const u = (p - a[i - 2]) / (a[i] - a[i - 2]); const e = u * u * (3 - 2 * u); return a[i - 1] + (a[i + 1] - a[i - 1]) * e; }
@@ -231,7 +246,7 @@ function kf(p: number, ...a: number[]) {
 const TG = newPose();
 export function animateRig(rig: Rig, anim: Anim, t: number, sp: number, p: number, dt: number, speedMul = 1) {
   const T = TG; const d = newPose(); Object.assign(T, d); T.lsf = 0.05; T.rsf = 0.05; T.lean = 0.02;
-  const ws = rig.wtype; const two = ws === 'greatsword' || ws === 'staff' || ws === 'spear';
+  const ws = rig.wtype; const two = ws === 'greatsword' || ws === 'staff' || ws === 'spear' || ws === 'scythe';
   let snap = 12;
   switch (anim) {
     case 'idle': {
@@ -271,6 +286,7 @@ export function animateRig(rig: Rig, anim: Anim, t: number, sp: number, p: numbe
     case 'cast': T.lsf = kf(p, 0, 0.4, 0.3, 1.6, 1, 1.5); T.rsf = kf(p, 0, 0.4, 0.3, 1.6, 1, 1.5); T.lso = 0.3; T.rso = 0.3; T.lel = 0.1; T.rel = 0.1; T.lean = kf(p, 0, 0, 0.3, -0.12, 0.6, 0.2, 1, 0.05); T.hdx = -0.1; T.lhf = 0.35; T.rhf = -0.2; T.lkb = 0.3; T.rkb = 0.3; T.wing = 0.4; snap = 20; break;
     case 'charge': T.lsf = 1.55; T.rsf = 1.55; T.lso = 0.25; T.rso = 0.25; T.lel = 0.05; T.rel = 0.05; T.lean = -0.1 + Math.sin(t * 40) * 0.015; T.hdx = -0.1; T.lhf = 0.4; T.rhf = -0.4; T.lkb = 0.3; T.rkb = 0.5; T.by = -0.1; T.wing = 0.5; break;
     case 'slam': T.lsf = kf(p, 0, 0.2, 0.4, 3.1, 0.6, 0.2, 1, 0.2); T.rsf = T.lsf; T.lso = 0.2; T.rso = 0.2; T.lean = kf(p, 0, 0, 0.4, -0.3, 0.6, 0.8, 1, 0.1); T.by = kf(p, 0, 0, 0.4, 0.15, 0.6, -0.45, 1, 0); T.lkb = kf(p, 0, 0.2, 0.6, 1.5, 1, 0.2); T.rkb = T.lkb; T.lhf = 0.4; T.rhf = 0.4; snap = 26; break;
+    case 'eclipse': { T.ry = p * PI * 4; T.rsf = 1.5; T.lsf = 1.5; T.rso = 1.45; T.lso = 1.45; T.rel = 0.15; T.lel = 0.15; T.lean = 0.28; T.by = 0.12; T.lhf = 0.45; T.rhf = -0.35; T.lkb = 0.55; T.rkb = 0.55; T.wing = 1.1; snap = 28; break; }
     case 'ultimate': { const up = kf(p, 0, 0.3, 0.3, 3.0, 0.75, 3.1, 0.85, 0.4, 1, 0.4); T.lsf = up; T.rsf = up; T.lso = kf(p, 0, 0.1, 0.3, 0.5, 0.8, 0.5, 1, 0.2); T.rso = T.lso; T.hdx = kf(p, 0, 0, 0.3, -0.6, 0.8, -0.6, 1, 0.3); T.by = kf(p, 0, 0, 0.3, 0.25, 0.8, 0.25, 1, -0.2); T.lean = kf(p, 0, 0, 0.3, -0.2, 0.8, -0.2, 0.9, 0.6, 1, 0.3); T.lkb = 0.15; T.rkb = 0.15; T.wing = 1; T.lel = 0.2; T.rel = 0.2; snap = 16; break; }
     case 'transform': { const crouch = kf(p, 0, 0, 0.3, 1, 0.5, 1, 0.6, 0); T.by = -0.3 * crouch + (p > 0.6 ? 0.15 : 0); T.lkb = 1.3 * crouch; T.rkb = 1.3 * crouch; T.lhf = 0.8 * crouch; T.rhf = 0.8 * crouch; T.lsf = kf(p, 0, 0.9, 0.5, 0.9, 0.62, 0.3, 1, 0.3); T.rsf = T.lsf; T.lso = kf(p, 0, -0.4, 0.5, -0.4, 0.62, 1.7, 1, 1.3); T.rso = T.lso; T.lel = kf(p, 0, 1.8, 0.5, 1.8, 0.62, 0, 1, 0.1); T.rel = T.lel; T.hdx = kf(p, 0, 0.3, 0.5, 0.3, 0.62, -0.7, 1, -0.4); T.lean = kf(p, 0, 0.3, 0.5, 0.35, 0.62, -0.3, 1, -0.1); T.twist = Math.sin(t * 40) * 0.05 * (p < 0.6 ? 1 : 0); T.wing = 1; snap = 16; break; }
     case 'victory': T.rsf = 2.9 + Math.sin(t * 3) * 0.1; T.rso = 0.3; T.rel = 0.3; T.lsf = 0.2; T.lso = 0.9; T.lel = 0.9; T.twist = 0.4; T.hdx = -0.3; T.lean = -0.1; T.lhf = 0.2; T.rhf = -0.2; T.wing = 0.4 + Math.sin(t * 2) * 0.3; break;
@@ -293,6 +309,7 @@ export function animateRig(rig: Rig, anim: Anim, t: number, sp: number, p: numbe
   const fl = anim === 'fly' ? 1 : anim === 'flyIdle' ? 0.4 : 0; const mv = Math.min(1, sp);
   for (let i = 0; i < rig.cape.length; i++) { const c = rig.cape[i]; const a = 0.06 + (mv * 0.35 + fl * 0.9) * (0.4 + i * 0.12) + Math.sin(t * 3 + i * 0.7) * 0.07 * (1 + mv + fl); c.rotation.x += (a - c.rotation.x) * Math.min(1, dt * 8); c.rotation.z = Math.sin(t * 2 + i) * 0.05; }
   for (let i = 0; i < rig.tail.length; i++) { rig.tail[i].rotation.y = Math.sin(t * 2.5 + i * 0.6) * 0.25; rig.tail[i].rotation.x = 0.1 * i + (anim === 'idle' ? 0 : 0.1); }
+  if (rig.crown) { rig.crown.rotation.y = t * 1.35; rig.crown.position.y = 0.44 + Math.sin(t * 2.4) * 0.02; }
   if (rig.aura && rig.aura.visible) { const s = 1 + Math.sin(t * 8) * 0.06; rig.aura.scale.set(1.2 * s, 1.7 * s, 1.2 * s); }
 }
 

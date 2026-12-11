@@ -39,6 +39,7 @@ export default function Touch() {
       <Btn a="jump" label="JUMP" x="104px" y="198px" s={54} />
       <Btn a="spec1" label="E" x="194px" y="78px" s={52} extra={h.cds[0]} />
       <Btn a="spec2" label="R" x="190px" y="138px" s={52} extra={h.cds[1]} />
+      <Btn a="burst" label="BRST" x="184px" y="198px" s={50} extra={h.burstCd} />
       <Btn a="ult" label="ULT" x="14px" y="272px" s={58} />
       <Btn a="awaken" label="AWK" x="84px" y="262px" s={50} />
       <Btn a="lock" label="◎" x="150px" y="254px" s={44} />

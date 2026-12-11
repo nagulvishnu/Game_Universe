@@ -6,7 +6,7 @@ import {
 
 export interface Cust { primary: string; accent: string; glow: string; fx: string; armor: number; skin: string; loadout: [string, string, string] }
 export interface MechSave { unlocked: boolean; xp: number; up: Record<string, number>; cust: Cust }
-export interface Stats2 { kills: number; buildings: number; dodges: number; counters: number; ults: number; transforms: number; weak: number; bosses: number }
+export interface Stats2 { kills: number; buildings: number; dodges: number; counters: number; ults: number; transforms: number; drones: number; weak: number; bosses: number }
 export interface Profile {
   credits: number; xp: number; mechs: Record<string, MechSave>; selected: string; done: boolean[];
   kills: Record<string, number>; seen: Record<string, boolean>; bossKills: Record<string, number>; ach: Record<string, boolean>;
@@ -15,7 +15,7 @@ export interface Profile {
 export interface LaunchCfg { mode: 'campaign' | 'arena' | 'boss' | 'survival' | 'city'; mission?: number; mechId: string; theme: string; boss?: string; diff: number }
 export interface RunResult {
   win: boolean; cfg: LaunchCfg; kills: Record<string, number>; xp: number; score: number; time: number; wave: number; buildings: number;
-  dodges: number; counters: number; ults: number; transforms: number; weak: number; integrity: number; bosses: string[]; bonus: boolean;
+  dodges: number; counters: number; ults: number; transforms: number; drones?: number; weak: number; integrity: number; bosses: string[]; bonus: boolean;
   credits?: number; levelUp?: number; mechLevelUp?: number; firstClear?: boolean;
 }
 
@@ -25,11 +25,12 @@ function freshProfile(): Profile {
   MECHS.forEach(m => (mechs[m.id] = { unlocked: m.unlockAfter === 0, xp: 0, up: {}, cust: defaultCust(m) }));
   return {
     credits: 1000, xp: 0, mechs, selected: 'aegis', done: MISSIONS.map(() => false), kills: {}, seen: {}, bossKills: {}, ach: {},
-    stats: { kills: 0, buildings: 0, dodges: 0, counters: 0, ults: 0, transforms: 0, weak: 0, bosses: 0 }, best: { arena: 0, survival: 0, city: 0 }, bestTimes: {},
+    stats: { kills: 0, buildings: 0, dodges: 0, counters: 0, ults: 0, transforms: 0, drones: 0, weak: 0, bosses: 0 }, best: { arena: 0, survival: 0, city: 0 }, bestTimes: {},
   };
 }
 function loadProfile(): Profile {
   const f = freshProfile();
+  if (typeof localStorage === 'undefined') return f;
   try {
     const raw = localStorage.getItem('colossus-save-v1');
     if (!raw) return f;
@@ -58,6 +59,7 @@ function defaultSettings(): Settings {
 }
 function loadSettings(): Settings {
   const d = defaultSettings();
+  if (typeof localStorage === 'undefined') return d;
   try { const raw = localStorage.getItem('colossus-settings-v1'); if (raw) { const s = JSON.parse(raw); return { ...d, ...s, binds: { ...d.binds, ...s.binds } }; } } catch { /* ignore */ }
   return d;
 }
@@ -119,10 +121,12 @@ export const useStore = create<GameStore>((set, get) => ({
     const { profile } = get(); const st = profile.stats; const ex = extra as Record<string, number>;
     const g = (k: keyof Stats2) => st[k] + (ex[k] || 0);
     const owned = MECHS.filter(m => isMechUnlocked(profile, m)).length;
+    const bossCount = BOSS_LIST.filter(b => profile.bossKills[b.id] > 0).length;
     const conds: Record<string, boolean> = {
-      first: g('kills') >= 1, k50: g('kills') >= 50, k250: g('kills') >= 250, boss1: g('bosses') >= 1, boss6: BOSS_LIST.every(b => profile.bossKills[b.id] > 0),
+      first: g('kills') >= 1, k50: g('kills') >= 50, k250: g('kills') >= 250, boss1: g('bosses') >= 1, boss6: bossCount >= 6,
       build: g('buildings') >= 60, dodge: g('dodges') >= 15, counter: g('counters') >= 5, ult: g('ults') >= 1, transform: g('transforms') >= 1,
-      m1: profile.done[0], m10: profile.done[9], lvl5: pilotLevel(profile) >= 5, arena10: Math.max(profile.best.arena, profile.best.survival, ex.wave || 0) >= 10, weak: g('weak') >= 30, hangar: owned >= 5,
+      drone: g('drones') >= 5, m1: profile.done[0], m10: profile.done[9], m12: profile.done.every(Boolean),
+      lvl5: pilotLevel(profile) >= 5, arena10: Math.max(profile.best.arena, profile.best.survival, ex.wave || 0) >= 10, weak: g('weak') >= 30, hangar: owned >= 5,
     };
     const fresh = ACHIEVEMENTS.filter(a => conds[a.id] && !profile.ach[a.id]);
     if (!fresh.length) return;
@@ -156,46 +160,50 @@ export const useStore = create<GameStore>((set, get) => ({
     set({
       profile: { ...profile, credits: profile.credits + credits, xp: profile.xp + xp, done, kills, seen, bossKills, best, bestTimes,
         mechs: { ...profile.mechs, [cfg.mechId]: { ...ms, xp: ms.xp + xp } },
-        stats: { kills: s.kills + total, buildings: s.buildings + r.buildings, dodges: s.dodges + r.dodges, counters: s.counters + r.counters, ults: s.ults + r.ults, transforms: s.transforms + r.transforms, weak: s.weak + r.weak, bosses: s.bosses + r.bosses.length } },
+        stats: { kills: s.kills + total, buildings: s.buildings + r.buildings, dodges: s.dodges + r.dodges, counters: s.counters + r.counters, ults: s.ults + r.ults, transforms: s.transforms + r.transforms, drones: s.drones + (r.drones || 0), weak: s.weak + r.weak, bosses: s.bosses + r.bosses.length } },
       results: { ...r, credits, xp, levelUp: after > before ? after : 0, mechLevelUp: ma > mb ? ma : 0, firstClear }, screen: 'results', paused: false,
     });
     setTimeout(() => get().checkAch(), 600);
   },
   unlockAll: () => set(s => {
     const mechs = { ...s.profile.mechs }; MECHS.forEach(m => (mechs[m.id] = { ...mechs[m.id], unlocked: true }));
-    return { profile: { ...s.profile, mechs, xp: Math.max(s.profile.xp, 20000), done: MISSIONS.map(() => true), credits: s.profile.credits + 50000 } };
+    return { profile: { ...s.profile, mechs, xp: Math.max(s.profile.xp, 25000), done: MISSIONS.map(() => true), credits: s.profile.credits + 50000 } };
   }),
   resetSave: () => set({ profile: freshProfile() }),
 }));
 
 // persistence
-let saveT: number | undefined;
-useStore.subscribe((s, p) => {
-  if (s.profile !== p.profile || s.settings !== p.settings) {
-    clearTimeout(saveT);
-    saveT = window.setTimeout(() => {
-      try { localStorage.setItem('colossus-save-v1', JSON.stringify(s.profile)); localStorage.setItem('colossus-settings-v1', JSON.stringify(s.settings)); } catch { /* ignore */ }
-    }, 250);
-  }
-});
+let saveT: ReturnType<typeof setTimeout> | undefined;
+if (typeof window !== 'undefined') {
+  useStore.subscribe((s, p) => {
+    if (s.profile !== p.profile || s.settings !== p.settings) {
+      if (saveT) clearTimeout(saveT);
+      saveT = setTimeout(() => {
+        try { localStorage.setItem('colossus-save-v1', JSON.stringify(s.profile)); localStorage.setItem('colossus-settings-v1', JSON.stringify(s.settings)); } catch { /* ignore */ }
+      }, 250);
+    }
+  });
+}
 
 // ------------------------------------------------ HUD (high frequency)
 export interface HudState {
   hp: number; maxHp: number; armor: number; maxArmor: number; en: number; maxEn: number; weapons: string[]; wi: number; wcd: number;
-  special: number; specialCd: number; specialCost: number; ult: number; transformCd: number; transformT: number; guardCd: number; dashCd: number;
+  special: number; specialCd: number; specialCost: number; ult: number; transformCd: number; transformT: number; droneCd: number; droneT: number; guardCd: number; dashCd: number;
   boss: { name: string; hp: number; max: number; phase: number; phases: number; vuln: boolean } | null;
   lock: boolean; objective: string; wave: number; waves: number; score: number; integrity: number; combo: number; time: number; kills: number; msg: string; msgT: number;
   cine: boolean; title: { t: string; s: string } | null; alt: string; beacon: number; enemies: number; fps: number; mode: string; sub: string; mechName: string; specialName: string; ultName: string; altName: string;
   choices: { id: string; name: string; desc: string }[] | null; shield: number; flying: boolean; bonus: string; countdown: number;
+  allies: number; comms: { callsign: string; name: string; color: string; text: string } | null;
 }
 export const useHud = create<HudState>(() => ({
-  hp: 1, maxHp: 1, armor: 0, maxArmor: 1, en: 1, maxEn: 1, weapons: [], wi: 0, wcd: 0, special: 1, specialCd: 0, specialCost: 0, ult: 0, transformCd: 0, transformT: 0, guardCd: 0, dashCd: 0, boss: null,
+  hp: 1, maxHp: 1, armor: 0, maxArmor: 1, en: 1, maxEn: 1, weapons: [], wi: 0, wcd: 0, special: 1, specialCd: 0, specialCost: 0, ult: 0, transformCd: 0, transformT: 0, droneCd: 1, droneT: 0, guardCd: 0, dashCd: 0, boss: null,
   lock: false, objective: '', wave: 0, waves: 0, score: 0, integrity: 100, combo: 0, time: 0, kills: 0, msg: '', msgT: 0, cine: false, title: null, alt: '', beacon: -1, enemies: 0, fps: 0, mode: '', sub: '',
   mechName: '', specialName: '', ultName: '', altName: '', choices: null, shield: 0, flying: false, bonus: '', countdown: 0,
+  allies: 0, comms: null,
 }));
 
 export const missionOf = (id?: number) => (id === undefined ? undefined : MISSIONS[id]);
 export const monName = (id: string) => MONSTERS[id]?.name ?? id;
 export const upgradeIcons = UPGRADES;
 
-(window as any).__store = useStore;
+if (typeof window !== 'undefined') (window as any).__store = useStore;

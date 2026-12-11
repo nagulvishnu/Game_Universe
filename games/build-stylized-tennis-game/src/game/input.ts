@@ -6,12 +6,13 @@ export interface Polled {
   sprint: boolean;
   shot: number;
   special: boolean;
+  dash: boolean;
   camera: boolean;
 }
 
 const KB = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', shots: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], sprint: ['ShiftLeft'], special: ['Space'], camera: 'KeyC' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', shots: ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'], alt: ['Comma', 'Period', 'Slash', 'Quote'], sprint: ['Enter', 'NumpadEnter'], special: ['ShiftRight'], camera: 'KeyO' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', shots: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], sprint: ['ShiftLeft'], special: ['Space'], dash: ['KeyQ', 'KeyE'], camera: 'KeyC' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', shots: ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'], alt: ['Comma', 'Period', 'Slash', 'Quote'], sprint: ['Enter', 'NumpadEnter'], special: ['ShiftRight'], dash: ['KeyM', 'Numpad0'], camera: 'KeyO' },
 ] as const;
 
 class InputManager {
@@ -19,12 +20,13 @@ class InputManager {
   private edges = new Set<string>();
   private prevPad: Record<number, boolean[]> = {};
   private pauseEdge = false;
-  touch = { mx: 0, mz: 0, sprint: false, shot: 0, special: false, camera: false, enabled: false };
+  touch = { mx: 0, mz: 0, sprint: false, shot: 0, special: false, dash: false, camera: false, enabled: false };
   pad: PadMap = { ...DEFAULT_PAD };
   padFor: 1 | 2 = 1;
   blockKeys = false;
 
   constructor() {
+    if (typeof window === 'undefined') return;
     window.addEventListener('keydown', (e) => {
       if (this.blockKeys) return;
       const t = e.target as HTMLElement | null;
@@ -65,6 +67,7 @@ class InputManager {
   }
 
   private gp(i: number): Gamepad | null {
+    if (typeof navigator === 'undefined') return null;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const list: Gamepad[] = [];
     for (const g of pads) if (g && g.connected) list.push(g);
@@ -80,6 +83,7 @@ class InputManager {
     this.prevPad[slot] = g.buttons.map((b) => b.pressed);
   }
   padCount() {
+    if (typeof navigator === 'undefined') return 0;
     let n = 0;
     for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected) n++;
     return n;
@@ -103,10 +107,9 @@ class InputManager {
   }
 
   poll(idx: 0 | 1, merged: boolean): Polled {
-    const out: Polled = { mx: 0, mz: 0, sprint: false, shot: 0, special: false, camera: false };
+    const out: Polled = { mx: 0, mz: 0, sprint: false, shot: 0, special: false, dash: false, camera: false };
     const sets = merged ? [KB[idx], KB[1 - idx]] : [KB[idx]];
-    const order = merged ? sets : sets;
-    for (const k of order) {
+    for (const k of sets) {
       if (this.down.has(k.right)) out.mx += 1;
       if (this.down.has(k.left)) out.mx -= 1;
       if (this.down.has(k.up)) out.mz += 1;
@@ -117,6 +120,7 @@ class InputManager {
         if (this.edges.delete(k.shots[s]) || (alt && this.edges.delete(alt))) out.shot = s + 1;
       }
       if (k.special.some((c) => this.edges.delete(c))) out.special = true;
+      if (k.dash.some((c) => this.edges.delete(c))) out.dash = true;
       if (this.edges.delete(k.camera)) out.camera = true;
     }
     // gamepad
@@ -142,6 +146,7 @@ class InputManager {
       if (this.btnEdge(slot, g, p.right)) out.shot = 3;
       if (this.btnEdge(slot, g, p.left)) out.shot = 4;
       if (this.btnEdge(slot, g, p.special) || this.btnEdge(slot, g, 7)) out.special = true;
+      if (this.btnEdge(slot, g, 10)) out.dash = true;
       if (this.btnEdge(slot, g, p.camera)) out.camera = true;
       this.savePad(slot, g);
     }
@@ -157,6 +162,10 @@ class InputManager {
       if (this.touch.special) {
         out.special = true;
         this.touch.special = false;
+      }
+      if (this.touch.dash) {
+        out.dash = true;
+        this.touch.dash = false;
       }
       if (this.touch.camera) {
         out.camera = true;

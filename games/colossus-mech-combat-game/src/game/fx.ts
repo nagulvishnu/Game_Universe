@@ -39,6 +39,11 @@ interface Timed { mesh: THREE.Mesh; t: number; max: number; a: number; s0: numbe
 export interface Tele { kill(): void; mesh: THREE.Object3D }
 
 function crackTex() {
+  if (typeof document === 'undefined') {
+    const dt = new THREE.DataTexture(new Uint8Array([16, 12, 12, 220]), 1, 1);
+    dt.needsUpdate = true;
+    return dt;
+  }
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.translate(128, 128); g.lineCap = 'round';
   const branch = (x: number, y: number, a: number, len: number, w: number, depth: number) => {
     if (depth > 4 || len < 6) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;

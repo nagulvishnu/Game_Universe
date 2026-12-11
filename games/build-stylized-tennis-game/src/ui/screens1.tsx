@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DIFFICULTIES, FX_NAMES, OUTFIT_NAMES, PALETTE, PERSONALITIES, RACKET_COLORS, RULE_PRESETS, SKIN_TONES, TRAIL_NAMES, type CourtId, type ModeId, type Personality } from '../game/constants';
+import { DIFFICULTIES, FX_NAMES, OUTFIT_NAMES, PALETTE, PERSONALITIES, RACKET_COLORS, RACKET_MODELS, RULE_PRESETS, SKIN_TONES, TRAIL_NAMES, getRacketModel, type CourtId, type ModeId, type Personality } from '../game/constants';
 import { CHALLENGE_DRILLS, DRILLS, defaultSetup, type Setup } from '../game/modes';
 import { update, useData } from '../game/store';
 import { Btn, Chips, CourtPicker, Logo, Screen, Section } from './kit';
@@ -18,8 +18,8 @@ export function Menu({ go, startMode }: { go: (s: ScreenName) => void; startMode
     { icon: '🏆', label: 'Tournaments', sub: '8-entry bracket · trophy ceremony', on: () => go('tournament') },
     { icon: '🎯', label: 'Practice', sub: 'Serve, target, perfect-hit, movement', on: () => startMode('practice') },
     { icon: '⏱️', label: 'Time Challenge', sub: '60 s score attack · local high scores', on: () => startMode('challenge') },
-    { icon: '🌟', label: 'Championship', sub: `Stage ${Math.min(d.champ.stage + 1, 6)} / 6 · unlock courts`, on: () => go('champ') },
-    { icon: '👕', label: 'Garage', sub: 'Colors, outfits, rackets, trails', on: () => go('garage') },
+    { icon: '🌟', label: 'World Tour Story', sub: `Act ${Math.min(d.champ.stage + 1, 6)} / 6 · Rivals, Coach & Courts`, on: () => go('champ') },
+    { icon: '🎾', label: 'Armory & Garage', sub: '5 Signature Rackets, outfits, FX & trails', on: () => go('garage') },
     { icon: '📊', label: 'Statistics', sub: `${d.stats.matches} matches · ${d.stats.wins} wins`, on: () => go('stats') },
     { icon: '🥇', label: 'High Scores', sub: best ? `Best: ${best.score.toLocaleString()}` : 'Local leaderboard', on: () => go('scores') },
     { icon: '⚙️', label: 'Settings', sub: 'Audio, camera, quality, gamepad', on: () => go('settings') },
@@ -38,7 +38,7 @@ export function Menu({ go, startMode }: { go: (s: ScreenName) => void; startMode
             </div>
           ))}
         </div>
-        <div className="text-[11px] opacity-60 pt-2">Tip: P1 = WASD · 1-4 shots · Space special · Shift sprint</div>
+        <div className="text-[11px] opacity-60 pt-2">Tip: WASD move · 1-4 shots · Space Super Skill · Q/E Focus Dash · Shift sprint</div>
       </div>
     </div>
   );
@@ -177,13 +177,44 @@ export function Garage({ onBack, onPreview, onSwing }: { onBack: () => void; onP
       ))}
     </div>
   );
+  const activeRk = getRacketModel(pr.look.racketModel);
   return (
-    <Screen title="Garage" sub="Cosmetic only — never changes gameplay" onBack={onBack} width={520} footer={<Btn ghost onClick={onSwing} icon="🎾">Test swing</Btn>}>
+    <Screen title="Armory & Garage" sub="Equip Signature Rackets, Super Skills & Pro Gear" onBack={onBack} width={560} footer={<Btn ghost onClick={onSwing} icon="🎾">Test Swing &amp; FX</Btn>}>
       <Section label="Profile">
         <Chips value={who} onChange={(v) => { setWho(v); onPreview(d[v].name, d[v].look); }} options={[{ v: 'p1', label: 'Player 1' }, { v: 'p2', label: 'Player 2' }]} />
       </Section>
       <Section label="Name">
         <input type="text" maxLength={12} value={pr.name} onChange={(e) => edit((p) => (p.name = e.target.value))} onFocus={() => undefined} />
+      </Section>
+      <Section label="Signature Racket Weapon">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {RACKET_MODELS.map((rk) => {
+            const on = (pr.look.racketModel ?? 0) === rk.id;
+            return (
+              <button
+                key={rk.id}
+                onClick={() => { edit((p) => (p.look.racketModel = rk.id)); onSwing(); }}
+                className="text-left rounded-xl p-2.5 border transition-all"
+                style={{ borderColor: on ? '#c6ff3a' : 'rgba(255,255,255,.15)', background: on ? 'rgba(198,255,58,.14)' : 'rgba(255,255,255,.04)' }}
+              >
+                <div className="font-extrabold text-sm flex items-center justify-between">
+                  <span>🎾 {rk.name}</span>
+                  {on && <span className="text-[10px] px-1.5 py-0.5 rounded bg-lime-300 text-slate-950 font-black">EQUIPPED</span>}
+                </div>
+                <div className="text-[11px] opacity-75 mt-0.5">{rk.tagline}</div>
+                <div className="text-[10px] font-bold mt-1" style={{ color: '#ffd23f' }}>★ Skill: {rk.superSkill}</div>
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-4 gap-2 mt-2.5 rounded-xl bg-white/5 border border-white/10 p-2 text-center text-[11px]">
+          {(['PWR', 'SPN', 'CTL', 'SPD'] as const).map((lbl, idx) => (
+            <div key={lbl}>
+              <div className="opacity-65 font-bold">{lbl}</div>
+              <div className="font-black" style={{ color: '#c6ff3a' }}>{'★'.repeat(activeRk.stats[idx])}{'☆'.repeat(5 - activeRk.stats[idx])}</div>
+            </div>
+          ))}
+        </div>
       </Section>
       <Section label="Outfit color">{sw(PALETTE, 'color')}</Section>
       <Section label="Outfit style">

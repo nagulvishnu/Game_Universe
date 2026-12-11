@@ -91,7 +91,7 @@ function syncHud() {
   if (staggerBoss) hint = 'HEAVY ATTACK → EXECUTE'; else if (P.counterT > 0) hint = 'COUNTER! LIGHT / HEAVY'; else if (P.ult >= 100) hint = 'ULTIMATE READY'; else if (P.awk >= 100 && P.awkT <= 0) hint = 'AWAKENING READY';
   useHud.setState({
     hp: P.hp, maxHp: P.maxHp, stam: P.stam, maxStam: P.maxStam, ult: P.ult, awk: P.awk, awkOn: P.awkT > 0, combo: P.combatCount, comboT: P.comboT, score: r.score, rank: rankOf(P.combatCount),
-    wave: wl[r.mode], left: alive, cds: [P.cds.spec1 / Math.max(.1, P.cdMax.spec1), P.cds.spec2 / Math.max(.1, P.cdMax.spec2), P.dodgeCd], lock: !!P.lock, objective: obj, chain: P.d.chain, hint, time: r.time, training: r.mode === 'training', counter: P.counterT > 0, deflectCd: P.d.lock,
+    wave: wl[r.mode], left: alive, cds: [P.cds.spec1 / Math.max(.1, P.cdMax.spec1), P.cds.spec2 / Math.max(.1, P.cdMax.spec2), P.dodgeCd], lock: !!P.lock, objective: obj, chain: P.d.chain, hint, time: r.time, training: r.mode === 'training', counter: P.counterT > 0, deflectCd: P.d.lock, burstCd: P.burstCd / Math.max(.1, P.burstMax),
     target: tgt ? { name: tgt.def.name, hp: tgt.hp, max: tgt.maxHp, posture: tgt.posture / tgt.maxPosture, frozen: tgt.frozenT > 0 } : null,
     boss: boss ? { name: boss.def.name, hp: Math.max(0, boss.hp), max: boss.maxHp, posture: boss.posture / boss.maxPosture, phase: boss.phase, phases: boss.def.phases?.length ?? 1, stagger: boss.state === 'stagger' } : null,
   });

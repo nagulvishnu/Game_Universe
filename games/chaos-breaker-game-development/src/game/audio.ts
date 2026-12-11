@@ -55,6 +55,7 @@ export const sfx = {
       case 'void': tone('sawtooth', 700, 120, .4, .08, 0, .02, sfxG, 14); noise(.35, 'bandpass', 900, 200, 2, g * .6); break;
       case 'glacier': noise(.2, 'bandpass', 3200, 1400, 3, g * .8); tone('triangle', 2400, 3200, .12, .04); break;
       case 'plasma': tone('sine', 2000, 400, .2, .14); noise(.15, 'highpass', 3000, 5000, 1, g * .5); break;
+      case 'solar': tone('triangle', 1400, 620, .24, .14); noise(.24, 'bandpass', 700, 2600, 1.4, g * .75); break;
       default: noise(.4, 'lowpass', 400, 80, 1, g * 1.3); tone('sine', 120, 50, .3, .3);
     }
   },
@@ -82,6 +83,7 @@ export const sfx = {
       case 'glacier': metal(2800, .25, .7, .02); break;
       case 'plasma': tone('sine', 300, 3000, .25, .2); tone('sine', 3000, 600, .5, .12, .12); break;
       case 'titan': tone('sine', 70, 30, .7, .9); noise(.6, 'lowpass', 500, 60, 1, .6); break;
+      case 'solar': metal(2100, .4, .65, .01); tone('triangle', 880, 1760, .35, .18); break;
     }
   },
   elem(kind: 'fire' | 'lightning' | 'ice' | 'slam' | 'void' | 'plasma' | 'earth', big = false) {
@@ -121,11 +123,12 @@ export const sfx = {
 const SCALES = [
   { root: 55, notes: [0, 3, 5, 7, 10, 12, 15], bpm: 118 }, { root: 73.4, notes: [0, 1, 5, 7, 8, 12, 13], bpm: 130 },
   { root: 82.4, notes: [0, 2, 4, 7, 9, 11, 14], bpm: 104 }, { root: 98, notes: [0, 3, 5, 7, 10, 12, 14], bpm: 138 },
+  { root: 110, notes: [0, 2, 5, 7, 9, 12, 14], bpm: 126 },
 ];
 let musicOn = false, musicTimer: ReturnType<typeof setInterval> | null = null, nextT = 0, stepN = 0, musicIdx = 0, intensity = 1;
 const mf = (root: number, semis: number) => root * Math.pow(2, semis / 12);
 function playStep(n: number, t: number) {
-  if (!ctx) return; const sc = SCALES[musicIdx], w = t - ctx.currentTime;
+  if (!ctx) return; const sc = SCALES[musicIdx % SCALES.length], w = t - ctx.currentTime;
   if (n % 4 === 0) tone('sine', 130, 42, .16, .55, w, .002, musG);
   if (intensity >= 1 && n % 8 === 4) noise(.14, 'bandpass', 1800, 900, 1, .2, w, .002, musG);
   if (intensity >= 1 && n % 2 === 0) noise(.04, 'highpass', 7000, 9000, 1, .07, w, .001, musG);
@@ -141,7 +144,7 @@ function playStep(n: number, t: number) {
   if (n % 32 === 0) for (const s of [0, 7, 12]) tone('sawtooth', mf(sc.root * 2, sc.notes[0] + s), mf(sc.root * 2, sc.notes[0] + s), 60 / sc.bpm * 8, .045, w, .8, musG, s * 3);
 }
 function schedule() {
-  if (!ctx || !musicOn) return; const sc = SCALES[musicIdx];
+  if (!ctx || !musicOn) return; const sc = SCALES[musicIdx % SCALES.length];
   while (nextT < ctx.currentTime + .15) { playStep(stepN++, nextT); nextT += 60 / sc.bpm / 4; }
 }
 export function setMusic(idx: number, inten: number) {

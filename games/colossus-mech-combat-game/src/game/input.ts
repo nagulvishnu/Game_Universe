@@ -22,7 +22,7 @@ class Input {
   }
   clear() { this.held.clear(); this.pressedQ.clear(); this.attack = false; this.aim = false; this.joy.x = 0; this.joy.y = 0; }
   attach() {
-    if (this.attached) return; this.attached = true; this.rebuild();
+    if (this.attached || typeof window === 'undefined' || typeof document === 'undefined') return; this.attached = true; this.rebuild();
     window.addEventListener('keydown', e => {
       if (this.rebinding) { e.preventDefault(); this.rebinding(e.code); this.rebinding = null; return; }
       if (!this.active) return;
@@ -44,7 +44,7 @@ class Input {
       if (!document.pointerLockElement && this.active) { const s = useStore.getState(); if (s.screen === 'game' && !s.paused && !('ontouchstart' in window)) s.setPaused(true); }
     });
   }
-  tryLock() { if (!this.canvas || document.pointerLockElement || 'ontouchstart' in window) return; try { (this.canvas.requestPointerLock() as any)?.catch?.(() => {}); } catch { /* ignore */ } }
-  exitLock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  tryLock() { if (typeof window === 'undefined' || typeof document === 'undefined' || !this.canvas || document.pointerLockElement || 'ontouchstart' in window) return; try { (this.canvas.requestPointerLock() as any)?.catch?.(() => {}); } catch { /* ignore */ } }
+  exitLock() { if (typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock(); }
 }
 export const input = new Input();

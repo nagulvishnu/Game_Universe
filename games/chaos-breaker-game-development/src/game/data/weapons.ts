@@ -256,5 +256,38 @@ const titan: WeaponDef = {
   moves: ['Light: 3-hit crush chain with Hammer Whirl', 'Heavy: Overhead Slam → charged Ground Smash', 'E Earthquake · R Titan Impact leap', 'Aerial Maul + Meteor Hammer', 'Counter: stagger-all Titan\'s Reply'],
 };
 
-export const WEAPONS: Record<WeaponId, WeaponDef> = { inferno, thunder, void: voidw, glacier, plasma, titan };
-export const WEAPON_ORDER: WeaponId[] = ['inferno', 'thunder', 'void', 'glacier', 'plasma', 'titan'];
+export const WEAPONS: Record<WeaponId, WeaponDef> = { inferno, thunder, void: voidw, glacier, plasma, titan, solar: (() => {
+  const GS: [number, number, number, number, number, number] = [.15, 1.32, .58, .55, .3, 0];
+  return {
+    id: 'solar', name: 'Solar Dawn Glaive', title: 'Radiant · Fire', color: 0xffaa22, color2: 0xfff5b8, elem: 'fire', length: 2.6,
+    desc: 'An astral polearm crowned with a levitating sun-chakram. Sweeping arcs sear foes while orbiting solar rings shatter posture.',
+    stats: { power: 8, speed: 8, reach: 9, defense: 7 },
+    light: [
+      A('s1', 'Dawn Sweep', .52, .54, H(1.5, -1.5, { w: .24, y: 1.25, tw: .7 }), [h(.36, 12, 4.5, { arc: 2.7, kb: 1.4 })], { lunge: [.22, .4, 1.4], trail: [.28, .54] }),
+      A('s2', 'Solar Return', .5, .54, H(-1.5, 1.5, { w: .24, y: 1.25, tw: .7 }), [h(.35, 13, 4.5, { arc: 2.7, kb: 1.4 })], { lunge: [.22, .4, 1.4], trail: [.28, .54] }),
+      A('s3', 'Helios Rise', .58, .58, V(2.4, .15, { w: .24, h0: .55, h1: 2.0, ro: .25 }), [h(.38, 15, 4.6, { arc: 2.1, launch: 7.2, fx: 'burst' })], { lunge: [.24, .42, 1.3], trail: [.28, .58] }),
+      A('s4', 'Chakram Vortex', .82, .76, SP(1, { w: .18 }), [h(.32, 10, 4.6, { shape: 'circle', kb: 1.8 }), h(.48, 10, 4.6, { shape: 'circle', kb: 1.8 }), h(.66, 18, 4.9, { shape: 'circle', kb: 5.5, fx: 'burst', shake: .4, stop: .05 })], { trail: [.22, .78] }),
+    ],
+    heavy: A('sh', 'Sunflare Cleave', .88, .76, V(-.7, 2.3, { w: .32, h0: 2.05, h1: .88 }), [h(.54, 38, 4.9, { arc: 2.1, stagger: 1.4, armor: 2, kb: 3.5, fx: 'slam', shake: .55, stop: .08, big: true })], { holdAt: .34, charged: 'y', trail: [.42, .7], lunge: [.4, .56, 2.2], stam: 13 }),
+    charged: A('sc', 'Supernova Javelin', 1.15, .9, [rest(0), K(.32, .35, 1.55, -.4, 1.5, .25, 0, -.2, .4), K(.5, .25, 1.35, 1.1, 1.52, 0, 0, .3, -.25, 2), K(.8, .25, 1.3, .9, 1.52, 0, 0, .2, 0), rest(1)],
+      [h(.48, 66, 1, { act: 'proj', proj: { speed: 38, life: .75, size: 3.8, pierce: true, kind: 'wave', elem: 'fire' }, fx: 'burst', shake: .75, stop: .1, big: true })], { stam: 10, trail: [.38, .65] }),
+    air: [
+      A('sa1', 'Corona Arc', .48, .5, H(1.4, -1.4, { w: .18, y: 1.4, pi: 1.25 }), [h(.32, 12, 4.4, { arc: 2.6, kb: 1.2 })], { air: true, hover: true, trail: [.22, .46] }),
+      A('sa2', 'Zenith Wheel', .56, .55, SP(1, { w: .15, y: 1.4 }), [h(.32, 11, 4.5, { shape: 'circle' }), h(.54, 15, 4.6, { shape: 'circle', launch: 3.5, fx: 'burst' })], { air: true, hover: true, trail: [.2, .72] }),
+    ],
+    airHeavy: A('sad', 'Daybreak Meteor', 1.18, .82, DIVE, [h(.5, 44, 5.8, { shape: 'circle', land: true, fx: 'slam', launch: 5, stagger: 1.5, shake: .7, stop: .08, big: true })], { dive: true, air: true, holdAt: .32 }),
+    spec1: A('ss1', 'Solar Flare Lance', .72, .62, T({ w: .26, z1: 1.25 }), [h(.42, 32, 1, { act: 'proj', proj: { speed: 34, life: .75, size: 3.6, pierce: true, kind: 'wave', elem: 'fire' }, fx: 'arc', shake: .38, stop: .05 })], { cd: 4.8, lunge: [.32, .48, 1.8], trail: [.32, .56] }),
+    spec2: A('ss2', 'Sunburst Orbit', 1.1, .8, SP(2, { w: .2 }), [h(.32, 16, 5.8, { shape: 'circle', fx: 'burst', stagger: .6 }), h(.52, 18, 6.2, { shape: 'circle', fx: 'burst', stagger: .6 }), h(.72, 28, 6.8, { shape: 'circle', fx: 'slam', launch: 6.5, kb: 5, stagger: 1.2, shake: .7, stop: .09, big: true })], { cd: 8.5, trail: [.25, .82] }),
+    ult: A('su', 'Eclipse Judgment', 3.2, .95, [rest(0), K(.22, 0, 2.4, -.1, -.4, 0, .1, -.25), K(.44, 0, 2.7, .1, -.5, 3.14, 0, -.3), K(.62, 0, 1.1, .95, 2.5, 6.28, 0, .45, 0, 1), K(1, .35, 1.1, .4, .9, .2, .4)],
+      [h(.2, 0, 1, { act: 'flash', p: 1 }), h(.45, 45, 11, { shape: 'circle', fx: 'burst', launch: 4, shake: .7 }), h(.64, 145, 15, { shape: 'circle', ox: 5, fx: 'ult', launch: 11, stagger: 3, shake: 1.5, big: true })],
+      { invuln: true, cinematic: true, trail: [.4, .82] }),
+    counter: A('sco', 'Radiant Riposte', .62, .55, H(1.7, -1.7, { w: .18, y: 1.3 }), [h(.32, 46, 5.4, { arc: 2.9, launch: 6.5, stagger: 1.5, fx: 'burst', stop: .11, shake: .65, big: true })], { lunge: [.18, .34, 3.0], trail: [.22, .54] }),
+    extra: ext('sx', 'Solstice Crown', SP(2, { w: .2 }), [0, 1, 2, 3].map(i => h(.28 + i * .14, 13, 5.0, { shape: 'circle', fx: i === 3 ? 'slam' : 'hit', launch: i === 3 ? 6 : 0, kb: i === 3 ? 5 : 1 })), 1.05),
+    guard: guardOf(GS, 3.14), clash: clashOf(GS, 3.14), pw: .155, nw: .31, lock: .22,
+    deflectName: 'Aegis Sun-Wheel', counterName: 'Radiant Riposte', awakenName: 'Seraphim Halo',
+    awakenDesc: 'Six wings of solar light unfurl behind your shoulders while the sun-chakram blazes at double diameter.',
+    skins: [{ name: 'Astral Dawn', color: 0xffaa22, color2: 0xfff5b8 }, { name: 'White Supernova', color: 0x58e8ff, color2: 0xffffff }, { name: 'Blood Eclipse', color: 0xff2a55, color2: 0xffd080 }],
+    moves: ['Light: 4-hit polearm sweep & Chakram Vortex', 'Heavy: Sunflare Cleave → Supernova Javelin', 'E Solar Flare Lance · R Sunburst Orbit', 'Aerial Corona Arc + Daybreak Meteor', 'Counter: wide Radiant Riposte'],
+  } as WeaponDef;
+})() };
+export const WEAPON_ORDER: WeaponId[] = ['inferno', 'thunder', 'void', 'glacier', 'plasma', 'titan', 'solar'];

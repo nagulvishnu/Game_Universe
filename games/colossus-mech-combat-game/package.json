@@ -1,12 +1,15 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "colossus-mech-combat",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "./node_modules/.bin/esbuild src/game/__tests__/colossus.test.ts --bundle --platform=node --format=esm --outfile=/tmp/colossus-test.mjs && node /tmp/colossus-test.mjs",
+    "check": "npm run typecheck && npm run test"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

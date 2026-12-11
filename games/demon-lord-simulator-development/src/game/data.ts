@@ -48,6 +48,7 @@ export const TERRITORIES: TerritoryDef[] = [
   T('umbra_sanctum', 'Umbra Sanctum', 'shadow', 'demon', pol(80, 430), 'fortress', 3000, { crystals: 70, mana: 55, gold: 120 }, 25000, 'A hidden temple in the heart of the forest.'),
   T('behemoth_den', "Behemoth's Den", 'shadow', 'demon', pol(102, 520), 'fortress', 3300, { food: 200, supplies: 110 }, 29000, 'A cavern-fortress of monstrous beasts.'),
   T('nyxara_spire', 'Nyxara Spire', 'ruins', 'demon', pol(128, 410), 'fortress', 2800, { mana: 110, crystals: 60 }, 15000, 'A sorcery tower rising from ancient stones.'),
+  T('eclipse_citadel', 'Eclipse Bastion', 'ruins', 'demon', pol(120, 560), 'fortress', 3500, { crystals: 95, mana: 95, gold: 130 }, 24000, 'Astral citadel of General Valkor under a perpetual black sun.'),
   T('mortis_necropolis', 'Mortis Necropolis', 'ruins', 'demon', pol(150, 520), 'fortress', 3000, { supplies: 80, mana: 60, gold: 80 }, 18000, 'A necropolis of endless undead legions.'),
   T('forgotten_vault', 'The Forgotten Vault', 'ruins', 'ancient', pol(138, 610), 'ruin', 3600, { crystals: 120, mana: 90 }, 0, 'An ancient dungeon sealed by a dead civilization.'),
   T('abyssal_palace', 'Abyssal Palace', 'ocean', 'demon', pol(180, 470), 'fortress', 4200, { gold: 200, crystals: 90, food: 180 }, 60000, 'The drowned court of the Ocean Commanders.'),
@@ -56,6 +57,7 @@ export const TERRITORIES: TerritoryDef[] = [
   T('dragon_nest_peak', 'Dragon Nest Peak', 'dragon', 'ancient', pol(-122, 570), 'lair', 4000, { crystals: 110, gold: 150 }, 0, 'The nest of the Ancient Dragon King.'),
   T('glacius_citadel', 'Glacius Citadel', 'frozen', 'demon', pol(-98, 420), 'fortress', 3200, { mana: 80, supplies: 90 }, 19000, 'An ice fortress older than the kingdom.'),
   T('titans_rest', "Titan's Rest", 'frozen', 'ancient', pol(-82, 570), 'lair', 3800, { crystals: 100, supplies: 120 }, 0, 'A frozen valley where a titan sleeps.'),
+  T('empyrean_gate', 'Empyrean Sky-Gate', 'celestial', 'celestial', pol(-42, 385), 'fortress', 3900, { gold: 260, mana: 110, crystals: 60 }, 27000, 'Outer celestial bastion guarding the stairway to Heaven.'),
   T('solaris_citadel', 'Solaris Citadel', 'celestial', 'celestial', pol(-48, 520), 'fortress', 4300, { gold: 300, mana: 120 }, 35000, 'Radiant fortress of the angelic hosts.'),
   T('dawnspire', 'Dawnspire Sanctum', 'celestial', 'celestial', pol(-36, 610), 'fortress', 4800, { gold: 340, mana: 140, crystals: 80 }, 22000, 'Seat of the Celestial Emperor.'),
 ];
@@ -79,8 +81,10 @@ export const GENERALS: GeneralDef[] = [
     lines: ['Oh, my Lord, the ritual circles hum with delight. Shall we rewrite a kingdom tonight?', 'The Celestials guard their sky with light. Light, however, casts such lovely shadows.', 'Mana is a river, and I am the tide. Command me.'] },
   { id: 'drakmor', name: 'DRAKMOR', title: 'Dragon General', color: '#e8c24a', glow: '#fff0a8', personality: 'Haughty, honorable and fiercely competitive with the other generals.', army: 'Dragon riders, flying units, aerial warfare', territory: 'drakmor_aerie', ability: 'Dragon Dive', abilityDesc: 'Plunges from the sky in a burst of dragonfire.', focus: ['dragons', 'archers'], power: 960, voice: 40, element: 'dragon', hq: { angle: 70 },
     lines: ['The skies belong to us, Majesty. The Celestials merely borrow them.', 'My riders have mapped the Human air defenses. A single sweep will break them.', 'Honor demands I be first into the fire — Infernos can follow me.'] },
-  { id: 'mortis', name: 'MORTIS', title: 'Undead General', color: '#7dffa0', glow: '#d4ffe0', personality: 'Dry-witted, patient and eerily polite. Has outlived three kingdoms.', army: 'Undead warriors, necromancers, resurrection forces', territory: 'mortis_necropolis', ability: 'Grave Rising', abilityDesc: 'Raises skeletal warriors from the dead earth.', focus: ['undead', 'mages'], power: 890, voice: 20, element: 'undead', hq: { angle: 120 },
+  { id: 'mortis', name: 'MORTIS', title: 'Undead General', color: '#7dffa0', glow: '#d4ffe0', personality: 'Dry-witted, patient and eerily polite. Has outlived three kingdoms.', army: 'Undead warriors, necromancers, resurrection forces', territory: 'mortis_necropolis', ability: 'Grave Rising', abilityDesc: 'Raises skeletal warriors from the dead earth.', focus: ['undead', 'mages'], power: 890, voice: 20, element: 'undead', hq: { angle: 125 },
     lines: ['Death is merely a delay, my Lord. I will have every fallen soldier back on his feet by dawn.', 'Do not mourn casualties. Simply... borrow them again.', 'The dead are the most obedient army. They never ask for pay.'] },
+  { id: 'valkor', name: 'VALKOR', title: 'Eclipse General', color: '#d94bff', glow: '#f3c4ff', personality: 'Regal, prophetic and implacable. Reads the stars to time every slaughter.', army: 'Astral champions, eclipse reapers, rift vanguard', territory: 'eclipse_citadel', ability: 'Eclipse Singularity', abilityDesc: 'Collapses a gravitational black-sun rift that pulls and crushes foes.', focus: ['elite', 'knights'], power: 980, voice: 62, element: 'eclipse', hq: { angle: 106 },
+    lines: ['The Black Sun aligns above Nox Infernum, Sovereign. Every star in the firmament bends to your crown.', 'Give the order and my Eclipse Vanguard will tear down the Empyrean Sky-Gate before dusk.', 'Mortals pray to the dawn. They have forgotten what devours it.'] },
 ];
 export const GEN_BY_ID = Object.fromEntries(GENERALS.map((g) => [g.id, g])) as Record<string, GeneralDef>;
 
@@ -128,11 +132,12 @@ export const BUILDINGS: Record<string, { name: string; desc: string; cost: Parti
 };
 
 export type ItemSlot = 'weapon' | 'armor' | 'ring' | 'artifact' | 'dragon';
-export type WeaponType = 'sword' | 'greatsword' | 'spear' | 'dual' | 'staff';
+export type WeaponType = 'sword' | 'greatsword' | 'spear' | 'dual' | 'staff' | 'scythe';
 export interface Stats { atk?: number; def?: number; hp?: number; mana?: number; crit?: number; speed?: number; regen?: number }
 export interface ItemDef { id: string; name: string; slot: ItemSlot; wtype?: WeaponType; rarity: 'epic' | 'legendary' | 'mythic'; stats: Stats; color: string; color2: string; desc: string; armorSet?: number }
 export const ITEMS: ItemDef[] = [
   { id: 'voidreaver', name: 'Voidreaver', slot: 'weapon', wtype: 'sword', rarity: 'legendary', stats: { atk: 120, crit: 10 }, color: '#ff2d55', color2: '#2a0710', desc: 'The Demon Lord’s sword. Its blade drinks light.' },
+  { id: 'eclipse_scythe', name: 'Soulreaper of the Eclipse', slot: 'weapon', wtype: 'scythe', rarity: 'mythic', stats: { atk: 245, crit: 18, regen: 6 }, color: '#d94bff', color2: '#1a0726', desc: 'Crescent scythe forged in the Grand Soul Forge. Drains life from every foe it reaps.' },
   { id: 'behemoth_edge', name: "Behemoth's Edge", slot: 'weapon', wtype: 'greatsword', rarity: 'legendary', stats: { atk: 210, speed: -8, crit: 6 }, color: '#ffb347', color2: '#3a2208', desc: 'A slab of cursed iron. Slow, but cleaves armies.' },
   { id: 'hellpiercer', name: 'Hellpiercer', slot: 'weapon', wtype: 'spear', rarity: 'legendary', stats: { atk: 150, crit: 12 }, color: '#ff7a1a', color2: '#2a1005', desc: 'A lance of volcanic glass with extreme reach.' },
   { id: 'twin_fangs', name: 'Twin Eclipse Fangs', slot: 'weapon', wtype: 'dual', rarity: 'legendary', stats: { atk: 95, speed: 12, crit: 20 }, color: '#b36bff', color2: '#150a24', desc: 'Dual blades forged under a black sun.' },
@@ -142,19 +147,22 @@ export const ITEMS: ItemDef[] = [
   { id: 'crimson_royal', name: 'Crimson Royal Armor', slot: 'armor', rarity: 'legendary', stats: { def: 80, hp: 600 }, color: '#d4143c', color2: '#120508', desc: 'Black and crimson armor of the Demon Lord.', armorSet: 0 },
   { id: 'abyssal_plate', name: 'Abyssal Void Plate', slot: 'armor', rarity: 'legendary', stats: { def: 110, hp: 400, mana: 120 }, color: '#8a4bff', color2: '#0b0716', desc: 'Violet-veined armor from the dark between worlds.', armorSet: 1 },
   { id: 'dragonbone_mail', name: 'Dragonbone Regalia', slot: 'armor', rarity: 'mythic', stats: { def: 140, hp: 900, atk: 20 }, color: '#e8d9a8', color2: '#3a2a10', desc: 'Armor of bone and gold from the Dragon King.', armorSet: 2 },
+  { id: 'eclipse_regalia', name: 'Sovereign Eclipse Regalia', slot: 'armor', rarity: 'mythic', stats: { def: 165, hp: 1150, mana: 180, crit: 8 }, color: '#d94bff', color2: '#12081c', desc: 'Imperial astral plate woven from the Primordial Void Sovereign’s core.', armorSet: 3 },
   { id: 'ring_blood', name: 'Ring of Blood Oaths', slot: 'ring', rarity: 'epic', stats: { atk: 40, hp: 150 }, color: '#ff2d55', color2: '#300', desc: 'Strength through bound souls.' },
   { id: 'ring_mana', name: 'Ring of the Void Well', slot: 'ring', rarity: 'epic', stats: { mana: 150, regen: 4 }, color: '#3fb0ff', color2: '#012', desc: 'Doubles as a mana reservoir.' },
   { id: 'ring_swift', name: 'Ring of Hurricane Step', slot: 'ring', rarity: 'epic', stats: { speed: 10, crit: 8 }, color: '#8fffb0', color2: '#031', desc: 'The wearer moves like wind.' },
   { id: 'ring_tyrant', name: 'Tyrant’s Signet', slot: 'ring', rarity: 'legendary', stats: { atk: 70, def: 25 }, color: '#ffd24a', color2: '#310', desc: 'Signet of the first Demon King.' },
+  { id: 'ring_eclipse', name: 'Signet of the Black Sun', slot: 'ring', rarity: 'mythic', stats: { atk: 90, crit: 12, regen: 6 }, color: '#d94bff', color2: '#201030', desc: 'Royal signet forged when the Celestial Gate fell under eternal eclipse.' },
   { id: 'art_crown', name: 'Crown of Seven Sins', slot: 'artifact', rarity: 'legendary', stats: { atk: 60, mana: 180, crit: 5 }, color: '#c04bff', color2: '#100', desc: 'Whispers secrets of seven sins.' },
   { id: 'art_eye', name: 'Eye of the Abyss', slot: 'artifact', rarity: 'legendary', stats: { crit: 25, regen: 5 }, color: '#2fffe0', color2: '#012', desc: 'Foresees the weak spot of any foe.' },
   { id: 'art_heart', name: 'Heart of the Volcano', slot: 'artifact', rarity: 'legendary', stats: { hp: 800, def: 30 }, color: '#ff5a1f', color2: '#210', desc: 'A beating heart of magma.' },
   { id: 'art_hourglass', name: 'Hourglass of Ruin', slot: 'artifact', rarity: 'mythic', stats: { regen: 12, speed: 6 }, color: '#e8e8ff', color2: '#112', desc: 'Time itself bends to its owner.' },
+  { id: 'art_grimoire', name: 'Grimoire of the First Throne', slot: 'artifact', rarity: 'mythic', stats: { atk: 95, mana: 240, speed: 8 }, color: '#ff3a7a', color2: '#220818', desc: 'Forbidden tome recording the true names of angels, titans, and primordial gods.' },
   { id: 'dragon_mantle', name: 'Dragon Scale Mantle', slot: 'dragon', rarity: 'legendary', stats: { def: 50, speed: 8 }, color: '#e8c24a', color2: '#210', desc: 'Scales from a hundred dragons. Boosts summoned dragons.' },
   { id: 'dragon_fang', name: 'Dragonfang Talisman', slot: 'dragon', rarity: 'mythic', stats: { atk: 80, crit: 10 }, color: '#ff6a2a', color2: '#210', desc: 'Empowers dragon summons with extra fire.' },
 ];
 export const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<string, ItemDef>;
-export const START_INVENTORY = ['voidreaver', 'behemoth_edge', 'hellpiercer', 'twin_fangs', 'staff_ruin', 'crimson_royal', 'abyssal_plate', 'ring_blood', 'ring_mana', 'ring_swift', 'art_crown', 'art_eye', 'dragon_mantle'];
+export const START_INVENTORY = ['voidreaver', 'eclipse_scythe', 'behemoth_edge', 'hellpiercer', 'twin_fangs', 'staff_ruin', 'crimson_royal', 'abyssal_plate', 'ring_blood', 'ring_mana', 'ring_swift', 'art_crown', 'art_eye', 'dragon_mantle'];
 
 export interface QuestDef { id: string; name: string; desc: string; kind: 'kill' | 'boss' | 'conquer' | 'visit' | 'defend' | 'build'; target: string; n: number; reward: { gold: number; crystals: number; item?: string }; }
 export const QUESTS: QuestDef[] = [
@@ -168,6 +176,8 @@ export const QUESTS: QuestDef[] = [
   { id: 'q_invasion', name: 'Stop the Enemy Invasion', desc: 'Defeat 25 enemies in the Human Empire.', kind: 'kill', target: 'human', n: 25, reward: { gold: 3500, crystals: 120 } },
   { id: 'q_dimension', name: 'Discover the Forbidden Dimension', desc: 'Find the Dimensional Rift in the Shadow Forest and destroy the Dimensional Destroyer.', kind: 'boss', target: 'dimensional_destroyer', n: 1, reward: { gold: 12000, crystals: 900, item: 'dragon_fang' } },
   { id: 'q_build', name: 'Master Builder', desc: 'Construct 3 buildings in your territories.', kind: 'build', target: 'any', n: 3, reward: { gold: 2000, crystals: 100 } },
+  { id: 'q_eclipse', name: 'Storm the Empyrean Gate', desc: 'Conquer Empyrean Sky-Gate at the threshold of the Celestial Domain.', kind: 'conquer', target: 'empyrean_gate', n: 1, reward: { gold: 11000, crystals: 650, item: 'ring_eclipse' } },
+  { id: 'q_sovereign', name: 'Banish the Void Sovereign', desc: 'Slay Aetherion, the Primordial Void Sovereign, in the Ancient Ruins.', kind: 'boss', target: 'void_sovereign', n: 1, reward: { gold: 16000, crystals: 1000, item: 'art_grimoire' } },
 ];
 
 export interface BossDef { id: string; name: string; title: string; region: RegionId; pos: [number, number]; hp: number; scale: number; color: string; reward: { gold: number; crystals: number; item?: string }; cat: string; intro: string }
@@ -179,6 +189,7 @@ export const BOSSES: BossDef[] = [
   { id: 'sea_beast', name: 'THALASSOR', title: 'Abyssal Sea Beast', region: 'ocean', pos: pol(168, 575), hp: 20000, scale: 1, color: '#2fffd0', reward: { gold: 6000, crystals: 700, item: 'ring_tyrant' }, cat: 'Abyssal Sea Beast', intro: 'The deep devours all.' },
   { id: 'ancient_god', name: 'OZYMAN', title: 'Ancient God of Ruin', region: 'ruins', pos: pol(138, 585), hp: 28000, scale: 1, color: '#ffb84a', reward: { gold: 9000, crystals: 700, item: 'art_hourglass' }, cat: 'Ancient God', intro: 'I was old when your kind learned fire.' },
   { id: 'dimensional_destroyer', name: 'NULL-EYE', title: 'Dimensional Destroyer', region: 'shadow', pos: pol(92, 470), hp: 22000, scale: 1, color: '#ff4fd0', reward: { gold: 10000, crystals: 900, item: 'dragon_fang' }, cat: 'Dimensional Destroyer', intro: 'REALITY... IS... OPTIONAL.' },
+  { id: 'void_sovereign', name: 'AETHERION', title: 'Primordial Void Sovereign', region: 'ruins', pos: pol(144, 380), hp: 34000, scale: 1, color: '#d94bff', reward: { gold: 14000, crystals: 1100, item: 'eclipse_regalia' }, cat: 'Primordial Sovereign', intro: 'Before throne or heaven existed, I wore the dark.' },
 ];
 export const BOSS_BY_ID = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Record<string, BossDef>;
 
@@ -233,6 +244,7 @@ export const WEAPON_STATS: Record<WeaponType, { name: string; dmg: number; speed
   spear: { name: 'Spear', dmg: 1.15, speed: 0.95, reach: 8, arc: 0.9 },
   dual: { name: 'Dual Blades', dmg: 0.7, speed: 1.45, reach: 4.2, arc: 1.9 },
   staff: { name: 'Magical Staff', dmg: 0.8, speed: 1, reach: 5, arc: 1.6 },
+  scythe: { name: 'Abyssal Scythe', dmg: 1.55, speed: 0.88, reach: 7.2, arc: 2.5 },
 };
 
 export const SAVE_KEY = 'demonlord_save_v2';
@@ -241,9 +253,64 @@ export const ABILITIES = [
   { key: 'E', id: 'fireball', name: 'Infernal Fireball', cd: 2, mana: 15, color: '#ff6a1a' },
   { key: 'R', id: 'beam', name: 'Destruction Beam', cd: 7, mana: 30, color: '#ff2d55' },
   { key: 'Q', id: 'teleport', name: 'Shadow Teleport', cd: 3, mana: 10, color: '#8a4bff' },
+  { key: 'B', id: 'eclipse', name: 'Soul Eclipse', cd: 14, mana: 45, color: '#d94bff' },
   { key: 'V', id: 'cataclysm', name: 'Cataclysm', cd: 40, mana: 80, color: '#ff1a1a' },
   { key: 'T', id: 'form', name: 'Awakened Form', cd: 8, mana: 40, color: '#e8c24a' },
   { key: 'G', id: 'army', name: 'Demon Army', cd: 25, mana: 50, color: '#c0143c' },
   { key: 'X', id: 'dragon', name: 'Summon Dragon', cd: 55, mana: 70, color: '#ffb347' },
   { key: 'F', id: 'flurry', name: 'Weapon Flurry', cd: 5, mana: 0, color: '#ffffff' },
 ] as const;
+
+export interface AdvisorDef { id: string; name: string; title: string; color: string; x: number; z: number; yaw: number; lines: string[] }
+export const ROYAL_ADVISORS: AdvisorDef[] = [
+  {
+    id: 'malphas', name: 'VIZIER MALPHAS', title: 'Grand Arch-Chancellor of Nox Infernum', color: '#e8c24a', x: 13, z: -10, yaw: -2.4,
+    lines: [
+      'Hail, Sovereign of the Eclipse. Eight Demon Generals and Five Ocean Commanders await your decree.',
+      'General Valkor has raised Eclipse Bastion in the Ancient Ruins, while Celestial legions fortify the new Empyrean Sky-Gate.',
+      'Consult the Imperial Codex in the Royal Command Interface (Tab) for intelligence on the Primordial Void Sovereign, Aetherion.',
+    ],
+  },
+  {
+    id: 'vulkar', name: 'FORGEMASTER VULKAR', title: 'Master of the Grand Soul Forge', color: '#ff7a2a', x: -78, z: -4, yaw: 0,
+    lines: [
+      'Welcome to the Grand Soul Forge, Majesty! It was upon this obsidian anvil that Soulreaper of the Eclipse was tempered.',
+      'Wielding an Abyssal Scythe harvests life force with every cleave — pair it with your Soul Eclipse [B] art to become immortal in battle.',
+      'Bring me Demon Crystals and Gold, and I will invoke a Soul Tempering rite to empower your treasury and war supplies!',
+    ],
+  },
+];
+
+export interface CodexEntry { id: string; era: string; title: string; summary: string; body: string }
+export const IMPERIAL_CODEX: CodexEntry[] = [
+  {
+    id: 'codex_sundering', era: 'FIRST AGE · MYTHOS', title: 'I. The Sundering of the First Heaven',
+    summary: 'How the Obsidian Crown shattered the Celestial monopoly over creation.',
+    body: 'Before mortals built Aurelia, the Celestial Domain hoarded the rivers of Astral Mana above the clouds. The First Demon Sovereign tore open the firmament, casting down burning shards of star-iron that carved the Bloodfire Wasteland and raised the spires of Nox Infernum.',
+  },
+  {
+    id: 'codex_capital', era: 'IMPERIAL HEARTLAND', title: 'II. Nox Infernum & The Grand Soul Forge',
+    summary: 'Architecture, districts, and soul-craft of the Demon Capital.',
+    body: 'Nox Infernum stands at the nexus of nine realms: the Royal Throne Hall at its center, flanked by the eight General Pavilions, five Scrying Pools of the Drowned Court, the Royal Dungeons & Treasury below, and Forgemaster Vulkar’s Grand Soul Forge to the west.',
+  },
+  {
+    id: 'codex_generals', era: 'MILITARY DOCTRINE', title: 'III. Pact of the Eight Demon Generals',
+    summary: 'From Infernos of the Magma Keep to Valkor of the Eclipse Bastion.',
+    body: 'Eight immortal warlords swore blood-oaths to the Demon Throne: Infernos (Fire), Glacius (Ice), Umbra (Shadow), Behemoth (Beasts), Nyxara (Sorcery), Drakmor (Dragons), Mortis (Undead), and Valkor (Eclipse). Summoned to your side or convened in Royal Council, their loyalty shapes the empire.',
+  },
+  {
+    id: 'codex_ocean', era: 'ABYSSAL PACT', title: 'IV. The Drowned Court of the Cursed Ocean',
+    summary: 'Five Ocean Commanders who rule beneath the western waves.',
+    body: 'To the west lies the Cursed Ocean, where sunken cathedrals and bioluminescent reefs shelter the Abyssal Palace. The Abyssal King, Leviathan, Tidal Queen, Kraken, and Deepwarden answer to your scrying pools while guarding against Thalassor, the Abyssal Sea Beast.',
+  },
+  {
+    id: 'codex_crusade', era: 'WAR FRONT', title: 'V. King Aldric IV & Seraphiel’s Sky-Gate',
+    summary: 'Strategic assessment of the Human Empire, Rival Court, and Celestial Domain.',
+    body: 'King Aldric IV musters knights at Stormwatch and Ironkeep, while rebel lord Azrakar schemes in Bloodfire. High above, Emperor Seraphiel has fortified the Empyrean Sky-Gate before Solaris Citadel. Diplomacy can turn rivals into allies—or Cataclysm can turn their walls to ash.',
+  },
+  {
+    id: 'codex_eclipse', era: 'PROPHECY · v2.0', title: 'VI. Soulreaper & The Primordial Void Sovereign',
+    summary: 'Secrets of the Soul Eclipse art and Aetherion’s awakening in the Ruins.',
+    body: 'Ancient tablets beneath the Forgotten Vault warn of Aetherion, the Primordial Void Sovereign who predates both Heaven and Hell. Only a Demon Lord mastering the Soul Eclipse [B] vortex and the Mythic Soulreaper Scythe can claim Aetherion’s Sovereign Eclipse Regalia.',
+  },
+];

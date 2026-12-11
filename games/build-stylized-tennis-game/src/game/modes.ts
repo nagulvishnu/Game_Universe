@@ -48,12 +48,12 @@ const shuffle = <T,>(a: T[]) => {
 };
 
 let aiLookIdx = 2;
-const aiSpec = (name: string, level: number, pers: Personality | 'random'): PlayerSpec => ({
+const aiSpec = (name: string, level: number, pers: Personality | 'random', racketModel?: number): PlayerSpec => ({
   name,
   human: -1,
   level: Math.max(1, Math.min(6, Math.round(level))),
   personality: pers === 'random' ? pick(PERSONALITIES) : pers,
-  look: { ...defaultLook(aiLookIdx++), racketFx: 0 },
+  look: { ...defaultLook(aiLookIdx++), racketFx: level >= 4 ? (level % 4) + 1 : 0, racketModel: racketModel ?? (level % 5) },
 });
 const humanSpec = (data: AppData, i: 0 | 1): PlayerSpec => {
   const pr = i === 0 ? data.p1 : data.p2;
@@ -110,29 +110,112 @@ export const DRILLS: { id: DrillType; name: string; desc: string; challenge: str
   { id: 'serve', name: 'Serve Practice', desc: 'Serve into the box. Hit the target for bonus.', challenge: '—' },
   { id: 'target', name: 'Target Practice', desc: 'Land returns on the glowing targets.', challenge: 'Target Blitz: smash as many targets as you can in 60 s.' },
   { id: 'perfect', name: 'Perfect-Hit Training', desc: 'Master the timing ring. Build perfect streaks.', challenge: 'Special Hits: land the most perfect hits in 60 s.' },
-  { id: 'movement', name: 'Movement Training', desc: 'Sprint to the cones. Learn footwork.', challenge: '—' },
+  { id: 'movement', name: 'Movement Training', desc: 'Sprint & Focus Dash (Q/E) to the cones. Master footwork.', challenge: '—' },
   { id: 'accuracy', name: 'Shot Accuracy', desc: '20 balls — land close to the bullseye.', challenge: 'Accuracy Test: 15 balls, closest to the bullseye wins.' },
 ];
 export const CHALLENGE_DRILLS: DrillType[] = ['free', 'target', 'accuracy', 'perfect'];
 
-// ------------------------------------------------------------------ championship
+// ------------------------------------------------------------------ championship world tour story
 export interface Stage {
+  chapter: string;
   name: string;
   opponent: string;
+  rivalTitle: string;
   level: number;
   personality: Personality;
   courtId: CourtId;
   rules: Rules;
   blurb: string;
+  rivalQuote: string;
+  coachTip: string;
+  racketModel: number;
 }
 const R3: Rules = { setsToWin: 1, games: 3, tiebreak: true, noAd: true, pace: 1 };
 export const STAGES: Stage[] = [
-  { name: 'Rookie Cup', opponent: 'Pip Hollis', level: 1, personality: 'balanced', courtId: 'neon', rules: R3, blurb: 'Warm up under the neon lights.' },
-  { name: 'City Open', opponent: 'Marco Ricci', level: 2, personality: 'defensive', courtId: 'tropical', rules: R3, blurb: 'Clay slows the ball. Be patient.' },
-  { name: 'Grand Qualifier', opponent: 'Zara Khan', level: 3, personality: 'aggressive', courtId: 'stadium', rules: { ...R3, games: 4, noAd: false }, blurb: 'The crowd is watching on grass.' },
-  { name: 'Sunset Classic', opponent: 'Leo Santos', level: 4, personality: 'tactical', courtId: 'sunset', rules: { ...R3, games: 4, noAd: false }, blurb: 'Heavy sand, clever opponent.' },
-  { name: 'Alpine Masters', opponent: 'Ivan Volkov', level: 5, personality: 'aggressive', courtId: 'mountain', rules: { setsToWin: 2, games: 3, tiebreak: true, noAd: true, pace: 1 }, blurb: 'Best of three in thin air.' },
-  { name: 'Cyber Finals', opponent: 'NEXUS-9', level: 6, personality: 'tactical', courtId: 'cyber', rules: { setsToWin: 2, games: 3, tiebreak: true, noAd: true, pace: 1 }, blurb: 'Beat the machine for the Master Trophy.' },
+  {
+    chapter: 'Act I · Wildcard Debut',
+    name: 'Rookie Cup',
+    opponent: 'Pip Hollis',
+    rivalTitle: 'Street-Court Prodigy',
+    level: 1,
+    personality: 'balanced',
+    courtId: 'neon',
+    rules: R3,
+    blurb: 'Earn your pro tour license beneath Neon City’s midnight skyline.',
+    rivalQuote: 'You got the last wildcard spot? Show the skyline you can time a clean rally!',
+    coachTip: 'Coach Elena: Watch the cyan timing ring! Press 1-4 right as it closes on the ball for Perfect Topspin.',
+    racketModel: 0,
+  },
+  {
+    chapter: 'Act II · Clay Wall of Harbor Bay',
+    name: 'City Open',
+    opponent: 'Marco Ricci',
+    rivalTitle: 'The Iron Counterpuncher',
+    level: 2,
+    personality: 'defensive',
+    courtId: 'tropical',
+    rules: R3,
+    blurb: 'Red clay slows every bounce — outmaneuver Harbor Bay’s defensive wall.',
+    rivalQuote: 'I can run down baseline shots until sunset. Let’s see your patience!',
+    coachTip: 'Coach Elena: Pull Marco wide with 3/4 Short Angles, then tap Q/E Focus Dash to pounce on weak returns!',
+    racketModel: 3,
+  },
+  {
+    chapter: 'Act III · Royal Center Court',
+    name: 'Grand Qualifier',
+    opponent: 'Zara Khan',
+    rivalTitle: 'Grass-Court Blitz Queen',
+    level: 3,
+    personality: 'aggressive',
+    courtId: 'stadium',
+    rules: { ...R3, games: 4, noAd: false },
+    blurb: 'Forty thousand spectators roar as Zara rushes the net on slick grass.',
+    rivalQuote: 'Blink on grass and my volley is already past your racket!',
+    coachTip: 'Coach Elena: When Zara charges the net, press 2 for an automatic Lob clean over her head!',
+    racketModel: 1,
+  },
+  {
+    chapter: 'Act IV · Golden Mirage',
+    name: 'Sunset Classic',
+    opponent: 'Leo Santos',
+    rivalTitle: 'The Sand Tactician',
+    level: 4,
+    personality: 'tactical',
+    courtId: 'sunset',
+    rules: { ...R3, games: 4, noAd: false },
+    blurb: 'Heavy beach sand tests your stamina against a master of drop shots.',
+    rivalQuote: 'Power means nothing in deep sand — footwork decides champions here.',
+    coachTip: 'Coach Elena: Conserve Stamina! Save Q/E Focus Dash for Leo’s sneaky drop shots near the net.',
+    racketModel: 2,
+  },
+  {
+    chapter: 'Act V · Summit of Titans',
+    name: 'Alpine Masters',
+    opponent: 'Ivan Volkov',
+    rivalTitle: 'Thunder Serve Titan',
+    level: 5,
+    personality: 'aggressive',
+    courtId: 'mountain',
+    rules: { setsToWin: 2, games: 3, tiebreak: true, noAd: true, pace: 1 },
+    blurb: 'Best-of-three semifinal in crisp alpine air against a 220 km/h server.',
+    rivalQuote: 'Thin mountain air makes my Titan Hammer serve unstoppable!',
+    coachTip: 'Coach Elena: Stand behind the baseline on return, build your Super Meter, and counter with Space!',
+    racketModel: 1,
+  },
+  {
+    chapter: 'Finale · The Sovereign Crown',
+    name: 'Cyber Finals',
+    opponent: 'NEXUS-9',
+    rivalTitle: 'Undefeated AI Sovereign',
+    level: 6,
+    personality: 'tactical',
+    courtId: 'cyber',
+    rules: { setsToWin: 2, games: 3, tiebreak: true, noAd: true, pace: 1 },
+    blurb: 'Challenge the undefeated cybernetic champion on ultra-fast Cyber Glass!',
+    rivalQuote: 'PROBABILITY OF HUMAN VICTORY: 3.4%. INITIATING HYPER-RALLY PROTOCOL.',
+    coachTip: 'Coach Elena: Everything you’ve learned leads here! Chain Perfect Hits + Signature Super Shots to break NEXUS-9!',
+    racketModel: 4,
+  },
 ];
 export function stageMatch(i: number, data: AppData): MatchConfig {
   const st = STAGES[i];
@@ -141,10 +224,10 @@ export function stageMatch(i: number, data: AppData): MatchConfig {
     doubles: false,
     courtId: st.courtId,
     rules: st.rules,
-    teams: [[humanSpec(data, 0)], [aiSpec(st.opponent, st.level, st.personality)]],
-    label: `Championship · ${st.name}`,
+    teams: [[humanSpec(data, 0)], [aiSpec(st.opponent, st.level, st.personality, st.racketModel)]],
+    label: `${st.chapter} · ${st.name}`,
     multiplier: multiplierFor(st.level),
-    meta: { stage: i },
+    meta: { stage: i, quote: st.rivalQuote, rivalTitle: st.rivalTitle },
   };
 }
 export const courtUnlocked = (id: CourtId, champStage: number) => (COURTS.find((c) => c.id === id)?.unlock ?? 0) <= champStage;

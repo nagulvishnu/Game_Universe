@@ -17,8 +17,6 @@ export function buildFortress(def: TerritoryDef, parent: THREE.Object3D = W.root
   const city = def.type === 'city', village = def.type === 'village', lair = def.type === 'lair' || def.type === 'ruin', base = def.type === 'base';
   const R = city ? 44 : village ? 0 : lair ? 18 : base ? 28 : def.id.startsWith('outpost') ? 12 : 26; const hh = city ? 12 : 9; const rnd = rng(def.x * 13 + def.z * 7);
   const wc = { col: true, metal: 0.3, rough: 0.7 };
-  const wallP = (len: number, x: number, z: number, rot: number) => { const s = sbox(g, len, hh, 2.6, 0, 0, 0, th.wall, wc); void s; };
-  void wallP;
   if (!village && !lair) {
     const sides: [number, number, number, number][] = [[0, -R, 0, 2 * R + 2.6], [-R, 0, PI / 2, 2 * R + 2.6], [R, 0, PI / 2, 2 * R + 2.6]];
     for (const [x, z, rot, len] of sides) { const h = new THREE.Group(); h.position.set(x, 0, z); h.rotation.y = rot; g.add(h); const gp = h.position; void gp; wallSeg(g, th, x, z, rot, len, hh); }
@@ -91,7 +89,7 @@ function regionProps() {
   { const sp = B(GK(5, 26, 5), M('#6a645c', { rough: 1 }), 120, true), dt = B(GC(0.2, 0.4, 6, 5), M('#2a2018'), 120, true); scatter('dragon', 90, (x, y, z, r) => { const s = 0.7 + r() * 1.3; sp.add(x, y + 10 * s, z, r() * 6, s, s, s); addCircle(x, z, 2.2 * s, y + 20 * s); }, 61, { rmin: 240 }); scatter('dragon', 90, (x, y, z, r) => { if (y > 70) return; dt.add(x, y + 3, z, 0, 1, 1 + r(), 1); }, 62); sp.finish(); dt.finish(); }
   // ---- Celestial
   { const pl = B(GC(0.9, 1, 12, 10), M('#f4f0e0', { rough: 0.35, metal: 0.1 }), 200, true), pc = B(GB(3, 0.7, 3), M('#e8c24a', { metal: 0.8, rough: 0.3 }), 400, true);
-    scatter('celestial', 100, (x, y, z, r) => { if (y < 80) return; const a = pl.add(x, y + 6, z, 0), b = pc.add(x, y + 12.2, z, 0), c = pc.add(x, y + 0.3, z, 0); regDestr('pillar', x, y + 6, z, 1.6, [[pl, a], [pc, b], [pc, c]], addCircle(x, z, 1.1, y + 12), '#f4f0e0'); }, 71, { rmin: 330 }); [pl, pc].forEach((b) => b.finish());
+    scatter('celestial', 100, (x, y, z) => { if (y < 80) return; const a = pl.add(x, y + 6, z, 0), b = pc.add(x, y + 12.2, z, 0), c = pc.add(x, y + 0.3, z, 0); regDestr('pillar', x, y + 6, z, 1.6, [[pl, a], [pc, b], [pc, c]], addCircle(x, z, 1.1, y + 12), '#f4f0e0'); }, 71, { rmin: 330 }); [pl, pc].forEach((b) => b.finish());
     for (let i = 0; i < 16; i++) { const a = -PI / 4 + (i / 16 - 0.5) * 1.4, d = 330 + (i % 5) * 70; const x = Math.cos(a) * d, z = Math.sin(a) * d; const isl = new THREE.Group(); isl.position.set(x, 170 + (i % 4) * 30, z); root.add(isl); mk(isl, GK(14, 20, 8), M('#8a8a96', { rough: 1 }), 0, -9, 0, undefined, [PI, 0, 0]); mk(isl, GC(14, 14, 2, 14), M('#9ac86a', { rough: 1 }), 0, 1, 0); if (i % 2) { scyl(isl, 1, 1, 8, 4, 2, 0, '#f4f0e0'); sdome(isl, 4, 0, 10, 0, '#ffd24a', '#ffcc33'); } mk(isl, GS(0.8, 6, 5), glowM('#fff3a0', 2), 0, 14, 0); const ph = i; W.anim.push((t) => { isl.position.y = 170 + (i % 4) * 30 + Math.sin(t * 0.4 + ph) * 2.5; }); } }
   // ---- Ocean
   { const co = B(GK(0.9, 3.2, 5), M('#ffffff', { rough: 0.7, em: '#331122', ei: 0.4 }), 520), br = B(GS(1, 7, 5), M('#ffffff', { rough: 0.8 }), 160), ke = B(GC(0.12, 0.22, 10, 4), M('#2a7a4a', { em: '#0a3a1a', ei: 0.4 }), 160); const cc = ['#ff6aa0', '#ff9a4a', '#b04aff', '#4affc8', '#ff4a4a'];

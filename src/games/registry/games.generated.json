@@ -533,29 +533,29 @@
     {
       "id": "monster-quest",
       "title": "Monster Quest",
-      "description": "A turn-based creature RPG in the style of the classic monster-catcher games. Pick a starter, battle wild monsters, throw capture orbs, and beat the Gym Leader in each of 8 regions to reach the Championship Tournament.",
+      "description": "Chronicle of the Star Crown v2.0 — 9-chapter creature RPG across 8 Gym regions & Victory Plaza featuring 44 monsters, visible Weapon Relics, Sovereign Synergy Overdrive skills, Mega Evolution, interactive Town Sages, and animated town plazas.",
       "genre": "RPG",
-      "category": "2D",
+      "category": "RPG",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
-        "Turn-Based",
-        "Monster",
-        "Fantasy",
-        "Adventure",
-        "Capture",
-        "Types"
+        "2d",
+        "rpg",
+        "monsters",
+        "turn-based",
+        "story",
+        "adventure"
       ],
       "controls": [
-        "WASD",
-        "1-4",
-        "Enter",
-        "Esc"
+        "WASD / Arrow Keys — Move across Towns & Wild Routes",
+        "Space / Enter / E — Talk to Town Elders & Guild Scouts",
+        "1-4 — Battle Moves",
+        "Q — Sovereign Synergy Overdrive Burst",
+        "E (in Battle) — Mega Evolution"
       ],
-      "featured": true,
+      "featured": false,
       "status": "playable",
-      "developer": "Game Universe",
       "flagship": false,
       "folder": "build-pokemon-inspired-browser-game",
       "external": false,
@@ -566,21 +566,22 @@
     {
       "id": "tennis-masters",
       "title": "Tennis Masters: 3D Arcade Tennis",
-      "description": "Stylized 3D tennis with snappy rallies — pick your shots, charge specials, and outplay the opponent in singles or local versus.",
+      "description": "World Grand Tour v2.0 — Stylized 3D arcade tennis with 6 story chapters, Coach briefings, 5 Signature Racket weapons with unique Super Skills, Focus Dash reflex lunges, animated stadium officials & cities, and split-screen multiplayer.",
       "genre": "Sports",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Sports",
         "Tennis",
         "Arcade",
-        "Multiplayer"
+        "Multiplayer",
+        "Story"
       ],
       "controls": [
-        "P1: WASD, 1-4, Space, Shift",
-        "P2: Arrows"
+        "P1: WASD Move, 1-4 Shots, Space Super Skill, Q/E Focus Dash, Shift Sprint",
+        "P2: Arrows Move, Num1-4 Shots, R-Shift Super Skill, M/Num0 Focus Dash"
       ],
       "featured": false,
       "status": "playable",
@@ -596,23 +597,26 @@
     {
       "id": "chaos-breaker",
       "title": "Chaos Breaker: Anime Weapon Combat Arena",
-      "description": "An anime weapon combat arena — chain light and heavy attacks, charge your blade, and break through waves of enemies in stylish 3D battles.",
+      "description": "Astralis Chronicles v2.0 — 7 legendary Astral Weapons including the Solar Dawn Glaive, 5 fighting styles, 5 mythic arenas including Astralis Sky-City, 5 Story Chronicles with Sanctum Elder mentors, and Chaos Burst posture-shattering combat.",
       "genre": "Action",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Anime",
         "Combat",
         "Arena",
-        "Action"
+        "Action",
+        "Story"
       ],
       "controls": [
-        "WASD",
-        "Mouse",
-        "F",
-        "Space"
+        "WASD Move",
+        "Mouse Light/Deflect",
+        "F Heavy",
+        "E/R Specials",
+        "X Chaos Burst",
+        "1-7 Weapons"
       ],
       "featured": false,
       "status": "playable",
@@ -628,12 +632,12 @@
     {
       "id": "colossus-mech-combat",
       "title": "Colossus: Age of Titans",
-      "description": "Pilot a colossal mech against towering kaiju — attack, aim, dash and jump through massive battles in the Age of Titans.",
+      "description": "Pilot 11 customizable colossal mechs—including the Astral Seraph—armed with 17 heavy weapons, orbiting Aegis Strike Drones, EDF Tactical Command comms, allied Aegis Batteries & Valkyrie VTOLs, 9 destructible arenas including Orbital Sky-Bastion, 12 campaign operations, and 31 Kaiju & Titan bosses.",
       "genre": "Action",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Mech",
         "Kaiju",
@@ -645,8 +649,8 @@
         "Mouse",
         "LMB",
         "RMB",
-        "Space",
-        "Shift"
+        "1-3 / Q",
+        "X Drone"
       ],
       "featured": false,
       "status": "playable",
@@ -662,30 +666,28 @@
     {
       "id": "demon-lord-simulator",
       "title": "Demon Lord Simulator",
-      "description": "Rule your own dark realm as the demon lord — grow your power, command from the throne, and become an unstoppable force.",
-      "genre": "Simulation",
-      "category": "3D",
+      "description": "Command the Demon Realm in v2.0 Sovereign of the Eclipse — an open-world 3D dark-fantasy action RPG and grand strategy simulator. Wield the Abyssal Scythe and Mythic relics, unleash Soul Eclipse and Cataclysm, lead 8 Demon Generals and 5 Ocean Commanders, forge decrees in Nox Infernum's Grand Soul Forge, and conquer 22 territories and 8 world bosses.",
+      "genre": "Open-World Action RPG & Strategy",
+      "category": "Open-World Action RPG & Strategy",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
-        "Demon",
-        "Simulator",
-        "Dark Fantasy",
-        "3D"
+        "3d",
+        "open-world",
+        "action-rpg",
+        "strategy",
+        "dark-fantasy",
+        "kingdom-management"
       ],
       "controls": [
-        "WASD",
-        "Mouse",
-        "Arrow keys",
-        "Space",
-        "Tab",
-        "M"
+        "WASD — Move · Space ×2 / C — Flight · Shift — Sprint · Z — Dodge",
+        "LMB / RMB / F — Light, Heavy & Weapon Flurry · B — Soul Eclipse",
+        "E / R / Q / V / T — Fireball, Beam, Teleport, Cataclysm, Awakened Form",
+        "G / X — Summon Demon Army & Dragon · H — Interact · Tab — Royal Command · I — Armory · M — World Map"
       ],
       "featured": false,
       "status": "playable",
-      "developer": "Game Universe",
-      "releaseDate": "2026-11-12",
       "flagship": false,
       "folder": "demon-lord-simulator-development",
       "external": false,

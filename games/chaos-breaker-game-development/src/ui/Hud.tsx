@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { bridge, useGame, useHud } from '../game/store';
-import { WEAPONS } from '../game/data/weapons';
+import { WEAPON_ORDER, WEAPONS } from '../game/data/weapons';
 import { STYLES } from '../game/data/world';
 import { input } from '../game/input';
 import { W, toScreen } from '../game/world';
@@ -98,11 +98,24 @@ export default function Hud() {
         <div className="text-center text-[9px] tracking-[.4em] text-zinc-400 mt-0.5">{h.boss.stagger ? 'POSTURE BROKEN' : 'POSTURE'}</div></div>}
       {h.hint && <div className={`absolute left-1/2 -translate-x-1/2 ${h.boss && !touch ? 'bottom-32' : 'bottom-20 md:bottom-8'} disp text-xs md:text-sm tracking-[.3em] text-amber-200 px-4 py-1 panel ult-ready`}>{h.hint}</div>}
       {/* skills */}
-      {!touch && <div className="absolute left-3 bottom-3 md:left-6 md:bottom-5 flex gap-2 items-end">
-        <Skill k={keyLabel(keys.spec1)} label={sk1.name.split(' ').slice(-1)[0]} cd={h.cds[0]} color={hex(w.color)} />
-        <Skill k={keyLabel(keys.spec2)} label={sk2.name.split(' ').slice(-1)[0]} cd={h.cds[1]} color={hex(w.color)} />
-        <Skill k={keyLabel(keys.dodge)} label="Dodge" cd={Math.min(1, h.cds[2] * 5)} color="#58d8ff" />
-        <Skill k={keyLabel(keys.deflect)} label="Deflect" cd={Math.min(1, h.deflectCd * 3)} color="#ffd34d" />
+      {!touch && <div className="absolute left-3 bottom-3 md:left-6 md:bottom-5 flex flex-col gap-1.5">
+        <div className="flex gap-1 items-center">
+          {WEAPON_ORDER.map((wid, idx) => {
+            const wp = WEAPONS[wid], active = wid === weaponId;
+            return (
+              <div key={wid} className="px-1.5 py-0.5 text-[9px] disp font-bold border transition-all" style={{ borderColor: active ? hex(wp.color) : 'rgba(255,255,255,.15)', background: active ? 'rgba(255,196,61,.18)' : 'rgba(0,0,0,.55)', color: active ? hex(wp.color2) : '#889' }}>
+                {idx + 1}·{wp.name.split(' ')[0].slice(0, 4)}
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex gap-2 items-end">
+          <Skill k={keyLabel(keys.spec1)} label={sk1.name.split(' ').slice(-1)[0]} cd={h.cds[0]} color={hex(w.color)} />
+          <Skill k={keyLabel(keys.spec2)} label={sk2.name.split(' ').slice(-1)[0]} cd={h.cds[1]} color={hex(w.color)} />
+          <Skill k={keyLabel(keys.burst)} label="Burst" cd={Math.min(1, h.burstCd)} color="#36e8ff" ready={h.burstCd <= 0 && h.stam >= 22} />
+          <Skill k={keyLabel(keys.dodge)} label="Dodge" cd={Math.min(1, h.cds[2] * 5)} color="#58d8ff" />
+          <Skill k={keyLabel(keys.deflect)} label="Deflect" cd={Math.min(1, h.deflectCd * 3)} color="#ffd34d" />
+        </div>
       </div>}
       {/* popups */}
       {pop && <div key={pop.id} className={pop.kind === 'perfect' ? 'pop-perfect text-center' : 'pop-gold'}>{pop.text}{pop.sub && <span className="pop-sub">{pop.sub}</span>}</div>}

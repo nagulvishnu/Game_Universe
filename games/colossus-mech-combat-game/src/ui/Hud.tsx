@@ -48,17 +48,40 @@ export function Hud() {
       {h.beacon >= 0 && <div className="w-64"><Bar value={h.beacon} max={1} color="#ffc84a" label="BEACON INTEGRITY" text={`${Math.round(h.beacon * 100)}%`} h={7} /></div>}
     </div>
 
+    {/* top left: live EDF Command Comms */}
+    <AnimatePresence>
+      {h.comms && !h.cine && (
+        <motion.div
+          key={h.comms.callsign + h.comms.text.slice(0, 18)}
+          initial={{ x: -30, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: -30, opacity: 0 }}
+          className="absolute top-3 left-3 w-[min(86vw,350px)] panel cut-sm px-3 py-2 border-l-2"
+          style={{ borderLeftColor: h.comms.color }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[.62rem] font-black tracking-[.18em]" style={{ color: h.comms.color }}>
+              ◉ {h.comms.callsign}
+            </span>
+            <span className="text-[.58rem] opacity-65 truncate">{h.comms.name}</span>
+          </div>
+          <div className="text-xs leading-snug opacity-92 mt-1">{h.comms.text}</div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+
     {/* top right */}
     <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
       <div className="flex gap-2 items-center pointer-events-auto" data-ui><div className="text-right panel cut-sm px-3 py-1"><div className="text-lg font-black tabular-nums leading-none">{h.score.toLocaleString()}</div><div className="h-label !text-[.55rem]">SCORE · {fmtTime(h.time)} · KILLS {h.kills}</div></div>
         <button data-ui className="w-10 h-10 panel cut-sm text-lg hover:bg-cyan-400/30" onClick={() => setPaused(true)}>❚❚</button></div>
+      {h.allies > 0 && !h.cine && <div className="text-[.6rem] font-bold tracking-widest text-cyan-200/85 bg-black/45 px-2 py-0.5 border border-cyan-400/25">EDF GRID · {h.allies} UNITS ONLINE</div>}
       {s.fps && <div className="text-xs text-lime-300">{h.fps} FPS</div>}
       {h.combo > 2 && <div className="text-right"><div className="text-3xl font-black text-amber-300 italic" style={{ textShadow: '0 0 12px rgba(255,170,0,.8)' }}>{h.combo} HIT</div><div className="h-label !text-[.55rem]">DAMAGE +{Math.min(25, h.combo)}%</div></div>}
     </div>
 
     {/* bottom left vitals */}
     <div className="absolute left-3 bottom-3 w-[min(46vw,330px)] panel cut p-3 grid gap-2" style={hidden}>
-      <div className="flex justify-between items-center"><span className="font-black tracking-[.2em] text-sm">{h.mechName}</span>{h.alt && <span className="text-[.6rem] font-black text-amber-300 pulse tracking-widest">{h.alt.toUpperCase()} {Math.ceil(h.transformT)}s</span>}</div>
+      <div className="flex justify-between items-center"><span className="font-black tracking-[.2em] text-sm">{h.mechName}</span><div className="flex gap-2 items-center">{h.droneT > 0 && <span className="text-[.58rem] font-black text-cyan-300 pulse tracking-wider">DRONE {Math.ceil(h.droneT)}s</span>}{h.alt && <span className="text-[.6rem] font-black text-amber-300 pulse tracking-widest">{h.alt.toUpperCase()} {Math.ceil(h.transformT)}s</span>}</div></div>
       <Bar value={h.hp} max={h.maxHp} color={hp < 0.3 ? '#ff4a66' : '#6dff9a'} label="HULL" text={`${Math.ceil(h.hp)}/${Math.ceil(h.maxHp)}`} h={9} />
       <Bar value={h.armor} max={h.maxArmor} color="#ffc84a" label="ARMOR" text={`${Math.ceil(h.armor)}`} h={6} />
       <Bar value={h.en} max={h.maxEn} color="#4fd8ff" label="ENERGY" text={`${Math.ceil(h.en)}`} h={6} />
@@ -66,11 +89,12 @@ export function Hud() {
     </div>
 
     {/* bottom center weapons + abilities */}
-    {!touch && <div className="absolute left-1/2 bottom-3 -translate-x-1/2 flex items-end gap-3 max-w-[96vw]" style={hidden}>
-      <div className="grid gap-1 w-44">{h.weapons.map((w, i) => <div key={i} className={`px-2 py-1 cut-sm text-[.65rem] font-bold tracking-wider flex justify-between ${i === h.wi ? 'bg-amber-400/30 border border-amber-300' : 'panel opacity-70'}`}><span className="truncate">{WEAPONS[w]?.name}</span>{i === h.wi && <span className="text-amber-200">◄</span>}</div>)}<div className="h-1 bg-white/10"><div className="h-full bg-amber-300" style={{ width: `${h.wcd * 100}%` }} /></div><div className="text-[.55rem] opacity-60 text-center">[{keyName(b.switch)}] SWITCH WEAPON</div></div>
+    {!touch && <div className="absolute left-1/2 bottom-3 -translate-x-1/2 flex items-end gap-2.5 max-w-[96vw]" style={hidden}>
+      <div className="grid gap-1 w-44">{h.weapons.map((w, i) => <div key={i} className={`px-2 py-1 cut-sm text-[.65rem] font-bold tracking-wider flex justify-between ${i === h.wi ? 'bg-amber-400/30 border border-amber-300' : 'panel opacity-70'}`}><span className="truncate"><span className="opacity-60 mr-1">{i + 1}</span>{WEAPONS[w]?.name}</span>{i === h.wi && <span className="text-amber-200">◄</span>}</div>)}<div className="h-1 bg-white/10"><div className="h-full bg-amber-300" style={{ width: `${h.wcd * 100}%` }} /></div><div className="text-[.55rem] opacity-60 text-center">[1-3 / {keyName(b.switch)}] WEAPONS</div></div>
       <Ability k="⇧" name="Dash" p={h.dashCd} color="#4fd8ff" icon="⚡" sub="DASH" />
       <Ability k={keyName(b.guard)} name="Guard" p={1} color={h.guardCd ? '#ffb23a' : '#6dff9a'} icon="◈" sub="GUARD / PARRY" />
       <Ability k={keyName(b.special)} name={h.specialName} p={h.special} color="#ffb23a" icon="✦" sub={h.specialName} />
+      <Ability k={keyName(b.drone || 'KeyX')} name="Aegis Drone" p={h.droneT > 0 ? 1 : h.droneCd} color="#7ef6ff" icon="❖" sub={h.droneT > 0 ? `ACTIVE ${Math.ceil(h.droneT)}s` : 'AEGIS DRONE'} />
       <Ability k={keyName(b.transform)} name={h.altName} p={h.transformT > 0 ? 1 : h.transformCd} color="#d27bff" icon="✺" sub={h.altName} />
       <div className="flex flex-col items-center gap-1" style={{ width: 70 }}><div className="relative cut-sm" style={{ width: 62, height: 62, background: `conic-gradient(#ff4a66 ${h.ult * 3.6}deg, rgba(255,255,255,.1) 0)`, padding: 3, boxShadow: h.ult >= 100 ? '0 0 22px #ff4a66' : 'none', animation: h.ult >= 100 ? 'pulse .6s infinite' : 'none' }}><div className="w-full h-full cut-sm flex items-center justify-center text-2xl" style={{ background: '#150a10' }}>☄</div><div className="absolute -top-1 -right-1 text-[.6rem] font-black px-1 bg-black/80 border border-red-300/60">{keyName(b.ultimate)}</div></div><div className="text-[.55rem] tracking-wider text-center opacity-90 leading-tight">{h.ult >= 100 ? 'ULTIMATE READY' : `${Math.floor(h.ult)}%`}</div></div>
     </div>}
@@ -111,7 +135,7 @@ export function PauseMenu() {
 const BTNS: { id: string; label: string; r: number; b: number; size: number; act: string }[] = [
   { id: 'attack', label: 'FIRE', r: 24, b: 28, size: 96, act: 'attack' }, { id: 'jump', label: 'JUMP', r: 136, b: 34, size: 64, act: 'jump' }, { id: 'dash', label: 'DASH', r: 30, b: 140, size: 64, act: 'dash' },
   { id: 'special', label: 'SPEC', r: 108, b: 118, size: 62, act: 'special' }, { id: 'ult', label: 'ULT', r: 190, b: 100, size: 62, act: 'ultimate' }, { id: 'switch', label: 'WPN', r: 22, b: 220, size: 54, act: 'switch' },
-  { id: 'lock', label: 'LOCK', r: 92, b: 205, size: 54, act: 'lock' }, { id: 'guard', label: 'GUARD', r: 172, b: 182, size: 54, act: 'guard' }, { id: 'tf', label: 'MODE', r: 240, b: 30, size: 54, act: 'transform' }, { id: 'vent', label: 'VENT', r: 250, b: 100, size: 48, act: 'reload' },
+  { id: 'lock', label: 'LOCK', r: 92, b: 205, size: 54, act: 'lock' }, { id: 'guard', label: 'GUARD', r: 172, b: 182, size: 54, act: 'guard' }, { id: 'tf', label: 'MODE', r: 240, b: 30, size: 54, act: 'transform' }, { id: 'drone', label: 'DRN', r: 250, b: 162, size: 50, act: 'drone' }, { id: 'vent', label: 'VENT', r: 250, b: 100, size: 48, act: 'reload' },
 ];
 export function TouchControls() {
   const s = useStore(st => st.settings); const set = useStore(st => st.setSettings); const paused = useStore(st => st.paused); const [act, setAct] = useState<Record<string, boolean>>({}); const joyRef = useRef<HTMLDivElement>(null); const [knob, setKnob] = useState({ x: 0, y: 0 });

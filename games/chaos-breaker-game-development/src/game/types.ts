@@ -1,8 +1,8 @@
 // Shared types for CHAOS BREAKER
-export type WeaponId = 'inferno' | 'thunder' | 'void' | 'glacier' | 'plasma' | 'titan';
+export type WeaponId = 'inferno' | 'thunder' | 'void' | 'glacier' | 'plasma' | 'titan' | 'solar';
 export type StyleId = 'berserker' | 'samurai' | 'assassin' | 'arcane' | 'juggernaut';
 export type Elem = 'fire' | 'lightning' | 'void' | 'ice' | 'plasma' | 'earth' | 'phys';
-export type ArenaId = 'citadel' | 'forge' | 'sanctuary' | 'coliseum';
+export type ArenaId = 'citadel' | 'forge' | 'sanctuary' | 'coliseum' | 'astralis';
 export type ModeId = 'training' | 'survival' | 'elite' | 'boss' | 'mastery' | 'endless';
 export type EnemyId = 'knight' | 'assassin' | 'brute' | 'mage' | 'hunter' | 'executioner';
 export type BossId = 'iron' | 'storm' | 'titan';
@@ -72,6 +72,17 @@ export interface ArenaDef {
 }
 
 export interface Challenge { id: string; label: string; stat: StatKey; target: number; reward: 'skin' | 'combo' | 'awaken'; rewardLabel: string }
+export interface StoryChapter {
+  act: string;
+  title: string;
+  arena: ArenaId;
+  mode: ModeId;
+  weaponRec: WeaponId;
+  mentor: string;
+  mentorRole: string;
+  quote: string;
+  synopsis: string;
+}
 export type StatKey = 'perfects' | 'maxCombo' | 'kills' | 'counters' | 'specials' | 'ults' | 'airHits' | 'chain';
 export type WStats = Record<StatKey, number>;
 export interface ScoreEntry { name: string; score: number; mode: ModeId; weapon: WeaponId; wave: number; date: number }

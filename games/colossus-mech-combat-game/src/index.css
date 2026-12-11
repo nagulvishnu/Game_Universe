@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./";
 
 :root { --cy: #4fd8ff; --am: #ffb23a; --rd: #ff4a66; --gr: #6dff9a; --bg: #04070d; }
 html, body, #root { height: 100%; margin: 0; background: var(--bg); overflow: hidden; color: #dff4ff; user-select: none; -webkit-user-select: none; touch-action: none;

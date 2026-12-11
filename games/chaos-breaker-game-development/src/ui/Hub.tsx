@@ -5,31 +5,35 @@ import { ARENAS, MODES, CHALLENGES } from '../game/data/world';
 import { startRun } from '../game/modes';
 import { lockPointer } from '../game/input';
 import { initAudio, setMusic, sfx } from '../game/audio';
-import { Armory, ArenaCards, ControlsPanel, ModeCards, ScoreTable, SettingsPanel, TrainingPanel, hex } from './common';
-import { ModeId } from '../game/types';
+import { Armory, ArenaCards, ChroniclesPanel, ControlsPanel, ModeCards, ScoreTable, SettingsPanel, TrainingPanel, hex } from './common';
+import { ArenaId, ModeId, WeaponId } from '../game/types';
 
 let splashDone = false;
-const TABS = [['play', 'Battle'], ['armory', 'Armory'], ['scores', 'Records'], ['settings', 'Settings'], ['controls', 'Controls']] as const;
+const TABS = [['play', 'Battle'], ['chronicles', 'Chronicles'], ['armory', 'Armory'], ['scores', 'Records'], ['settings', 'Settings'], ['controls', 'Controls']] as const;
 
 export default function Hub() {
   const st = useGame(); const [splash, setSplashRaw] = useState(!splashDone); const setSplash = (v: boolean) => { splashDone = !v; setSplashRaw(v); }; const [sm, setSm] = useState<ModeId | 'all'>('survival');
-  const go = (mode = st.mode, arena = st.arena) => { splashDone = true; initAudio(); sfx.start(); startRun(mode, arena); lockPointer(); };
+  const go = (mode: ModeId = st.mode, arena: ArenaId = st.arena, weapon?: WeaponId) => {
+    splashDone = true;
+    if (weapon) st.set({ weapon });
+    initAudio(); sfx.start(); startRun(mode, arena); lockPointer();
+  };
   const w = WEAPONS[st.weapon];
   if (splash) return (
     <div className="absolute inset-0 flex flex-col justify-between p-5 md:p-10 pointer-events-none" style={{ background: 'linear-gradient(90deg, rgba(5,2,8,.92) 0%, rgba(5,2,8,.55) 45%, transparent 75%)' }}>
       <div className="pointer-events-auto max-w-xl fade-in">
-        <p className="disp text-[11px] md:text-xs tracking-[.5em] text-amber-300/90">Anime weapon-combat arena</p>
+        <p className="disp text-[11px] md:text-xs tracking-[.5em] text-amber-300/90">Anime weapon-combat arena · v2.0 Astralis</p>
         <h1 className="title-main text-5xl sm:text-6xl md:text-8xl mt-2">CHAOS<br />BREAKER</h1>
-        <p className="mt-4 text-sm md:text-base text-zinc-300 max-w-md">Six legendary weapons. Five fighting styles. One rule: <b className="text-amber-300">deflect at the last instant</b> and turn every enemy blow into your counter.</p>
+        <p className="mt-4 text-sm md:text-base text-zinc-300 max-w-md">Seven legendary Astral Weapons. Five fighting styles. Five mythic arenas. <b className="text-amber-300">Deflect at the last instant</b> or unleash <b className="text-cyan-300">Chaos Burst</b> to shatter every foe.</p>
         <div className="mt-6 flex flex-col gap-3 w-72">
           <button className="btn primary text-lg" onClick={() => go('survival', 'citadel')}>⚔ Quick Battle</button>
-          <button className="btn" onClick={() => { initAudio(); setMusic(0, 1); sfx.ui(); setSplash(false); }}>Combat Hub</button>
-          <button className="btn" onClick={() => { initAudio(); sfx.ui(); st.set({ hubTab: 'scores' }); setSplash(false); }}>High Scores</button>
+          <button className="btn" onClick={() => { initAudio(); setMusic(0, 1); sfx.ui(); st.set({ hubTab: 'chronicles' }); setSplash(false); }}>📜 Story Chronicles</button>
+          <button className="btn" onClick={() => { initAudio(); setMusic(0, 1); sfx.ui(); st.set({ hubTab: 'play' }); setSplash(false); }}>Combat Hub &amp; Armory</button>
         </div>
         <div className="mt-6 panel p-3 text-xs text-zinc-300 max-w-md leading-6">
           <div className="disp text-amber-300 mb-1 text-[11px]">Quick controls</div>
           <span className="key">WASD</span> move · <span className="key">LMB</span> light · <span className="key">F</span> heavy (hold = charge) · <span className="key">RMB</span> <b className="text-amber-300">deflect</b><br />
-          <span className="key">Q</span> dodge · <span className="key">E</span><span className="key">R</span> specials · <span className="key">V</span> ultimate · <span className="key">T</span> awaken · <span className="key">1-6</span> weapons<br />
+          <span className="key">Q</span> dodge · <span className="key">E</span><span className="key">R</span> specials · <span className="key">X</span> <b className="text-cyan-300">chaos burst</b> · <span className="key">V</span> ult · <span className="key">T</span> awaken · <span className="key">1-7</span> weapons<br />
           <span className="key">Tab</span> combat menu · <span className="key">M</span> arenas · <span className="key">C</span> lock-on · <span className="key">Esc</span> pause · touch controls appear on mobile
         </div>
       </div>
@@ -57,6 +61,7 @@ export default function Hub() {
             <h3 className="disp text-sm text-amber-300">Arena</h3><ArenaCards />
             <div className="text-[11px] text-zinc-500">Best {MODES.find(m => m.id === st.mode)?.name}: <b className="text-amber-300">{(st.save.best[st.mode] ?? 0).toLocaleString()}</b></div>
           </>}
+          {st.hubTab === 'chronicles' && <ChroniclesPanel onLaunch={(m, a, wp) => go(m, a, wp)} />}
           {st.hubTab === 'armory' && <Armory />}
           {st.hubTab === 'scores' && <div className="panel p-4"><div className="flex gap-1 flex-wrap mb-3">{(['all', ...MODES.map(m => m.id)] as const).filter(m => m !== 'training').map(m => <button key={m} className={`tab ${sm === m ? 'on' : ''}`} onClick={() => setSm(m as ModeId | 'all')}>{m}</button>)}</div><ScoreTable mode={sm} /></div>}
           {st.hubTab === 'settings' && <SettingsPanel />}

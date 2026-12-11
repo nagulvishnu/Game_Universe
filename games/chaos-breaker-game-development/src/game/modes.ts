@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ArenaId, EnemyId, ModeId } from './types';
-import { BOSS_ORDER, BOSSES, CHALLENGES, ENEMIES, WAVES } from './data/world';
+import { BOSS_ORDER, BOSSES, CHALLENGES, ENEMIES, STORY_CHAPTERS, WAVES } from './data/world';
 import { W, rand } from './world';
 import { bridge, useGame } from './store';
 import { sfx, setMusic, stopMusic } from './audio';
@@ -22,8 +22,10 @@ export function startRun(mode: ModeId, arena: ArenaId) {
   W.cine = null; W.slowT = 0; W.hitStop = 0; W.dim = 0; curMult = { hp: 1, dmg: 1, speed: 1 };
   st.set({ screen: 'playing', result: null, runId: st.runId + 1, mode, arena });
   const names: Record<ModeId, string> = { training: 'TRAINING', survival: 'SURVIVAL', elite: 'ELITE CHALLENGE', boss: 'BOSS RUSH', mastery: 'WEAPON MASTERY', endless: 'ENDLESS ARENA' };
-  bridge.banner(names[mode], mode === 'training' ? 'Master your weapon' : 'Perfect your deflection'); sfx.start();
-  setMusic(W.arena ? ({ citadel: 0, forge: 1, sanctuary: 2, coliseum: 3 }[arena]) : 0, mode === 'training' ? 1 : 2);
+  const chap = STORY_CHAPTERS.find(c => c.arena === arena && c.mode === mode);
+  bridge.banner(chap ? chap.title.toUpperCase() : names[mode], chap ? chap.act.toUpperCase() : mode === 'training' ? 'Master your weapon' : 'Perfect your deflection'); sfx.start();
+  if (chap) bridge.toast(`${chap.mentor}: "${chap.quote}"`);
+  setMusic(W.arena ? ({ citadel: 0, forge: 1, sanctuary: 2, coliseum: 3, astralis: 4 }[arena]) : 0, mode === 'training' ? 1 : 2);
   if (mode === 'training') { W.run.timer = .4; }
 }
 export function restartRun() { const s = useGame.getState(); startRun(s.mode, s.arena); }
@@ -54,7 +56,7 @@ function nextWave() {
     queue(L[w - 1]); curMult = { hp: 1.15 + w * .08, dmg: 1.1 + w * .05, speed: 1.05 + w * .02 }; bridge.banner(`ROUND ${w}`, 'ELITE');
   } else if (mode === 'boss') {
     const id = BOSS_ORDER[w - 1]; r.toSpawn.push({ id, delay: .6 }); curMult = { hp: 1, dmg: 1, speed: 1 }; r.bossIdx = w - 1;
-    bridge.banner(BOSSES[id].name.toUpperCase(), `BOSS ${ROMAN[w]} / III`); setMusic(({ citadel: 0, forge: 1, sanctuary: 2, coliseum: 3 })[useGame.getState().arena], 3);
+    bridge.banner(BOSSES[id].name.toUpperCase(), `BOSS ${ROMAN[w]} / III`); setMusic(({ citadel: 0, forge: 1, sanctuary: 2, coliseum: 3, astralis: 4 })[useGame.getState().arena], 3);
   } else if (mode === 'mastery') {
     const lst = WAVES[(w + 1) % WAVES.length].filter(g => g.id !== 'executioner' || w > 2); queue(lst); curMult = { hp: 1, dmg: .9, speed: 1 }; bridge.banner(`TRIAL ${w}`, 'COMPLETE THE WEAPON CHALLENGES');
   }

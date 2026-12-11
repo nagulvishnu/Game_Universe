@@ -1,10 +1,10 @@
 {
   "id": "tennis-masters",
   "title": "Tennis Masters: 3D Arcade Tennis",
-  "description": "Stylized 3D tennis with snappy rallies — pick your shots, charge specials, and outplay the opponent in singles or local versus.",
+  "description": "World Grand Tour v2.0 — Stylized 3D arcade tennis with 6 story chapters, Coach briefings, 5 Signature Racket weapons with unique Super Skills, Focus Dash reflex lunges, animated stadium officials & cities, and split-screen multiplayer.",
   "genre": "Sports",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,
@@ -12,11 +12,12 @@
     "Sports",
     "Tennis",
     "Arcade",
-    "Multiplayer"
+    "Multiplayer",
+    "Story"
   ],
   "controls": [
-    "P1: WASD, 1-4, Space, Shift",
-    "P2: Arrows"
+    "P1: WASD Move, 1-4 Shots, Space Super Skill, Q/E Focus Dash, Shift Sprint",
+    "P2: Arrows Move, Num1-4 Shots, R-Shift Super Skill, M/Num0 Focus Dash"
   ],
   "status": "playable",
   "developer": "Game Universe",

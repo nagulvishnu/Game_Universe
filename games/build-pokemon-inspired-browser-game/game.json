@@ -1,14 +1,17 @@
 {
   "id": "monster-quest",
   "title": "Monster Quest",
-  "description": "A turn-based creature RPG in the style of the classic monster-catcher games. Pick a starter, battle wild monsters, throw capture orbs, and beat the Gym Leader in each of 8 regions to reach the Championship Tournament.",
+  "description": "Chronicle of the Star Crown v2.0 — 9-chapter creature RPG across 8 Gym regions & Victory Plaza featuring 44 monsters, visible Weapon Relics, Sovereign Synergy Overdrive skills, Mega Evolution, interactive Town Sages, and animated town plazas.",
   "genre": "RPG",
-  "category": "2D",
-  "entry": "dist/index.html",
-  "version": "0.1.0",
-  "developer": "Game Universe",
-  "tags": ["Turn-Based", "Monster", "Fantasy", "Adventure", "Capture", "Types"],
-  "controls": ["WASD", "1-4", "Enter", "Esc"],
-  "featured": true,
-  "status": "playable"
+  "engine": "Canvas 2D",
+  "version": "2.0.0",
+  "controls": [
+    "WASD / Arrow Keys — Move across Towns & Wild Routes",
+    "Space / Enter / E — Talk to Town Elders & Guild Scouts",
+    "1-4 — Battle Moves",
+    "Q — Sovereign Synergy Overdrive Burst",
+    "E (in Battle) — Mega Evolution"
+  ],
+  "tags": ["2d", "rpg", "monsters", "turn-based", "story", "adventure"],
+  "entry": "dist/index.html"
 }

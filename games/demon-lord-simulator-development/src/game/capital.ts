@@ -47,6 +47,9 @@ function hall(parent: THREE.Group) {
   addInteract({ id: 'table', kind: 'table', x: 0, y: 1, z: -2.4, r: 7, label: 'Royal Command Table — open the Command Interface' });
   addInteract({ id: 'throne', kind: 'throne', x: 0, y: 4, z: -31, r: 6, label: 'Sit upon the Demon Throne' });
   addInteract({ id: 'council', kind: 'council', x: -13, y: 1, z: -10, r: 5, label: 'Convene / Dismiss the Royal Council' });
+  scyl(g, 0.9, 1.2, 1.5, 13, 0, -8.2, '#1a1224', { col: true, metal: 0.7 }); mk(g, GT(0.95, 0.08, 5, 20), glowM('#e8c24a', 2), 13, 1.9, -8.2, undefined, [Math.PI / 2, 0, 0]);
+  const tome = mk(g, GS(0.38, 8, 6), glowM('#d94bff', 2.8), 13, 2.4, -8.2); W.anim.push((t) => { tome.position.y = 2.4 + Math.sin(t * 2.2) * 0.14; });
+  addInteract({ id: 'vizier_malphas', kind: 'advisor', data: 'malphas', x: 13, y: 1, z: -10, r: 5.5, label: 'Speak with Grand Vizier Malphas — Imperial Lore & Counsel' });
   addInteract({ id: 'dungeon_down', kind: 'dungeon_down', x: -27, y: 1, z: 38, r: 5, label: 'Descend to the Royal Dungeons & Treasury' });
   sbox(g, 8, 0.6, 6, -27, 0, 40, '#0a0a10', { metal: 0.5 }); mk(g, GT(3, 0.2, 6, 24), glowM('#8a4bff', 2.4), -27, 3.2, 38, undefined, [0, 0, 0]); mk(g, GS(0.9, 8, 6), glowM('#8a4bff', 3), -27, 3.2, 38);
   const council = GENERALS.length; for (let i = 0; i < council; i++) { const a = Math.PI + (i + 0.5) * (Math.PI / council); const x = Math.cos(a) * 15, z = -8 + Math.sin(a) * 15; W.council.push({ x, z, yaw: Math.atan2(-x, -(z + 8)) }); }
@@ -98,10 +101,34 @@ function dungeon(parent: THREE.Group) {
   addInteract({ id: 'treasure', kind: 'treasure', x: 0, y: DUNGEON.y + 1, z: -48, r: 9, label: 'Royal Treasure Chamber' });
 }
 
+function soulForge(parent: THREE.Group) {
+  const fx = -78, fz = -12; const g = new THREE.Group(); g.position.set(fx, 0, fz); parent.add(g);
+  scyl(g, 13.5, 15, 1.1, 0, 0, 0, '#1c1424', { col: true, seg: 24, metal: 0.6 });
+  scyl(g, 11.5, 11.5, 0.2, 0, 1.1, 0, '#2c1038', { seg: 24, em: '#d94bff', ei: 0.45 });
+  scyl(g, 3.6, 4.2, 1.8, 0, 1.1, 0, '#140c18', { col: true, seg: 18, metal: 0.8 });
+  scyl(g, 3.0, 3.0, 0.25, 0, 2.85, 0, '#ff5a1a', { seg: 18, em: '#ff6a1a', ei: 2.2 });
+  sbox(g, 2.8, 1.3, 1.4, 0, 1.2, 5.4, '#120d18', { col: true, metal: 0.9, rough: 0.2 });
+  sbox(g, 3.4, 0.45, 1.6, 0, 2.5, 5.4, '#c8a040', { metal: 0.95, rough: 0.2, em: '#ff6a1a', ei: 0.35 });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4; const px = Math.cos(a) * 11, pz = Math.sin(a) * 11;
+    scyl(g, 1.1, 1.3, 11, px, 1, pz, OB, { col: true, seg: 8 });
+    scone(g, 1.6, 4, px, 12, pz, '#d94bff', 6, { em: '#d94bff', ei: 0.8 });
+    brazier(g, Math.cos(a) * 8.2, 1.1, Math.sin(a) * 8.2, i % 2 ? '#d94bff' : '#ff6a2a', 0.95);
+  }
+  const arm = new THREE.Group(); arm.position.set(0, 7.6, 0); g.add(arm);
+  const r1 = mk(arm, GT(4.1, 0.14, 6, 36), glowM('#d94bff', 2.4));
+  const r2 = mk(arm, GT(2.9, 0.1, 6, 32), glowM('#ffd24a', 2.2));
+  const core = mk(arm, GS(0.95, 12, 10), glowM('#ff3a7a', 3));
+  W.anim.push((t) => { r1.rotation.set(t * 0.55, t * 0.35, 0); r2.rotation.set(-t * 0.4, t * 0.7, t * 0.25); core.scale.setScalar(1 + Math.sin(t * 3.2) * 0.1); });
+  const l = new THREE.PointLight('#d94bff', 650, 48, 1.7); l.position.set(fx, 8, fz); parent.add(l);
+  const lb = label('GRAND SOUL FORGE', '#f3c4ff', 0.85); lb.position.set(0, 16.5, 0); g.add(lb);
+  addInteract({ id: 'soul_forge', kind: 'advisor', data: 'vulkar', x: fx, y: 1, z: fz + 6, r: 7.5, label: 'Grand Soul Forge — Speak with Forgemaster Vulkar' });
+}
+
 export function buildCapital(scene: THREE.Group) {
   const cap = new THREE.Group(); scene.add(cap);
-  hall(cap); GENERALS.forEach((_, i) => generalHQ(cap, i)); COMMANDERS.forEach((_, i) => oceanHQ(cap, i)); dungeon(cap);
-  occ.push({ x: -68, z: -78, r: 14 }, { x: 68, z: -78, r: 14 }, { x: 0, z: -108, r: 24 }, { x: -85, z: 62, r: 24 }, { x: 88, z: 66, r: 28 }, { x: 105, z: -48, r: 30 });
+  hall(cap); GENERALS.forEach((_, i) => generalHQ(cap, i)); COMMANDERS.forEach((_, i) => oceanHQ(cap, i)); dungeon(cap); soulForge(cap);
+  occ.push({ x: -78, z: -12, r: 22 }, { x: -68, z: -78, r: 14 }, { x: 68, z: -78, r: 14 }, { x: 0, z: -108, r: 24 }, { x: -85, z: 62, r: 24 }, { x: 88, z: 66, r: 28 }, { x: 105, z: -48, r: 30 });
   // outer wall
   const N = 62; for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2; const deg = ((a * 180) / Math.PI + 360) % 360; if (deg < 7 || deg > 353 || Math.abs(deg - 90) < 7 || Math.abs(deg - 270) < 7 || (deg > 138 && deg < 222)) continue;

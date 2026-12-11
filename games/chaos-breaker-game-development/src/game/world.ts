@@ -33,7 +33,7 @@ export interface Player {
   d: { age: number; active: boolean; success: boolean; lock: number; chain: number; chainT: number; clashT: number; endAge: number };
   counterT: number; counterTarget: Enemy | null; counterChain: number;
   invuln: number; dodgeCd: number; dodgeDir: THREE.Vector3; dodgeT: number; dodgeBlink: number; perfectDodgeUsed: boolean; jumps: number;
-  cds: { spec1: number; spec2: number }; cdMax: { spec1: number; spec2: number }; hurtT: number; retaliate: number; switchT: number;
+  cds: { spec1: number; spec2: number }; cdMax: { spec1: number; spec2: number }; burstCd: number; burstMax: number; hurtT: number; retaliate: number; switchT: number;
   lock: Enemy | null; combatCount: number; comboT: number; sprinting: boolean; pullT: number; pullTo: THREE.Vector3 | null; lastHitT: number; marks: THREE.Vector3[]; deadT: number; stepT: number; speedNow: number; awkVariant: boolean;
   pose: number[]; poseL: number[];
 }
@@ -57,6 +57,7 @@ export const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 const _pv = new THREE.Vector3();
 export function toScreen(p: THREE.Vector3, yOff = 0): [number, number, boolean] {
+  if (!W.camera || typeof window === 'undefined') return [640, 360, false];
   _pv.copy(p); _pv.y += yOff; _pv.project(W.camera);
   return [(_pv.x * .5 + .5) * window.innerWidth, (-_pv.y * .5 + .5) * window.innerHeight, _pv.z < 1 && Math.abs(_pv.x) < 1.2 && Math.abs(_pv.y) < 1.2];
 }

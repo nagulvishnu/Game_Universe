@@ -72,9 +72,10 @@ export function modeApplyUpgrade(g: Game, id: string) {
 }
 function waveCleared(g: Game) {
   const M = g.M; const c = g.cfg; const P = g.P;
-  if (M.mission || c.mode === 'boss') { const last = M.wave >= M.total; if (last || M.bossDown) { M.phase = 'victory'; M.endT = 2.6; g.msg(M.mission ? 'MISSION COMPLETE' : 'VICTORY', 3); audio.music(null); audio.sfx('victory', 1); return; } }
-  if (c.mode === 'city' && M.wave >= M.total) { M.phase = 'victory'; M.endT = 2.6; g.msg('CITY DEFENDED', 3); audio.music(null); audio.sfx('victory', 1); return; }
+  if (M.mission || c.mode === 'boss') { const last = M.wave >= M.total; if (last || M.bossDown) { M.phase = 'victory'; M.endT = 2.6; g.msg(M.mission ? 'MISSION COMPLETE' : 'VICTORY', 3); g.pushComms('vance', 'All Titan signatures neutralized. Outstanding work out there, Pilot!', 4.5); audio.music(null); audio.sfx('victory', 1); return; } }
+  if (c.mode === 'city' && M.wave >= M.total) { M.phase = 'victory'; M.endT = 2.6; g.msg('CITY DEFENDED', 3); g.pushComms('vance', 'Sector secured! Civilian evacuation convoys are safe.', 4.5); audio.music(null); audio.sfx('victory', 1); return; }
   M.phase = 'inter'; M.inter = c.mode === 'campaign' ? 3.5 : 5; P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.15); P.en = P.maxEn; P.ult = Math.min(100, P.ult + 15); g.msg(`WAVE ${M.wave} CLEARED`, 2.5);
+  g.pushComms('thorne', `Wave ${M.wave} cleared — field drones restoring 15% Hull & full Reactor Energy.`, 3.8);
   if (c.mode === 'survival') { const pool = [...UPGRADES].filter(u => u.id !== 'beacon' || g.beacon); const pick: typeof UPGRADES = []; while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); M.choices = pick; M.waiting = true; useHud.setState({ choices: pick }); M.inter = 30; }
   for (let i = 0; i < 2; i++) g.dropPickup(P.pos, i ? 'energy' : 'repair', i + 1);
 }

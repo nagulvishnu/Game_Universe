@@ -1,10 +1,10 @@
 {
   "id": "colossus-mech-combat",
   "title": "Colossus: Age of Titans",
-  "description": "Pilot a colossal mech against towering kaiju — attack, aim, dash and jump through massive battles in the Age of Titans.",
+  "description": "Pilot 11 customizable colossal mechs—including the Astral Seraph—armed with 17 heavy weapons, orbiting Aegis Strike Drones, EDF Tactical Command comms, allied Aegis Batteries & Valkyrie VTOLs, 9 destructible arenas including Orbital Sky-Bastion, 12 campaign operations, and 31 Kaiju & Titan bosses.",
   "genre": "Action",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,
@@ -19,8 +19,8 @@
     "Mouse",
     "LMB",
     "RMB",
-    "Space",
-    "Shift"
+    "1-3 / Q",
+    "X Drone"
   ],
   "status": "playable",
   "developer": "Game Universe",

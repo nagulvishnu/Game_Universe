@@ -1,10 +1,10 @@
 {
   "id": "chaos-breaker",
   "title": "Chaos Breaker: Anime Weapon Combat Arena",
-  "description": "An anime weapon combat arena — chain light and heavy attacks, charge your blade, and break through waves of enemies in stylish 3D battles.",
+  "description": "Astralis Chronicles v2.0 — 7 legendary Astral Weapons including the Solar Dawn Glaive, 5 fighting styles, 5 mythic arenas including Astralis Sky-City, 5 Story Chronicles with Sanctum Elder mentors, and Chaos Burst posture-shattering combat.",
   "genre": "Action",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,
@@ -12,13 +12,16 @@
     "Anime",
     "Combat",
     "Arena",
-    "Action"
+    "Action",
+    "Story"
   ],
   "controls": [
-    "WASD",
-    "Mouse",
-    "F",
-    "Space"
+    "WASD Move",
+    "Mouse Light/Deflect",
+    "F Heavy",
+    "E/R Specials",
+    "X Chaos Burst",
+    "1-7 Weapons"
   ],
   "status": "playable",
   "developer": "Game Universe",

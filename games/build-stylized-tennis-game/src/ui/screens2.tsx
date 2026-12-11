@@ -164,7 +164,8 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
     ['Short shot (lob vs net-rushers)', <Key>2</Key>, <Key>Num 2</Key>],
     ['Short → right side of screen', <Key>3</Key>, <Key>Num 3</Key>],
     ['Short → left side of screen', <Key>4</Key>, <Key>Num 4</Key>],
-    ['Special / perfect-hit / super rally', <Key>Space</Key>, <Key>R-Shift</Key>],
+    ['Special / Signature Super Skill', <Key>Space</Key>, <Key>R-Shift</Key>],
+    ['Focus Dash (reflex lunge)', <><Key>Q</Key> / <Key>E</Key></>, <><Key>M</Key> / <Key>Num 0</Key></>],
     ['Sprint (drains stamina)', <Key>Shift</Key>, <Key>Enter</Key>],
     ['Change camera', <Key>C</Key>, <Key>O</Key>],
     ['Pause', <Key>Esc</Key>, <Key>P</Key>],
@@ -186,7 +187,8 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
           <li><b>Serve:</b> tap a shot key (1-4) to toss, then tap again when the ring closes at the top of the toss. 1 = power, 2 = kick, 3 / 4 = slice right / left. Space = risky power serve.</li>
           <li><b>Rally:</b> a ring appears on the ball when it is coming to you. Press a shot key as the ring closes on the white target. Ring colour tells your positioning: <span style={{ color: '#ff5a5a' }}>poor</span> · <span style={{ color: '#ffd23f' }}>normal</span> · <span style={{ color: '#6aff8a' }}>good</span> · <span style={{ color: '#5af0ff' }}>perfect</span>.</li>
           <li><b>Steer:</b> hold a direction while hitting to aim sideways; hold forward for shorter, back for deeper. A white marker on the court shows where the incoming ball will bounce.</li>
-          <li><b>Perfect hits</b> unleash specials: Power Serve, Topspin, Cross-Court, Drop Shot and the cinematic Smash. Perfect timing builds the Super Rally meter — press Space with a full meter to fire a signature shot (still returnable!).</li>
+          <li><b>Perfect hits &amp; Signature Super Skills:</b> perfect timing unleashes Power Serve, Topspin, Cross-Court, Drop Shot &amp; Smash, while charging your Super Meter. At 100%, press Space to fire your equipped Signature Racket&apos;s ultimate skill!</li>
+          <li><b>Focus Dash (Q / E):</b> burst-lunge toward wide or short balls at the cost of a small burst of Stamina, briefly expanding your sweet-spot!</li>
           <li><b>Overheads:</b> high balls trigger a jump smash automatically. Players cannot cross the net.</li>
           <li><b>Touch:</b> left thumb = joystick, right thumb = shot buttons, hold SPRINT.</li>
         </ul>
@@ -250,8 +252,13 @@ export function ChampScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (s
   const d = useData();
   const stage = d.champ.stage;
   const stars = d.champ.stars.reduce((a, b) => a + b, 0);
+  const curStage = STAGES[Math.min(stage, STAGES.length - 1)];
   return (
-    <Screen title="Championship" sub={`${stars} / 18 stars · stage ${Math.min(stage + 1, 6)} of 6 · Trophies: ${d.stats.trophies}`} onBack={onBack} width={760}>
+    <Screen title="World Tour Story" sub={`${stars} / 18 stars · Act ${Math.min(stage + 1, 6)} of 6 · Trophies: ${d.stats.trophies}`} onBack={onBack} width={800}>
+      <div className="rounded-2xl border border-cyan-300/35 bg-cyan-500/10 p-3.5 mb-4 fade-up">
+        <div className="text-[11px] font-extrabold uppercase tracking-widest" style={{ color: '#4de1ff' }}>🎙 {curStage.chapter} — Coach Briefing</div>
+        <div className="text-sm font-bold mt-1">{curStage.coachTip}</div>
+      </div>
       <div className="flex flex-col gap-3">
         {STAGES.map((st, i) => {
           const open = i <= stage;
@@ -260,9 +267,10 @@ export function ChampScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (s
             <div key={st.name} className="flex items-center gap-3 rounded-xl border p-3 fade-up" style={{ borderColor: i === stage ? '#c6ff3a' : 'rgba(255,255,255,.14)', background: i === stage ? 'rgba(198,255,58,.1)' : 'rgba(255,255,255,.05)', opacity: open ? 1 : 0.5, animationDelay: `${i * 50}ms` }}>
               <div className="title-font text-3xl w-10 text-center" style={{ color: '#ffd23f' }}>{i + 1}</div>
               <div className="flex-1 min-w-0">
-                <div className="font-extrabold">{st.name}</div>
-                <div className="text-xs opacity-70 truncate">vs {st.opponent} · {st.personality} · {court.name}</div>
-                <div className="text-xs opacity-50">{st.blurb}</div>
+                <div className="text-[10px] uppercase tracking-wider font-extrabold" style={{ color: '#4de1ff' }}>{st.chapter}</div>
+                <div className="font-extrabold">{st.name} <span className="text-xs font-semibold opacity-75">· vs {st.opponent} ({st.rivalTitle})</span></div>
+                <div className="text-xs opacity-80">{st.blurb} · <span style={{ color: '#c6ff3a' }}>{court.name}</span></div>
+                {open && <div className="text-[11px] italic opacity-75 mt-0.5" style={{ color: '#ffd23f' }}>&ldquo;{st.rivalQuote}&rdquo;</div>}
               </div>
               <div className="text-lg tracking-widest" aria-label="stars">{[0, 1, 2].map((k) => <span key={k} style={{ opacity: (d.champ.stars[i] ?? 0) > k ? 1 : 0.2 }}>★</span>)}</div>
               <div className="w-24"><Btn primary={i === stage} ghost disabled={!open} onClick={() => onPlay(i)}>{i < stage ? 'Replay' : 'Play'}</Btn></div>

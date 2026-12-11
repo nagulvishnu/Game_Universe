@@ -19,11 +19,13 @@ export const WEAPONS: Record<string, WeaponDef> = {
   spear: W({ id: 'spear', name: 'Energy Spear', kind: 'melee', dmg: 130, cd: 0.55, cost: 0, range: 26, arc: 0.55, desc: 'Long-reach piercing thrusts.', unlock: 5, color: '#9dff7a' }),
   plasmafist: W({ id: 'plasmafist', name: 'Plasma Fist', kind: 'melee', dmg: 165, cd: 0.5, cost: 0, range: 14, arc: 0.15, desc: 'Piston-driven punches wrapped in plasma.', unlock: 7, color: '#ff5fd2' }),
   chainblade: W({ id: 'chainblade', name: 'Chain Blade', kind: 'melee', dmg: 100, cd: 0.42, cost: 0, range: 23, arc: 0.1, desc: 'Whip-like segmented blade with extended range.', unlock: 6, color: '#c8d3ff' }),
+  glaive: W({ id: 'glaive', name: 'Astral Glaive', kind: 'melee', dmg: 148, cd: 0.46, cost: 0, range: 22, arc: -0.15, desc: 'Twin-bladed orbital halberd with sweeping crescent plasma arcs.', unlock: 2, color: '#7ef6ff' }),
   machinegun: W({ id: 'machinegun', name: 'Heavy Machine Guns', kind: 'ranged', dmg: 24, cd: 0.075, cost: 1.1, range: 160, speed: 150, spread: 0.035, desc: 'Sustained high-rate autocannon fire.', unlock: 1, color: '#ffe27a', size: 0.45 }),
   rocket: W({ id: 'rocket', name: 'Rocket Launcher', kind: 'ranged', dmg: 150, cd: 0.8, cost: 9, range: 180, speed: 80, aoe: 10, desc: 'Explosive rockets with splash damage.', unlock: 1, color: '#ff8a3a', size: 0.9 }),
   homing: W({ id: 'homing', name: 'Homing Missile System', kind: 'ranged', dmg: 85, cd: 1.15, cost: 15, range: 200, speed: 62, aoe: 6, count: 4, homing: true, desc: 'Salvo of 4 self-guided missiles.', unlock: 4, color: '#ff6a6a', size: 0.7 }),
   plasma: W({ id: 'plasma', name: 'Plasma Cannon', kind: 'ranged', dmg: 100, cd: 0.4, cost: 7, range: 170, speed: 115, aoe: 6, desc: 'Superheated plasma bolts with a small blast.', unlock: 1, color: '#6fe9ff', size: 1.0 }),
   railgun: W({ id: 'railgun', name: 'Railgun', kind: 'ranged', dmg: 400, cd: 1.5, cost: 20, range: 260, pierce: true, desc: 'Instant piercing slug. Ideal for weak points.', unlock: 3, color: '#b9a6ff' }),
+  gauss: W({ id: 'gauss', name: 'Twin Gauss Repeater', kind: 'ranged', dmg: 115, cd: 0.24, cost: 5, range: 220, pierce: true, desc: 'Rapid-fire twin electromagnetic rail slugs that pierce armor.', unlock: 3, color: '#8af7ff' }),
   laser: W({ id: 'laser', name: 'Laser Beam', kind: 'ranged', dmg: 15, cd: 0.05, cost: 0.9, range: 130, beam: true, desc: 'Continuous cutting beam. Hold to fire.', unlock: 5, color: '#ff4d6d' }),
   artillery: W({ id: 'artillery', name: 'Heavy Artillery Cannon', kind: 'ranged', dmg: 320, cd: 1.8, cost: 22, range: 220, speed: 85, aoe: 16, grav: 28, desc: 'Lobbed shells with a massive blast radius.', unlock: 6, color: '#ffb347', size: 1.3 }),
   shotgun: W({ id: 'shotgun', name: 'Energy Shotgun', kind: 'ranged', dmg: 30, cd: 0.7, cost: 9, range: 70, speed: 120, pellets: 9, spread: 0.13, desc: 'Close-range scatter blast of energy.', unlock: 2, color: '#a0ff9a', size: 0.5 }),
@@ -109,14 +111,22 @@ export const MECHS: MechDef[] = [
     loadout: ['sword', 'laser', 'artillery'],
     special: { id: 'shockwave', name: 'Omega Shockwave', cd: 7, cost: 30, desc: 'Omni-directional shockwave that repels everything.' },
     ultimate: { id: 'omega', name: 'Genesis Annihilator', desc: 'A sweeping reality-erasing beam.' },
-    transform: { name: 'Omega Transformation', dur: 20, cd: 32, dmg: 1.8, spd: 1.2, def: 1.4, aura: 'burn', desc: 'True form: +80% damage, double energy regen.' }, unlockAfter: 10, price: 15000 },
+    transform: { name: 'Omega Transformation', dur: 20, cd: 32, dmg: 1.8, spd: 1.2, def: 1.4, aura: 'burn', desc: 'True form: +80% damage, double energy regen.' }, unlockAfter: 9, price: 12000 },
+  { id: 'seraph', name: 'ASTRAL SERAPH', role: 'Orbital Lancer', scale: 1.06, primary: '#eef5ff', accent: '#35568a', glow: '#7ef6ff',
+    desc: 'Stratosphere-rated sovereign frame forged atop the Sky-Bastion. Commands solar lance wings, orbital pillars and sustained flight.',
+    stats: { armor: 7, speed: 9, power: 9, energy: 9, defense: 8 }, look: { tw: 0.94, th: 1.04, leg: 0.92, sh: 1.08, head: 'crown', extras: ['wings', 'halo', 'blades'] },
+    loadout: ['glaive', 'gauss', 'laser'],
+    special: { id: 'astral_dive', name: 'Starlight Dive', cd: 8, cost: 26, desc: 'Ascend on solar wings and crash down in a twin-lance plasma nova.' },
+    ultimate: { id: 'seraphic', name: 'Seraphic Judgement', desc: 'Calls down seven orbital lance pillars across hostile signatures.' },
+    transform: { name: 'Seraphim Halo', dur: 18, cd: 26, dmg: 1.45, spd: 1.28, def: 1.2, fly: true, aura: 'shock', desc: 'Solar wings ignite: free flight, +45% damage, ionized halo aura.' }, unlockAfter: 10, price: 14500 },
 ];
 export const MECH_BY_ID: Record<string, MechDef> = Object.fromEntries(MECHS.map(m => [m.id, m]));
 
 export const SKINS: { id: string; name: string; unlock: number; p?: string; a?: string; g?: string }[] = [
   { id: 'factory', name: 'Factory', unlock: 1 }, { id: 'crimson', name: 'Crimson Guard', unlock: 3, p: '#a3182b', a: '#1c1c22', g: '#ff5468' },
   { id: 'arctic', name: 'Arctic Ops', unlock: 5, p: '#e8f1f8', a: '#48627a', g: '#7ee8ff' }, { id: 'jade', name: 'Jade Legion', unlock: 7, p: '#1f6b4f', a: '#d8c070', g: '#6effb4' },
-  { id: 'void', name: 'Void Walker', unlock: 9, p: '#15131f', a: '#6a2bd9', g: '#c27bff' }, { id: 'gold', name: 'Golden Titan', unlock: 12, p: '#e0b03a', a: '#3a2a10', g: '#fff0a0' },
+  { id: 'void', name: 'Void Walker', unlock: 9, p: '#15131f', a: '#6a2bd9', g: '#c27bff' }, { id: 'aegis_cmd', name: 'Aegis Command', unlock: 10, p: '#eef6ff', a: '#24487a', g: '#5ef2ff' },
+  { id: 'gold', name: 'Golden Titan', unlock: 12, p: '#e0b03a', a: '#3a2a10', g: '#fff0a0' }, { id: 'eclipse', name: 'Rift Eclipse', unlock: 14, p: '#181028', a: '#d49a38', g: '#ff5ef0' },
 ];
 export const FX_COLORS = ['#59d7ff', '#ff7a2e', '#7dff8a', '#ff5fd2', '#fff36b', '#b08bff', '#ff4d4d', '#ffffff'];
 export const PAINTS = ['#dfe6f2', '#ffd23f', '#8a8f99', '#2a2438', '#5a7a58', '#c23a1e', '#b8e6ff', '#3b4a6b', '#e9eef7', '#f5f1e6', '#a3182b', '#1f6b4f', '#e0b03a', '#15131f'];
@@ -219,6 +229,9 @@ export const MONSTER_LIST: MonDef[] = [
   M({ id: 'riftspawn', name: 'Rift Spawn', cat: 'Dimensional Minion', shape: 'raptor', ai: 'circle', hp: 400, speed: 22, radius: 3.6, scale: 0.55, c1: '#2a1a3a', c2: '#a04aff', glow: '#d06aff', threat: 1, xp: 30, hold: 8, weak: [0, 3, 1, 2],
     attacks: [A('melee', 0, 9, 40, 0.4, 0.8)], voice: [420, 0.4, 1.4], death: 'dissolve',
     desc: 'Small horrors that pour from dimensional rifts.', weakness: 'Everything. They are fragile.' }),
+  M({ id: 'aetherwing', name: 'Aether Mantis', cat: 'Stratospheric Hunter', shape: 'flyer', ai: 'fly', alt: 22, hp: 2200, speed: 24, radius: 7, scale: 1.08, c1: '#1d2d52', c2: '#8ad8ff', glow: '#76f7ff', threat: 4, xp: 310, hold: 44, weak: [0, 0.8, 2.8, 2.8],
+    attacks: [A('dive', 18, 95, 105, 0.9, 4.2, { rad: 13, name: 'Prism Dive' }), A('volley', 20, 95, 42, 0.65, 2.8, { n: 7, fx: 'plasma' }), A('pulse', 0, 38, 70, 0.85, 6, { rad: 30, name: 'Ion Scythe' })], voice: [285, 0.9, 1.1], death: 'spiral',
+    desc: 'Prism-winged apex hunter drawn to the Sky-Bastion orbital reactors.', weakness: 'Refractive thorax prism exposed after diving.' }),
 ];
 
 const BA = (a: Atk, mult = 1.5): Atk => ({ ...a, dmg: Math.round(a.dmg * mult) });
@@ -247,6 +260,10 @@ export const BOSS_LIST: MonDef[] = [
     attacks: [BA(A('melee', 0, 32, 100, 0.8, 1.5)), BA(A('sweep', 0, 44, 110, 0.9, 3, { rad: 42 })), BA(A('charge', 40, 130, 120, 1.2, 7, { dur: 1.3 })), BA(A('breath', 20, 90, 110, 1.1, 7, { dur: 2.2, fx: 'fire' })), BA(A('bolts', 10, 140, 100, 1.1, 5, { n: 7, rad: 12, fx: 'lightning' })), BA(A('beam', 30, 150, 140, 1.4, 8, { dur: 2.4, fx: 'void', name: 'Annihilation Ray' })), BA(A('wave', 0, 130, 90, 1.1, 6)), BA(A('summon', 0, 160, 0, 1.2, 12, { n: 4 }))],
     phases: [{ at: 1, atks: [0, 1, 2, 3], spd: 1 }, { at: 0.7, atks: [0, 1, 2, 3, 4, 6], spd: 1.15 }, { at: 0.4, atks: [1, 2, 4, 5, 6, 7], spd: 1.3 }, { at: 0.18, atks: [1, 2, 3, 4, 5, 6, 7], spd: 1.5 }], voice: [30, 3.0, 1.3], death: 'explode',
     desc: 'The ultimate predator. It evolves through four phases as it is damaged.', weakness: 'Evolving core. Each phase changes its attack pattern.' }),
+  M({ id: 'chronovore', name: 'CHRONOVORE', title: 'CHRONOVORE', sub: 'Rift Sovereign · 140m Dimensional Leviathan', cat: 'Boss — Astral Leviathan', shape: 'serpent', hp: 26500, speed: 13, radius: 17, scale: 2.95, c1: '#150d2b', c2: '#6e4cd9', glow: '#ff66f5', threat: 5, xp: 4200, hold: 28, boss: true, theme: 'sky_bastion', weak: [0, 12, 14, 5.2], env: { fx: 'void', every: 8 },
+    attacks: [BA(A('melee', 0, 32, 102, 0.8, 1.5)), BA(A('sweep', 0, 42, 112, 0.9, 3, { rad: 42, name: 'Horizon Coil' })), BA(A('beam', 25, 155, 145, 1.35, 7.5, { dur: 2.3, fx: 'void', name: 'Singularity Ray' })), BA(A('bolts', 10, 145, 105, 1.1, 4.8, { n: 8, rad: 12, fx: 'void', name: 'RiftCollapse' })), BA(A('pulse', 0, 52, 95, 1.0, 6.5, { rad: 48, name: 'Temporal Nova' })), BA(A('summon', 0, 160, 0, 1.2, 11, { n: 5, name: 'Breach Swarm' }))],
+    phases: [{ at: 1, atks: [0, 1, 4], spd: 1 }, { at: 0.65, atks: [0, 1, 2, 3, 4], spd: 1.18 }, { at: 0.32, atks: [1, 2, 3, 4, 5], spd: 1.38 }], voice: [34, 2.9, 1.4], death: 'dissolve',
+    desc: 'Primordial leviathan coiled inside the Prime Rift. Feeds on orbital reactor light and warps gravity around its jaws.', weakness: 'Singularity throat prism exposed after Singularity Ray.' }),
 ];
 export const MONSTERS: Record<string, MonDef> = Object.fromEntries([...MONSTER_LIST, ...BOSS_LIST].map(m => [m.id, m]));
 export const ALL_MONSTERS = [...MONSTER_LIST, ...BOSS_LIST];
@@ -266,25 +283,136 @@ export const THEMES: Record<string, Theme> = {
   volcano: { id: 'volcano', name: 'Ashfall Basin — Volcanic Battlefield', sky: ['#1a0808', '#ff6a2a'], fog: '#4a1a10', fogD: 0.0055, ground: '#2a201e', ground2: '#1a1412', road: false, bc: ['#4a3a34', '#5a463c', '#3a2e2a'], bh: [2, 4], win: '#ff8a3a', wl: 1.4, sun: '#ff9a5a', amb: '#8a4a3a', half: 140, style: 'volcano', lava: true, hazard: { fx: 'lava', every: 11 }, cell: 50, desc: 'Scorched ruins around a bleeding caldera.' },
   mountain: { id: 'mountain', name: 'Citadel Peak — Mountain Fortress', sky: ['#1a1a4a', '#d890a0'], fog: '#5a5a7a', fogD: 0.0042, ground: '#58606b', ground2: '#444b55', road: false, bc: ['#7a8190', '#8a92a0', '#6a707e'], bh: [3, 6], win: '#ffd08a', wl: 0.7, sun: '#ffd8c8', amb: '#8a8ab0', half: 140, style: 'mountain', cell: 50, desc: 'A last-stand fortress carved into the mountain.' },
   megacity: { id: 'megacity', name: 'Dead Meridian — Abandoned Megacity', sky: ['#120a1c', '#7a3a5a'], fog: '#30223c', fogD: 0.005, ground: '#1f2128', ground2: '#14151a', road: true, bc: ['#3a3a4a', '#4a4452', '#2e3040'], bh: [4, 10], win: '#b06aff', wl: 0.5, sun: '#c89aff', amb: '#6a5a8a', half: 150, style: 'ruin', cell: 50, desc: 'A dead metropolis beneath a bleeding rift in the sky.' },
+  sky_bastion: { id: 'sky_bastion', name: 'Aegis Sky-Bastion — Orbital Defense Ring', sky: ['#051430', '#48b8ff'], fog: '#1a3f72', fogD: 0.0034, ground: '#1d2b44', ground2: '#121c30', road: true, bc: ['#d8e6f8', '#7ba4d4', '#3d6396', '#9ec2ec'], bh: [3, 9], win: '#7af8ff', wl: 1.6, sun: '#ffefc2', amb: '#7ab4e8', half: 150, style: 'bastion', cell: 50, desc: 'High-altitude sky-dock metropolis crowned by the EDF orbital shield ring and Aegis battery towers.' },
 };
 export const THEME_LIST = Object.values(THEMES);
+
+// ---------------------------------------------------------------- EDF Command NPCs & War Archives
+export interface CommandNpc {
+  id: string; callsign: string; name: string; role: string; division: string; badge: string; color: string;
+  bio: string; quote: string; tacticalTip: string;
+}
+export const COMMAND_NPCS: CommandNpc[] = [
+  {
+    id: 'vance',
+    callsign: 'OVERWATCH-ACTUAL',
+    name: 'Commander Helena Vance',
+    role: 'Supreme Tactical Coordinator',
+    division: 'EDF High Command · Neo Meridian Spire',
+    badge: '★',
+    color: '#59d7ff',
+    bio: 'Veteran of the 2038 Coastal Collapse who united the surviving Pacific and Atlantic defense grids under Project Colossus.',
+    quote: 'Every standing city block is a hundred thousand lives. Hold the line, Pilot — our turret batteries and Valkyrie wings have your flank.',
+    tacticalTip: 'Allied EDF Turrets & VTOL Gunships automatically suppress nearby Kaiju. Fight near intact sectors to maximize allied crossfire.',
+  },
+  {
+    id: 'lin',
+    callsign: 'FORGE-PRIME',
+    name: 'Chief Engineer Takeshi Lin',
+    role: 'Lead Colossus Architect',
+    division: 'Hangar Bay 01 · Orbital Foundry',
+    badge: '⚙',
+    color: '#ffb23a',
+    bio: 'Designed the neural-synch cockpit and the new Aegis Escort Drone array after losing his flagship yard at Port Havenreach.',
+    quote: 'Tap [X] when the swarm closes in! Your Aegis Strike Drone patches hull plating on the fly and lances weak points automatically.',
+    tacticalTip: 'Press [X] to deploy Aegis Drone Overdrive: instant hull/armor nanite repair, +20% weapon output, and autonomous laser support.',
+  },
+  {
+    id: 'thorne',
+    callsign: 'ORACLE-7',
+    name: 'Dr. Aris Thorne',
+    role: 'Director of Kaiju Xenobiology',
+    division: 'Polaris Deep-Rift Lab',
+    badge: '◈',
+    color: '#c27bff',
+    bio: 'Decoded the harmonic resonance linking dimensional rifts to Titan bioluminescent cores, enabling precision weak-point targeting.',
+    quote: 'Every Titan carries an exposed resonance organ. Shatter its poise when it telegraphs a heavy strike to force a vulnerability window.',
+    tacticalTip: 'Glowing bioluminescent nodes deal 2.0x weak-point damage and build stagger poise 80% faster.',
+  },
+  {
+    id: 'kael',
+    callsign: 'VALKYRIE-1',
+    name: 'Captain Kaelen Vos',
+    role: 'Vanguard Gunship Wing Leader',
+    division: 'Sky-Bastion 4th Interceptor Wing',
+    badge: '✦',
+    color: '#7dffb3',
+    bio: 'Test pilot of the Astral Seraph stratosphere frame who now leads VTOL escort sorties above active Colossus drop zones.',
+    quote: 'Keys [1], [2], [3] hot-swap your weapon mounts mid-combo. Cut in with the Astral Glaive, dash out, and drill them with Twin Gauss!',
+    tacticalTip: 'Time [E] Guard within 0.28s of impact for a devastating Counterattack, or [Shift] right through red telegraphs for a Perfect Dodge.',
+  },
+];
+
+export interface ArchiveChapter {
+  id: string; year: string; title: string; location: string; classification: string; summary: string; log: string;
+}
+export const WAR_ARCHIVES: ArchiveChapter[] = [
+  {
+    id: 'era1',
+    year: '2038 · YEAR ZERO',
+    title: 'THE ABYSSAL BREACH',
+    location: 'Mariana Fault & Coastal Megacities',
+    classification: 'DECLASSIFIED // EDF-001',
+    summary: 'Tectonic rifts tore open beneath the Pacific trench, unleashing Category-III Kaiju that rendered conventional air power obsolete within seventy-two hours.',
+    log: '"Missiles bounced off Ironhide carapace like rain. Until we matched their mass steel-for-flesh, humanity was only buying hours." — Cmdr. Helena Vance',
+  },
+  {
+    id: 'era2',
+    year: '2041 · PROJECT COLOSSUS',
+    title: 'BIRTH OF AEGIS PRIME',
+    location: 'Neo Meridian Orbital Foundry',
+    classification: 'EDF ENGINEERING // ARCHIVE-04',
+    summary: 'Chief Engineer Takeshi Lin completed the neural-drive reactor, allowing a lone pilot to synchronize with an 80-meter bipedal Titan frame.',
+    log: '"When Aegis Prime raised its blade at Harbor Gate and cleaved a Drakoth in two, the evacuation sirens stopped for the first time in three years." — Takeshi Lin',
+  },
+  {
+    id: 'era3',
+    year: '2044 · OPERATION CINDERFALL',
+    title: 'XENO-GENESIS & THE RIFT FREQUENCY',
+    location: 'Station Polaris & Ashfall Caldera',
+    classification: 'XENO-RESEARCH // ORACLE-09',
+    summary: 'Dr. Thorne proved the Kaiju were not native fauna, but biological siege engines engineered by dimensional sovereigns beyond the Hollow Rift.',
+    log: '"Volcanus and Storm Hydra were terraforming beacons. Their cores sing on the exact frequency as the rift above Dead Meridian." — Dr. Aris Thorne',
+  },
+  {
+    id: 'era4',
+    year: '2046 · THE OMEGA STAND',
+    title: 'DEFENSE OF NEO MERIDIAN',
+    location: 'Neo Meridian Central Ring',
+    classification: 'PRIORITY ALPHA // RECORD-11',
+    summary: 'When Omega Beast surfaced in the capital, all ten first-generation Colossus frames linked reactors with Neo Meridian defense batteries to break its four evolutions.',
+    log: '"Omega Beast fell, yet the upper-atmosphere sensors spiked. The rift did not close — it ascended toward orbit." — Capt. Kaelen Vos',
+  },
+  {
+    id: 'era5',
+    year: '2047 · SKY-BASTION & PRIME SEAL',
+    title: 'ASTRAL SERAPH PROTOCOL',
+    location: 'Aegis Sky-Bastion Orbital Ring',
+    classification: 'EYES ONLY // SOVEREIGN-12',
+    summary: 'High above the clouds, the 140-meter dimensional leviathan Chronovore coiled around the Sky-Bastion ring. Only Astral Seraph and the Aegis Drone network stand between Earth and total rift collapse.',
+    log: '"Deploy the Eleventh Frame. Seal the Prime Rift, Pilot — and bring humanity home." — Combined EDF Broadcast',
+  },
+];
 
 // ---------------------------------------------------------------- Campaign
 export interface Mission {
   id: number; name: string; theme: string; brief: string; story: string; obj: string; waves: string[][]; boss?: string;
   reward: { credits: number; xp: number }; bonus: { t: 'time' | 'integrity'; v: number; desc: string }; unlocks?: string; cityDefense?: boolean;
+  lead?: string;
 }
 export const MISSIONS: Mission[] = [
-  { id: 1, name: 'FIRST CONTACT', theme: 'city', brief: 'Neo Meridian reports kaiju surfacing from the harbor. You are the only operational Colossus unit.', story: '"Pilot, this is Command. The Titans have broken the coastal wall. Aegis Prime is online. Show them what humanity can do."', obj: 'Destroy all hostile creatures', waves: [['razor', 'razor'], ['razor', 'ironhide']], reward: { credits: 900, xp: 400 }, bonus: { t: 'time', v: 180, desc: 'Finish in under 3:00' }, unlocks: 'THUNDER FANG' },
-  { id: 2, name: 'HARBOR UNDER SIEGE', theme: 'harbor', brief: 'Aquatic monsters are tearing apart Port Havenreach. Protect what remains of the docks.', story: '"The sea itself is hunting us. Thunder Fang prototype is cleared for deployment."', obj: 'Destroy all hostile creatures', waves: [['reefcrusher', 'abysseel'], ['krakenspawn', 'reefcrusher'], ['drakoth', 'abysseel']], reward: { credits: 1200, xp: 600 }, bonus: { t: 'time', v: 300, desc: 'Finish in under 5:00' }, unlocks: 'IRON TITAN' },
-  { id: 3, name: 'SANDSTORM PROTOCOL', theme: 'desert', brief: 'Burrowers are undermining Fort Sandstorm. Fight on shifting ground.', story: '"Seismic sensors went mad an hour ago. Something is swimming through the sand. Brace for impact."', obj: 'Destroy all hostile creatures', waves: [['moleterror', 'moleterror'], ['dunewyrm', 'basilisk'], ['dunewyrm', 'moleterror', 'razor']], reward: { credits: 1500, xp: 800 }, bonus: { t: 'time', v: 360, desc: 'Finish in under 6:00' }, unlocks: 'PHANTOM ZERO' },
-  { id: 4, name: 'THE DROWNED TYRANT', theme: 'platform', brief: 'Abyssal Rex rises beneath Ocean Platform Zero. Our oil fleets are doomed unless it falls.', story: '"Signature confirmed. Class Omega threat. All evacuations complete. It is you and the Tyrant now, pilot."', obj: 'Defeat ABYSSAL REX', waves: [['abysseel', 'abysseel']], boss: 'abyssalrex', reward: { credits: 2500, xp: 1500 }, bonus: { t: 'time', v: 420, desc: 'Defeat in under 7:00' }, unlocks: 'BASTION X' },
-  { id: 5, name: 'FROZEN SILENCE', theme: 'snow', brief: 'Station Polaris went dark. Something woke inside the glacier.', story: '"Research team sent one last transmission: \'It\'s not a creature. It\'s a god.\' Eyes open, pilot."', obj: 'Destroy all hostile creatures', waves: [['nightfang', 'nightfang', 'nightfang'], ['plasmawraith', 'voltjelly', 'cybermantis'], ['elder']], reward: { credits: 2200, xp: 1100 }, bonus: { t: 'time', v: 420, desc: 'Finish in under 7:00' }, unlocks: 'INFERNO CORE' },
-  { id: 6, name: 'ASHFALL', theme: 'volcano', brief: 'Volcanus is awake. Its caldera is spilling lava across the lowlands.', story: '"The mountain is walking. Pilot, we will give you everything we have left."', obj: 'Defeat VOLCANUS', waves: [['drakoth', 'boulderback']], boss: 'volcanus', reward: { credits: 3200, xp: 1900 }, bonus: { t: 'time', v: 480, desc: 'Defeat in under 8:00' }, unlocks: 'FROST GUARDIAN' },
-  { id: 7, name: 'STORM FRONT', theme: 'harbor', brief: 'Storm Hydra rolls into harbor with the thunderhead. Lightning will rain with it.', story: '"Five heads, five storms. Cut it at the root, pilot. Cut the Hydra."', obj: 'Defeat STORM HYDRA', waves: [['tempestroc', 'voltjelly', 'dihydra']], boss: 'stormhydra', reward: { credits: 3600, xp: 2200 }, bonus: { t: 'time', v: 480, desc: 'Defeat in under 8:00' }, unlocks: 'STORM BREAKER' },
-  { id: 8, name: 'CITADEL PEAK', theme: 'mountain', brief: 'Sky Devourer circles the last mountain fortress. Cities beyond will be next.', story: '"No air support survived. The Citadel has one chance: a Colossus pilot on the walls."', obj: 'Defeat SKY DEVOURER', waves: [['galewyvern', 'galewyvern', 'tempestroc'], ['cerberon', 'siegecrawler']], boss: 'skydevourer', reward: { credits: 4200, xp: 2600 }, bonus: { t: 'time', v: 540, desc: 'Defeat in under 9:00' }, unlocks: 'SKY REAPER' },
-  { id: 9, name: 'DEAD MERIDIAN', theme: 'megacity', brief: 'A dimensional rift tears open above the abandoned megacity. Its King emerges.', story: '"The rift is spreading. The Hollow King calls. Close it, or humanity ends here."', obj: 'Defeat THE HOLLOW KING', waves: [['riftspawn', 'riftspawn', 'riftspawn', 'cybermantis'], ['primeval']], boss: 'hollowking', reward: { credits: 5000, xp: 3200 }, bonus: { t: 'time', v: 600, desc: 'Defeat in under 10:00' }, unlocks: 'OMEGA COLOSSUS' },
-  { id: 10, name: 'OMEGA RISING', theme: 'city', brief: 'Neo Meridian. The final evolution of the Titans rises. Defend the city. End the war.', story: '"This is it, pilot. Every Colossus, every cannon is behind you. Make the last stand count."', obj: 'Defeat OMEGA BEAST. Keep the city intact.', waves: [['cerberon', 'siegecrawler', 'elder'], ['solarflare', 'cybermantis', 'primeval']], boss: 'omegabeast', reward: { credits: 9000, xp: 6000 }, bonus: { t: 'integrity', v: 40, desc: 'Keep city integrity above 40%' }, cityDefense: true, unlocks: 'VICTORY' },
+  { id: 1, name: 'FIRST CONTACT', theme: 'city', lead: 'vance', brief: 'Neo Meridian reports kaiju surfacing from the harbor. You are the only operational Colossus unit.', story: '"Pilot, this is Commander Vance. The Titans have broken the coastal wall. Aegis Prime and local turret batteries are online — show them what humanity can do."', obj: 'Destroy all hostile creatures', waves: [['razor', 'razor'], ['razor', 'ironhide']], reward: { credits: 900, xp: 400 }, bonus: { t: 'time', v: 180, desc: 'Finish in under 3:00' }, unlocks: 'THUNDER FANG' },
+  { id: 2, name: 'HARBOR UNDER SIEGE', theme: 'harbor', lead: 'lin', brief: 'Aquatic monsters are tearing apart Port Havenreach. Protect what remains of the docks.', story: '"The sea itself is hunting us. Thunder Fang prototype and your [X] Aegis Drone array are cleared for combat!"', obj: 'Destroy all hostile creatures', waves: [['reefcrusher', 'abysseel'], ['krakenspawn', 'reefcrusher'], ['drakoth', 'abysseel']], reward: { credits: 1200, xp: 600 }, bonus: { t: 'time', v: 300, desc: 'Finish in under 5:00' }, unlocks: 'IRON TITAN' },
+  { id: 3, name: 'SANDSTORM PROTOCOL', theme: 'desert', lead: 'kael', brief: 'Burrowers are undermining Fort Sandstorm. Fight on shifting ground.', story: '"Seismic sensors went mad an hour ago. Something is swimming through the sand. Watch the dust plumes and brace for impact."', obj: 'Destroy all hostile creatures', waves: [['moleterror', 'moleterror'], ['dunewyrm', 'basilisk'], ['dunewyrm', 'moleterror', 'razor']], reward: { credits: 1500, xp: 800 }, bonus: { t: 'time', v: 360, desc: 'Finish in under 6:00' }, unlocks: 'PHANTOM ZERO' },
+  { id: 4, name: 'THE DROWNED TYRANT', theme: 'platform', lead: 'vance', brief: 'Abyssal Rex rises beneath Ocean Platform Zero. Our offshore fleets are doomed unless it falls.', story: '"Signature confirmed — Class Omega threat. All evacuations complete. Valkyrie gunships are overhead; finish the Tyrant, Pilot."', obj: 'Defeat ABYSSAL REX', waves: [['abysseel', 'abysseel']], boss: 'abyssalrex', reward: { credits: 2500, xp: 1500 }, bonus: { t: 'time', v: 420, desc: 'Defeat in under 7:00' }, unlocks: 'BASTION X' },
+  { id: 5, name: 'FROZEN SILENCE', theme: 'snow', lead: 'thorne', brief: 'Station Polaris went dark. Something ancient woke inside the glacier.', story: '"My research team sent one last transmission: \'It carries pre-human runes on its chest.\' Target its glowing core, Pilot."', obj: 'Destroy all hostile creatures', waves: [['nightfang', 'nightfang', 'nightfang'], ['plasmawraith', 'voltjelly', 'cybermantis'], ['elder']], reward: { credits: 2200, xp: 1100 }, bonus: { t: 'time', v: 420, desc: 'Finish in under 7:00' }, unlocks: 'INFERNO CORE' },
+  { id: 6, name: 'ASHFALL', theme: 'volcano', lead: 'lin', brief: 'Volcanus is awake. Its caldera is spilling lava across the lowlands.', story: '"The mountain itself is walking. Watch your thermal vents with [R] and crack its chest core when it cools!"', obj: 'Defeat VOLCANUS', waves: [['drakoth', 'boulderback']], boss: 'volcanus', reward: { credits: 3200, xp: 1900 }, bonus: { t: 'time', v: 480, desc: 'Defeat in under 8:00' }, unlocks: 'FROST GUARDIAN' },
+  { id: 7, name: 'STORM FRONT', theme: 'harbor', lead: 'thorne', brief: 'Storm Hydra rolls into harbor with the thunderhead. Lightning will rain with it.', story: '"Five heads, five storms, one conductive root core. Ignore the necks — strike the nexus!"', obj: 'Defeat STORM HYDRA', waves: [['tempestroc', 'voltjelly', 'dihydra']], boss: 'stormhydra', reward: { credits: 3600, xp: 2200 }, bonus: { t: 'time', v: 480, desc: 'Defeat in under 8:00' }, unlocks: 'STORM BREAKER' },
+  { id: 8, name: 'CITADEL PEAK', theme: 'mountain', lead: 'kael', brief: 'Sky Devourer circles the last mountain fortress. Cities beyond will be next.', story: '"Valkyrie Squadron is holding its escort wyverns off the ridge. Ground that winged leviathan and end its reign!"', obj: 'Defeat SKY DEVOURER', waves: [['galewyvern', 'galewyvern', 'tempestroc'], ['cerberon', 'siegecrawler']], boss: 'skydevourer', reward: { credits: 4200, xp: 2600 }, bonus: { t: 'time', v: 540, desc: 'Defeat in under 9:00' }, unlocks: 'SKY REAPER' },
+  { id: 9, name: 'DEAD MERIDIAN', theme: 'megacity', lead: 'thorne', brief: 'A dimensional rift tears open above the abandoned megacity. Its King emerges.', story: '"The rift is spreading. The Hollow King summons breaches across the ruins. Close it, or Omega Colossus stays buried."', obj: 'Defeat THE HOLLOW KING', waves: [['riftspawn', 'riftspawn', 'riftspawn', 'cybermantis'], ['primeval']], boss: 'hollowking', reward: { credits: 5000, xp: 3200 }, bonus: { t: 'time', v: 600, desc: 'Defeat in under 10:00' }, unlocks: 'OMEGA COLOSSUS' },
+  { id: 10, name: 'OMEGA RISING', theme: 'city', lead: 'vance', brief: 'Neo Meridian. Omega Beast surfaces in the capital plaza. Defend the city.', story: '"Every Colossus bay and every EDF turret battery is linked to your IFF. Protect Neo Meridian — unlock the Astral Seraph protocol!"', obj: 'Defeat OMEGA BEAST. Keep the city intact.', waves: [['cerberon', 'siegecrawler', 'elder'], ['solarflare', 'cybermantis', 'primeval']], boss: 'omegabeast', reward: { credits: 8500, xp: 5500 }, bonus: { t: 'integrity', v: 40, desc: 'Keep city integrity above 40%' }, cityDefense: true, unlocks: 'ASTRAL SERAPH' },
+  { id: 11, name: 'SKY-BASTION SIEGE', theme: 'sky_bastion', lead: 'kael', brief: 'Aether Mantis swarms and Rift Titans assault the orbital defense ring above Earth.', story: '"Welcome to the Sky-Bastion, Pilot! Astral Seraph is fueled and armed. Keep the orbital ring intact while Dr. Thorne locks onto the Prime Rift!"', obj: 'Defend Aegis Sky-Bastion', waves: [['aetherwing', 'aetherwing', 'tempestroc'], ['siegecrawler', 'aetherwing', 'solarflare'], ['elder', 'primeval', 'aetherwing']], reward: { credits: 9500, xp: 6200 }, bonus: { t: 'integrity', v: 45, desc: 'Keep bastion integrity above 45%' }, cityDefense: true, unlocks: 'PRIME SEAL ACCESS' },
+  { id: 12, name: 'SOVEREIGN OF THE RIFT', theme: 'sky_bastion', lead: 'vance', brief: 'CHRONOVORE uncoils across the Sky-Bastion shield dome. Slay the Leviathan and seal the Prime Rift forever.', story: '"All stations — Chronovore has breached the orbital shield! Pilot, every survivor on Earth is watching the sky. Finish the Titan War!"', obj: 'Defeat CHRONOVORE and seal the Prime Rift', waves: [['aetherwing', 'riftspawn', 'riftspawn', 'aetherwing'], ['cerberon', 'primeval']], boss: 'chronovore', reward: { credits: 14000, xp: 9000 }, bonus: { t: 'time', v: 600, desc: 'Seal the Rift in under 10:00' }, unlocks: 'SOVEREIGN OF EARTH' },
 ];
 
 // ---------------------------------------------------------------- Achievements
@@ -293,14 +421,16 @@ export const ACHIEVEMENTS = [
   { id: 'k50', name: 'Titan Hunter', desc: 'Destroy 50 monsters.' },
   { id: 'k250', name: 'Kaiju Slayer', desc: 'Destroy 250 monsters.' },
   { id: 'boss1', name: 'Giant Killer', desc: 'Defeat a boss.' },
-  { id: 'boss6', name: 'Legend of the War', desc: 'Defeat all six bosses.' },
+  { id: 'boss6', name: 'Legend of the War', desc: 'Defeat 6 bosses.' },
   { id: 'build', name: 'Collateral', desc: 'Destroy 60 buildings.' },
   { id: 'dodge', name: 'Untouchable', desc: 'Perform 15 perfect dodges.' },
   { id: 'counter', name: 'Perfect Guard', desc: 'Land 5 counterattacks.' },
   { id: 'ult', name: 'Final Judgment', desc: 'Use an ultimate attack.' },
   { id: 'transform', name: 'Transformation', desc: 'Transform your mech.' },
+  { id: 'drone', name: 'Aegis Wingman', desc: 'Deploy Aegis Strike Drone Overdrive 5 times.' },
   { id: 'm1', name: 'Defender of Meridian', desc: 'Complete mission 1.' },
-  { id: 'm10', name: 'End of the War', desc: 'Complete the campaign.' },
+  { id: 'm10', name: 'Hero of Meridian', desc: 'Complete mission 10.' },
+  { id: 'm12', name: 'Sovereign of Earth', desc: 'Complete all 12 campaign missions and seal the Prime Rift.' },
   { id: 'lvl5', name: 'Ace Pilot', desc: 'Reach pilot level 5.' },
   { id: 'arena10', name: 'Arena Champion', desc: 'Reach wave 10 in Arena or Survival.' },
   { id: 'weak', name: 'Sharpshooter', desc: 'Hit 30 weak points.' },
@@ -308,10 +438,12 @@ export const ACHIEVEMENTS = [
 ];
 
 export const DEFAULT_BINDS: Record<string, string> = {
-  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', switch: 'KeyQ', guard: 'KeyE',
-  reload: 'KeyR', special: 'KeyF', ultimate: 'KeyG', lock: 'Tab', transform: 'KeyT',
+  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', switch: 'KeyQ',
+  slot1: 'Digit1', slot2: 'Digit2', slot3: 'Digit3', guard: 'KeyE',
+  reload: 'KeyR', special: 'KeyF', ultimate: 'KeyG', drone: 'KeyX', lock: 'Tab', transform: 'KeyT',
 };
 export const BIND_LABELS: Record<string, string> = {
-  forward: 'Move Forward', back: 'Move Back', left: 'Move Left', right: 'Move Right', jump: 'Jump / Ascend', dash: 'Dash / Boost', switch: 'Switch Weapon',
-  guard: 'Guard / Counter', reload: 'Coolant Vent', special: 'Special Ability', ultimate: 'Ultimate', lock: 'Target Lock', transform: 'Transform / Overdrive',
+  forward: 'Move Forward', back: 'Move Back', left: 'Move Left', right: 'Move Right', jump: 'Jump / Ascend', dash: 'Dash / Boost', switch: 'Cycle Weapon',
+  slot1: 'Weapon Slot 1', slot2: 'Weapon Slot 2', slot3: 'Weapon Slot 3', guard: 'Guard / Counter',
+  reload: 'Coolant Vent', special: 'Special Ability', ultimate: 'Ultimate', drone: 'Aegis Drone [X]', lock: 'Target Lock', transform: 'Transform / Overdrive',
 };

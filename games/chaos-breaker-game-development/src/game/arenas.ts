@@ -45,6 +45,60 @@ function embers(count: number, R: number, hex: number, speed = 1) {
 }
 const firePoint = (hex: number, size = 2) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: hex, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); return s; };
 
+function buildSanctumWatchers(group: THREE.Group, R: number, accent: number, anim: ((dt: number, t: number, api: ArenaApi) => void)[]) {
+  const robeColors = [0x1c1830, 0x2a1824, 0x162436, 0x2c2416];
+  const skinMat = std(0xe8c09e, .7, .05);
+  const goldMat = std(0xd8a83a, .35, .85);
+  const watchers: { root: THREE.Group; staff: THREE.Group; orb: THREE.Sprite; seed: number }[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const wx = Math.cos(a) * (R + 2.4), wz = Math.sin(a) * (R + 2.4);
+    const dais = new THREE.Group();
+    dais.position.set(wx, 0, wz);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.65, 1.5, 10), std(0x282434, .75, .25));
+    ped.position.y = 0.75;
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.06, 6, 20).rotateX(Math.PI / 2), addM(accent, .75));
+    trim.position.y = 1.5;
+    dais.add(ped, trim);
+
+    const npc = new THREE.Group();
+    npc.position.set(0, 1.5, 0);
+    const robe = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.25, 8), std(robeColors[i % robeColors.length], .75, .15));
+    robe.position.y = 0.62;
+    const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.28, 8), goldMat);
+    sash.position.y = 1.05;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), skinMat);
+    head.position.y = 1.42;
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.28, 6), goldMat);
+    crown.position.y = 1.62;
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 6, 20), addM(accent, .8));
+    halo.position.set(0, 1.48, -0.12);
+
+    const staff = new THREE.Group();
+    staff.position.set(0.34, 0.85, 0.14);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 6), goldMat);
+    const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), addM(accent, .95));
+    lantern.position.y = 0.92;
+    const orb = firePoint(accent, 1.4);
+    orb.position.y = 0.92;
+    staff.add(shaft, lantern, orb);
+
+    npc.add(robe, sash, head, crown, halo, staff);
+    dais.add(npc);
+    group.add(dais);
+    watchers.push({ root: npc, staff, orb, seed: i * 1.7 });
+  }
+  anim.push((_dt, t, api) => {
+    for (const w of watchers) {
+      const parent = w.root.parent!;
+      w.root.rotation.y = Math.atan2(api.px - parent.position.x, api.pz - parent.position.z);
+      w.root.position.y = 1.5 + Math.sin(t * 2.4 + w.seed) * 0.04;
+      w.staff.rotation.z = Math.sin(t * 3.1 + w.seed) * 0.12;
+      w.orb.scale.setScalar(1.3 + Math.sin(t * 5 + w.seed) * 0.25);
+    }
+  });
+}
+
 export function buildArena(def: ArenaDef, q: 'low' | 'medium' | 'high'): Arena {
   const group = new THREE.Group(), R = def.radius, hi = q !== 'low', sh = q === 'high';
   const obstacles: Arena['obstacles'] = [], destructibles: Destr[] = [], anim: ((dt: number, t: number, api: ArenaApi) => void)[] = [];
@@ -100,6 +154,41 @@ export function buildArena(def: ArenaDef, q: 'low' | 'medium' | 'high'): Arena {
     ringRand(4, R * .5, R * .62, (x, z, i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mono); m.scale.set(.8, 2.6 + (i % 2), .8); m.position.set(x, 2.6, z); m.castShadow = sh; group.add(m); obstacles.push({ x, z, r: 1 }); const gl = firePoint(0xa24bff, 4); gl.position.set(x, 3, z); group.add(gl); });
     const em = embers(hi ? 160 : 70, R, 0xc08aff, .6); group.add(em.obj);
     anim.push((dt, t) => { rune.rotation.y = t * .08; em.update(t, dt); rocks.forEach((r, i) => { r.position.y += Math.sin(t * .7 + i) * dt * .5; r.rotation.y += dt * .1; }); portals.forEach((p, i) => { (p.children[1] as THREE.Mesh).rotation.z = t * (i % 2 ? 1 : -1); p.children[0].rotation.z = t * .5; }); (rim.material as THREE.MeshBasicMaterial).opacity = .7 + Math.sin(t * 2) * .2; });
+  } else if (def.id === 'astralis') {
+    edge = 'void'; group.add(stars(460, 0xfff0c8));
+    const fl = floor(R, rep(stoneTex('#342e48', '#52466e', '#ffc44d'), R / 4, R / 4), 0xfff6e5, .35, 0x241a08, rep(stoneTex('#000', '#000', '#ffb838'), R / 4, R / 4)); group.add(fl);
+    const under = new THREE.Mesh(new THREE.ConeGeometry(R * 1.02, 18, 20, 1, true).rotateX(Math.PI), std(0x221c36, .65, .35, 0x3a2610, .35)); under.position.y = -9; group.add(under);
+    const sunRune = new THREE.Mesh(new THREE.CircleGeometry(R * .84, 64).rotateX(-Math.PI / 2), addM(0xffc43d, .55, rep(runeTex(), 1, 1))); sunRune.position.y = .04; group.add(sunRune);
+    const goldRim = new THREE.Mesh(new THREE.TorusGeometry(R, .35, 8, 72).rotateX(Math.PI / 2), std(0xd9a93a, .3, .9, 0xff9a1a, .5)); goldRim.position.y = .05; group.add(goldRim);
+    // Distant Sky-City of Astralis spires & bridges
+    const spireMat = std(0x2a2640, .4, .65, 0x221808, .3), goldTower = std(0xd9a93a, .3, .9);
+    ringRand(hi ? 14 : 8, R + 9, R + 26, (x, z, i, a) => {
+      const tw = new THREE.Group();
+      const h = 14 + (i % 4) * 6;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, h, 8), spireMat); body.position.y = h * .35;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.8, 6, 8), goldTower); roof.position.y = h * .85 + 2.5;
+      const beacon = firePoint(0xffc43d, 5); beacon.position.y = h * .85 + 6;
+      tw.add(body, roof, beacon); tw.position.set(x, -4 + (i % 3) * 2, z); tw.rotation.y = -a;
+      group.add(tw);
+    });
+    // Overhead Counter-Rotating Astrolabe Rings
+    const astro1 = new THREE.Mesh(new THREE.TorusGeometry(R * 1.18, .22, 8, 64), addM(0xffcf55, .7)); astro1.position.y = 18; astro1.rotation.x = Math.PI / 2.4; group.add(astro1);
+    const astro2 = new THREE.Mesh(new THREE.TorusGeometry(R * .95, .16, 8, 56), addM(0x58d8ff, .55)); astro2.position.y = 18; astro2.rotation.x = -Math.PI / 2.6; group.add(astro2);
+    // Destructible Solar Resonance Prisms
+    const prismM = std(0xfff1c4, .18, .85, 0xffaa22, 1.1);
+    ringRand(5, R * .44, R * .6, (x, z) => {
+      const pr = new THREE.Group();
+      const cr = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), prismM); cr.scale.set(.8, 2.1, .8); cr.position.y = 2.2; cr.castShadow = sh;
+      const baseP = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.15, .5, 8), goldTower); baseP.position.y = .25;
+      const gl = firePoint(0xffc43d, 3.8); gl.position.y = 2.3;
+      pr.add(baseP, cr, gl); pr.position.set(x, 0, z); group.add(pr);
+      destructibles.push({ x, z, r: 1.05, hp: 40, max: 40, mesh: pr, alive: true });
+    });
+    const motes = embers(hi ? 180 : 80, R, 0xffdf7a, .75); group.add(motes.obj);
+    anim.push((dt, t) => {
+      sunRune.rotation.y = -t * .07; motes.update(t, dt);
+      astro1.rotation.z = t * .18; astro2.rotation.z = -t * .24;
+    });
   } else {
     group.add(stars(120, 0xaabbff));
     const tx = rep(stoneTex('#4a463e', '#2a2620'), R / 4, R / 4); group.add(floor(R, tx, 0xffffff, .9));
@@ -123,5 +212,6 @@ export function buildArena(def: ArenaDef, q: 'low' | 'medium' | 'high'): Arena {
       sheet.intensity = flashT > 0 ? (flashT -= dt) * 16 : 0;
     });
   }
+  buildSanctumWatchers(group, R, def.accent, anim);
   return { group, obstacles, destructibles, radius: R, edge, update: (dt, t, api) => { for (const a of anim) a(dt, t, api); } };
 }

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../dist";
 
 :root {
   --gold: #ffc43d; --crimson: #ff2a44; --cyan: #58d8ff; --ink: #07070d; --panel: rgba(10, 10, 20, .82);

@@ -4,14 +4,19 @@ import { COURT, SKIN_TONES, SURFACES, type CourtTheme } from '../constants';
 export interface CourtScene {
   group: THREE.Group;
   net: THREE.Group;
-  update(t: number, dt: number, excite: number): void;
+  update(t: number, dt: number, excite: number, ballX?: number, ballZ?: number): void;
   dispose(): void;
 }
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
+function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]): THREE.Texture {
+  if (typeof document === 'undefined') {
+    const dt = new THREE.DataTexture(new Uint8Array([220, 220, 220, 255]), 1, 1);
+    dt.needsUpdate = true;
+    return dt;
+  }
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -27,7 +32,7 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
 }
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 
-function surfaceTexture(kind: string, color: number): THREE.CanvasTexture {
+function surfaceTexture(kind: string, color: number): THREE.Texture {
   const base = new THREE.Color(color);
   const css = (k: number) => '#' + base.clone().multiplyScalar(k).getHexString();
   if (kind === 'grass')
@@ -335,19 +340,64 @@ export function buildCourt(th: CourtTheme, quality: number): CourtScene {
     group.add(post);
   }
   group.add(net);
-  // umpire chair
+  // umpire chair + animated Chair Umpire, Line Judges, Ball Kids & Player Benches
   const chair = new THREE.Group();
   chair.add(boxMesh(0.8, 0.12, 0.8, 0x444b5a, 0, 2.1, 0));
   chair.add(boxMesh(0.08, 2.1, 0.08, 0x666d7a, -0.35, 1.05, -0.35));
   chair.add(boxMesh(0.08, 2.1, 0.08, 0x666d7a, 0.35, 1.05, -0.35));
   chair.add(boxMesh(0.08, 2.1, 0.08, 0x666d7a, -0.35, 1.05, 0.35));
   chair.add(boxMesh(0.08, 2.1, 0.08, 0x666d7a, 0.35, 1.05, 0.35));
-  chair.add(boxMesh(0.4, 0.6, 0.3, 0xffffff, 0, 2.5, 0));
-  const uh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe0ac82 }));
-  uh.position.set(0, 2.95, 0);
-  chair.add(uh);
+  chair.add(boxMesh(0.42, 0.62, 0.32, 0x1e3a6e, 0, 2.5, 0));
+  const umpHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe0ac82 }));
+  umpHead.position.set(0, 2.95, 0);
+  const umpCap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.32), new THREE.MeshStandardMaterial({ color: 0xf4f6ff }));
+  umpCap.position.set(0, 0.14, 0.03);
+  umpHead.add(umpCap);
+  const umpArm = new THREE.Group();
+  umpArm.position.set(0, 2.72, 0.2);
+  umpArm.add(boxMesh(0.11, 0.42, 0.11, 0x1e3a6e, 0, -0.18, 0));
+  chair.add(umpHead, umpArm);
   chair.position.set(-(COURT.halfWD + 1.7), 0, 0);
   group.add(chair);
+
+  // Player Team Benches & Coolers along opposite sideline
+  for (const bz of [-3.6, 3.6]) {
+    const bench = new THREE.Group();
+    bench.add(boxMesh(0.65, 0.1, 2.2, 0xf4f6ff, 0, 0.48, 0));
+    bench.add(boxMesh(0.1, 0.85, 2.2, 0x26324d, 0.28, 0.65, 0));
+    bench.add(boxMesh(0.08, 2.4, 0.08, 0x666d7a, 0.3, 1.2, -1.0));
+    bench.add(boxMesh(0.08, 2.4, 0.08, 0x666d7a, 0.3, 1.2, 1.0));
+    bench.add(boxMesh(1.1, 0.08, 2.5, th.accent, 0.05, 2.42, 0));
+    bench.add(boxMesh(0.48, 0.45, 0.65, 0x3a86ff, 0, 0.22, 1.55));
+    bench.position.set(COURT.halfWD + 2.3, 0, bz);
+    group.add(bench);
+  }
+
+  // Courtside NPCs: 2 Baseline Line Judges + 2 Net Ball Kids
+  const npcOfficials: { g: THREE.Group; head: THREE.Mesh; arm: THREE.Group; baseY: number; crouch: boolean }[] = [];
+  const addOfficial = (ox: number, oz: number, ry: number, shirtHex: number, crouch = false) => {
+    const og = new THREE.Group();
+    const s = crouch ? 0.78 : 1;
+    og.add(boxMesh(0.14, 0.65 * s, 0.14, 0x22283a, -0.09, 0.32 * s, 0));
+    og.add(boxMesh(0.14, 0.65 * s, 0.14, 0x22283a, 0.09, 0.32 * s, 0));
+    og.add(boxMesh(0.38, 0.56 * s, 0.24, shirtHex, 0, 0.9 * s, 0));
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshStandardMaterial({ color: pick(SKIN_TONES) }));
+    hd.position.set(0, 1.32 * s, 0);
+    const visor = boxMesh(0.26, 0.04, 0.26, 0xffffff, 0, 0.11, 0.04);
+    hd.add(visor);
+    const arm = new THREE.Group();
+    arm.position.set(0.24, 1.1 * s, 0);
+    arm.add(boxMesh(0.1, 0.42 * s, 0.1, shirtHex, 0, -0.18 * s, 0));
+    og.add(hd, arm);
+    og.position.set(ox, 0, oz);
+    og.rotation.y = ry;
+    group.add(og);
+    npcOfficials.push({ g: og, head: hd, arm, baseY: 0, crouch });
+  };
+  addOfficial(-4.4, -(COURT.halfLen + 3.1), 0, 0x2ec4b6, false);
+  addOfficial(4.4, COURT.halfLen + 3.1, Math.PI, 0x2ec4b6, false);
+  addOfficial(-(COURT.halfWD + 2.1), -1.8, Math.PI / 2, 0xffbe0b, true);
+  addOfficial(COURT.halfWD + 2.1, 1.8, -Math.PI / 2, 0xffbe0b, true);
 
   const crowds: Crowd[] = [];
   const addCrowd = (spots: { x: number; y: number; z: number; ry: number }[], palette: number[], glow = false) => {
@@ -400,6 +450,12 @@ export function buildCourt(th: CourtTheme, quality: number): CourtScene {
     sign2.position.set(0, 16, 62);
     sign2.rotation.y = Math.PI;
     group.add(sign, sign2);
+    // Elevated Neon City Sky-Monorail
+    group.add(boxMesh(260, 0.7, 1.4, 0x1e1848, 0, 22, -74));
+    const railTrain = new THREE.Group();
+    railTrain.add(boxMesh(16, 1.8, 1.6, 0x4de1ff, 0, 23.4, -74, true));
+    railTrain.add(boxMesh(14, 0.5, 1.7, 0xff2fd2, 0, 23.6, -74, true));
+    group.add(railTrain);
     // searchlights
     const beamMat = new THREE.MeshBasicMaterial({ color: 0x9a7bff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const beams: THREE.Mesh[] = [];
@@ -416,6 +472,7 @@ export function buildCourt(th: CourtTheme, quality: number): CourtScene {
         b.rotation.x = Math.cos(t * 0.5 + i * 1.7) * 0.5;
       });
       neonMats.forEach((m, i) => m.color.setHSL((t * 0.08 + i * 0.12) % 1, 1, 0.6));
+      railTrain.position.x = ((t * 22) % 240) - 120;
       (sign.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(t * 3) * 0.25;
     });
   } else if (th.id === 'tropical') {
@@ -772,9 +829,23 @@ export function buildCourt(th: CourtTheme, quality: number): CourtScene {
   return {
     group,
     net,
-    update(t, dt, excite) {
+    update(t, dt, excite, ballX = 0, ballZ = 0) {
       for (const c of crowds) c.update(t, excite);
       for (const u of updaters) u(t, dt, excite);
+      // Animate Chair Umpire & Courtside Officials / Ball Kids
+      umpHead.rotation.y = Math.max(-0.75, Math.min(0.75, Math.atan2(ballZ, Math.max(2, ballX + COURT.halfWD + 1.7))));
+      umpArm.rotation.z = excite > 0.35 ? -2.2 * Math.min(1, excite) : -0.1;
+      for (let i = 0; i < npcOfficials.length; i++) {
+        const o = npcOfficials[i];
+        const dx = ballX - o.g.position.x;
+        const dz = ballZ - o.g.position.z;
+        let ang = Math.atan2(dx, dz) - o.g.rotation.y;
+        while (ang > Math.PI) ang -= Math.PI * 2;
+        while (ang < -Math.PI) ang += Math.PI * 2;
+        o.head.rotation.y = Math.max(-0.7, Math.min(0.7, ang));
+        o.arm.rotation.x = excite > 0.4 ? -2.4 * Math.min(1, excite) : Math.sin(t * 2 + i) * 0.06;
+        o.g.position.y = o.crouch ? Math.abs(Math.sin(t * 3 + i)) * 0.04 : 0;
+      }
       net.rotation.x *= 1 - Math.min(1, dt * 6);
     },
     dispose() {

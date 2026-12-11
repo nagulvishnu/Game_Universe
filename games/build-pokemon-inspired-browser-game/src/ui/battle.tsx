@@ -1,181 +1,200 @@
-import { useEffect, useRef, useState } from 'react';
-import { ITEMS, SPECIES, TYPE_COLOR, TYPE_ICON, maxHp, movesOf, typeMult } from '../game/data';
-import { HpBar, MonCanvas, useG } from './common';
+import { useState } from 'react';
+import { ITEMS, SPECIES, TYPE_COLOR, TYPE_ICON, burstMoveOf, isPhysical, maxHp, movesOf, rootOf, stoneName, typeMult, xpNeed } from '../game/data';
+import type { Game } from '../game/engine';
+import { HpBar, MonAvatar, TypePill } from './common';
 
-type Sub = 'main' | 'fight' | 'orb' | 'bag' | 'party';
-
-export function BattlePanel() {
-  const g = useG(); const b = g.b!; const p = g.p!;
-  const [sub, setSub] = useState<Sub>('main');
-  const menuOk = b.phase === 'menu';
-  const forced = b.phase === 'forceSwitch';
-  const pm = p.party[b.pi]; const em = b.enemies[b.ei];
+export function BattlePanel({ g }: { g: Game }) {
+  const [sub, setSub] = useState<'none' | 'bag' | 'team'>('none');
+  const b = g.battle!;
+  const pm = g.activePlayer(), em = g.activeEnemy();
+  const pSp = SPECIES[pm.sp], eSp = SPECIES[em.sp];
   const moves = movesOf(pm);
-  const orbs = Object.keys(p.items).filter((k) => ITEMS[k]?.kind === 'orb' && p.items[k] > 0);
-  const heals = Object.keys(p.items).filter((k) => ITEMS[k]?.kind === 'heal' && p.items[k] > 0);
-  const wild = b.kind === 'wild';
-  const mega = g.canMega();
-  const view: Sub = forced ? 'party' : menuOk ? sub : 'main';
+  const burstMv = burstMoveOf(pm);
+  const canMega = g.canMega();
+  const canBurst = g.canBurst();
+  const root = rootOf(pm.sp);
+  const heldDef = pm.item ? ITEMS[pm.item] : undefined;
 
-  useEffect(() => { if (menuOk) setSub('main'); }, [menuOk, b.pi, b.ei]);
+  const orbs = ['orb', 'great', 'ultra'].filter((k) => (g.p.bag[k] || 0) > 0);
+  const meds = ['potion', 'super', 'hyper', 'revive'].filter((k) => (g.p.bag[k] || 0) > 0);
 
-  const ref = useRef({ view, moves, orbs, wild, menuOk, forced, mega });
-  ref.current = { view, moves, orbs, wild, menuOk, forced, mega };
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      const s = ref.current; if (g.paused || (!s.menuOk && !s.forced)) return;
-      const n = e.code.startsWith('Digit') ? Number(e.code.slice(5)) : 0;
-      if (e.code === 'Backspace') { setSub('main'); return; }
-      if (s.forced) { if (n >= 1 && n <= 6) void g.chooseSwitch(n - 1); return; }
-      if (e.code === 'KeyE' && s.mega) { void g.doMega(); return; }
-      if (s.view === 'main') {
-        if (n === 1) setSub('fight'); else if (n === 2 && s.wild && s.orbs.length) setSub('orb');
-        else if (n === 3) setSub('bag'); else if (n === 4) setSub('party'); else if (n === 5 && s.wild) void g.act({ t: 'run' });
-      } else if (s.view === 'fight') { if (n >= 1 && n <= s.moves.length) void g.act({ t: 'move', i: n - 1 }); }
-      else if (s.view === 'orb') { if (n >= 1 && n <= s.orbs.length) void g.act({ t: 'orb', id: s.orbs[n - 1] }); }
-      else if (s.view === 'party') { if (n >= 1 && n <= 6) void g.act({ t: 'switch', idx: n - 1 }); }
-    };
-    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
-  }, [g]);
-
-  const big = 'btn !py-2 text-sm sm:text-base flex items-center justify-center gap-1.5';
   return (
-    <div className="panel mx-auto flex w-full max-w-5xl flex-col gap-2 p-2 sm:flex-row sm:p-3" style={{ height: 'clamp(168px, 31dvh, 232px)' }}>
-      <div className="relative flex min-h-[46px] flex-1 flex-col justify-center rounded-xl border-2 border-[#0b0a1e] bg-[#f4f1ff] px-3 py-1.5 text-[#1d1a33] sm:min-h-0 sm:px-4">
-        <p key={b.msg} className="anim-slide text-sm font-extrabold leading-snug sm:text-lg">{b.msg || '…'}</p>
-        {b.tutorial && menuOk && <p className="mt-1 text-[11px] font-bold text-[#c2410c] sm:text-xs">💡 Tip: use FIGHT to weaken it, then throw an ORB — low HP means better odds!</p>}
-        {!b.tutorial && menuOk && wild && sub === 'main' && <p className="mt-0.5 text-[11px] font-semibold text-[#5a5690] sm:text-xs">Catch odds are shown on each orb.</p>}
-      </div>
-
-      <div className="min-h-0 flex-1 sm:flex-[1.15]">
-        {!menuOk && !forced && <div className="flex h-full items-center justify-center text-sm font-bold text-[#9aa0d8]"><span className="anim-blink">…</span></div>}
-
-        {(menuOk || forced) && view === 'main' && (
-          <div className="grid h-full grid-cols-3 grid-rows-2 gap-1.5">
-            <button className={`${big} btn-red`} onClick={() => setSub('fight')}>⚔️ FIGHT<kbd className="hidden text-[10px] opacity-70 sm:inline">1</kbd></button>
-            <button className={`${big} btn-gold`} disabled={!wild || !orbs.length} onClick={() => setSub('orb')}>🔴 ORBS<kbd className="hidden text-[10px] opacity-70 sm:inline">2</kbd></button>
-            <button className={`${big} btn-green`} onClick={() => setSub('bag')}>🎒 BAG<kbd className="hidden text-[10px] opacity-70 sm:inline">3</kbd></button>
-            <button className={`${big} btn-blue`} onClick={() => setSub('party')}>🐾 TEAM<kbd className="hidden text-[10px] opacity-70 sm:inline">4</kbd></button>
-            <button className={`${big} btn-dark`} disabled={!wild} onClick={() => void g.act({ t: 'run' })}>🏃 RUN<kbd className="hidden text-[10px] opacity-70 sm:inline">5</kbd></button>
-            <button className={`${big} ${mega ? 'mega-btn' : 'btn-dark'}`} disabled={!mega} onClick={() => void g.doMega()}>✨ MEGA<kbd className="hidden text-[10px] opacity-70 sm:inline">E</kbd></button>
-          </div>
-        )}
-
-        {menuOk && view === 'fight' && (
-          <div className="flex h-full flex-col gap-1">
-            <div className="grid min-h-0 flex-1 grid-cols-2 gap-1.5">
-              {moves.map((m, i) => {
-                const eff = typeMult(m.type, SPECIES[em.sp].types);
-                return (
-                  <button key={m.id} onClick={() => void g.act({ t: 'move', i })}
-                    className="btn relative flex flex-col items-start justify-center !px-2 !py-1 text-left leading-tight"
-                    style={{ background: `linear-gradient(180deg, ${TYPE_COLOR[m.type]}, ${TYPE_COLOR[m.type]}cc)`, color: '#1d1a33' }}>
-                    <span className="flex w-full items-center justify-between gap-1 text-[12px] font-extrabold sm:text-sm"><span className="truncate">{TYPE_ICON[m.type]} {m.name}</span><kbd className="hidden text-[10px] opacity-60 sm:inline">{i + 1}</kbd></span>
-                    <span className="flex w-full items-center justify-between text-[10px] font-bold opacity-80 sm:text-[11px]">
-                      <span>PWR {m.power}{m.prio ? ' ⚡' : ''}</span>
-                      <span className={`rounded px-1 font-extrabold ${eff > 1 ? 'bg-[#1d1a33] text-[#ffd23f]' : eff === 0 ? 'bg-[#1d1a33] text-[#ff7a7a]' : eff < 1 ? 'bg-[#1d1a33]/70 text-[#c8cee8]' : ''}`}>
-                        {eff > 1 ? `×${eff} ▲` : eff === 0 ? '×0 ✖' : eff < 1 ? `×${eff} ▼` : ''}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-2.5 sm:p-4">
+      {/* Top row: enemy status */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="card-ui pointer-events-auto rounded-2xl px-3.5 py-2.5 w-64 sm:w-76">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-extrabold text-base sm:text-lg truncate">{eSp.name}</span>
+              {b.eMega && <span className="text-xs px-1.5 py-0.5 rounded bg-pink-500 font-bold">MEGA</span>}
+              {em.item && <span title={ITEMS[em.item]?.name}>{ITEMS[em.item]?.icon}</span>}
+              {g.p.caught[em.sp] && b.kind === 'wild' && <span title="Already caught" className="text-xs">🔴</span>}
             </div>
-            <button className="btn btn-dark !py-0.5 text-xs" onClick={() => setSub('main')}>← Back</button>
+            <span className="text-xs font-bold text-amber-300 shrink-0">Lv.{em.level}</span>
           </div>
-        )}
-
-        {menuOk && view === 'orb' && (
-          <div className="flex h-full flex-col gap-1">
-            <div className="scroll-y flex min-h-0 flex-1 flex-col gap-1">
-              {orbs.map((id, i) => {
-                const pct = Math.round(g.catchChance(id) * 100);
-                return (
-                  <button key={id} className="btn btn-dark flex items-center gap-2 !py-1.5 text-left" onClick={() => void g.act({ t: 'orb', id })}>
-                    <span className="text-xl">{ITEMS[id].icon}</span>
-                    <span className="flex-1 text-sm">{ITEMS[id].name} <span className="text-[#ffd23f]">×{p.items[id]}</span></span>
-                    <span className="rounded-full px-2 py-0.5 text-[11px] font-extrabold text-[#1d1a33]" style={{ background: pct > 60 ? '#5fe070' : pct > 30 ? '#ffd23f' : '#ff7a6a' }}>~{pct}%</span>
-                    <kbd className="hidden text-[10px] opacity-60 sm:inline">{i + 1}</kbd>
-                  </button>
-                );
-              })}
-              {!orbs.length && <p className="p-2 text-center text-sm text-[#9aa0d8]">No orbs left! Buy more at a Mart.</p>}
-            </div>
-            <button className="btn btn-dark !py-0.5 text-xs" onClick={() => setSub('main')}>← Back</button>
-          </div>
-        )}
-
-        {menuOk && view === 'bag' && (
-          <div className="flex h-full flex-col gap-1">
-            <div className="scroll-y flex min-h-0 flex-1 flex-col gap-1">
-              {heals.map((id) => (
-                <button key={id} className="btn btn-dark flex items-center gap-2 !py-1.5 text-left" disabled={pm.hp >= maxHp(pm)} onClick={() => void g.act({ t: 'item', id })}>
-                  <span className="text-xl">{ITEMS[id].icon}</span><span className="flex-1 text-sm">{ITEMS[id].name} <span className="text-[#ffd23f]">×{p.items[id]}</span></span><span className="text-[11px] text-[#9aa0d8]">+{ITEMS[id].amount} HP</span>
-                </button>
-              ))}
-              {!heals.length && <p className="p-2 text-center text-sm text-[#9aa0d8]">No healing items.</p>}
-            </div>
-            <button className="btn btn-dark !py-0.5 text-xs" onClick={() => setSub('main')}>← Back</button>
-          </div>
-        )}
-
-        {(menuOk || forced) && view === 'party' && (
-          <div className="flex h-full flex-col gap-1">
-            <div className="scroll-y grid min-h-0 flex-1 grid-cols-2 content-start gap-1">
-              {p.party.map((m, i) => (
-                <button key={m.uid} disabled={m.hp <= 0 || i === b.pi}
-                  onClick={() => forced ? void g.chooseSwitch(i) : void g.act({ t: 'switch', idx: i })}
-                  className="btn btn-dark flex items-center gap-1.5 !p-1 text-left">
-                  <MonCanvas sp={m.sp} size={30} dim={m.hp <= 0} />
-                  <span className="min-w-0 flex-1 text-[11px] font-bold leading-tight"><span className="block truncate">{i + 1}. {SPECIES[m.sp].name} Lv.{m.level}</span><HpBar mon={m} /></span>
-                </button>
+          <div className="flex gap-1 my-1">{eSp.types.map((t) => <TypePill key={t} t={t} small />)}</div>
+          <HpBar hp={em.hp} max={maxHp(em)} tall />
+          <div className="flex items-center justify-between mt-1 text-[11px] text-white/75">
+            <span>{b.kind === 'wild' ? 'Wild Monster' : b.trainer?.name}</span>
+            <div className="flex gap-1">
+              {b.enemy.map((m, i) => (
+                <span key={i} className={`w-2.5 h-2.5 rounded-full border border-black/50 ${m.hp > 0 ? 'bg-red-400' : 'bg-slate-600'}`} />
               ))}
             </div>
-            {!forced && <button className="btn btn-dark !py-0.5 text-xs" onClick={() => setSub('main')}>← Back</button>}
           </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function TouchControls() {
-  const g = useG();
-  const padRef = useRef<HTMLDivElement>(null);
-  const [dir, setDir] = useState(-1);
-  const [run, setRun] = useState(false);
-
-  const calc = (e: React.PointerEvent) => {
-    const r = padRef.current!.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    if (Math.hypot(dx, dy) < r.width * 0.1) return -1;
-    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3;
-  };
-  const upd = (d: number) => { setDir(d); g.setTouchDir(d); };
-  const arrow = (d: number, cls: string, label: string) => (
-    <div className={`absolute flex h-1/3 w-1/3 items-center justify-center rounded-xl text-xl font-black ${cls} ${dir === d ? 'bg-[#ffd23f] text-[#1d1a33]' : 'bg-[#2c2870] text-white'} border-[3px] border-[#0b0a1e]`}>{label}</div>
-  );
-  return (
-    <div className="pokemon-touch-controls mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-3 py-2" style={{ height: 'clamp(130px, 24dvh, 190px)' }}>
-      <div
-        ref={padRef} className="relative aspect-square h-full touch-none"
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); upd(calc(e)); }}
-        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') upd(calc(e)); }}
-        onPointerUp={() => upd(-1)} onPointerCancel={() => upd(-1)}
-      >
-        {arrow(3, 'left-1/3 top-0', '▲')}{arrow(0, 'left-1/3 bottom-0', '▼')}{arrow(1, 'left-0 top-1/3', '◀')}{arrow(2, 'right-0 top-1/3', '▶')}
-        <div className="absolute left-1/3 top-1/3 h-1/3 w-1/3 rounded-lg bg-[#1a1745]" />
-      </div>
-      <div className="flex flex-1 flex-col items-end gap-2">
-        <div className="flex gap-2">
-          <button className="btn btn-blue !px-3 !py-2 text-xs" onClick={() => g.openMenu('party')}>🐾 TEAM</button>
-          <button className="btn btn-dark !px-3 !py-2 text-xs" onClick={() => g.togglePause()}>⏸</button>
         </div>
-        <button
-          className={`btn pixel !h-16 !w-16 rounded-full !text-[10px] touch-none ${run ? 'btn-gold' : 'btn-red'}`}
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setRun(true); g.run = true; }}
-          onPointerUp={() => { setRun(false); g.run = false; }} onPointerCancel={() => { setRun(false); g.run = false; }}
-        >RUN</button>
+
+        {/* Player status card */}
+        <div className="card-ui pointer-events-auto rounded-2xl px-3.5 py-2.5 w-68 sm:w-84">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-extrabold text-base sm:text-lg truncate">{pSp.name}</span>
+              {b.pMega && <span className="text-xs px-1.5 py-0.5 rounded bg-pink-500 font-bold">MEGA</span>}
+              {heldDef && <span title={`${heldDef.name}: ${heldDef.desc}`} className="text-sm">{heldDef.icon}</span>}
+            </div>
+            <span className="text-xs font-bold text-amber-300 shrink-0">Lv.{pm.level}</span>
+          </div>
+          <div className="flex gap-1 my-1">{pSp.types.map((t) => <TypePill key={t} t={t} small />)}</div>
+          <HpBar hp={pm.hp} max={maxHp(pm)} tall />
+          <div className="flex justify-between text-[11px] text-white/80 mt-0.5">
+            <span>HP {pm.hp}/{maxHp(pm)}</span>
+            <div className="flex gap-1 items-center">
+              {g.p.team.map((m, i) => (
+                <span key={m.uid} className={`w-2.5 h-2.5 rounded-full border border-black/50 ${i === b.pIdx ? 'ring-2 ring-amber-300' : ''} ${m.hp > 0 ? 'bg-emerald-400' : 'bg-slate-600'}`} />
+              ))}
+            </div>
+          </div>
+          {/* EXP + Synergy Overdrive Bars */}
+          <div className="grid grid-cols-2 gap-1.5 mt-1.5">
+            <div>
+              <div className="flex justify-between text-[9px] text-sky-200/80 font-bold mb-0.5">
+                <span>EXP</span><span>{Math.floor((pm.xp / xpNeed(pm.level)) * 100)}%</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-black/50 overflow-hidden">
+                <div style={{ width: `${Math.min(100, (pm.xp / xpNeed(pm.level)) * 100)}%` }} className="h-full bg-sky-400 transition-[width] duration-300" />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-[9px] text-amber-300 font-bold mb-0.5">
+                <span>⚡ SYNERGY</span><span>{Math.round(b.synergy)}%</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-black/50 overflow-hidden">
+                <div
+                  style={{ width: `${Math.min(100, b.synergy)}%` }}
+                  className={`h-full transition-[width] duration-300 ${b.synergy >= 100 ? 'bg-amber-300 animate-pulse' : 'bg-amber-500'}`}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom dock: log + command grid */}
+      <div className="pointer-events-auto card-ui rounded-2xl p-2.5 sm:p-3.5 max-w-4xl w-full mx-auto">
+        <div className="flex items-center justify-between gap-2 mb-2 px-1">
+          <p className="text-sm sm:text-base font-semibold text-amber-100 min-h-[1.4em]">{b.log}</p>
+          {sub !== 'none' && (
+            <button onClick={() => setSub('none')} className="btn-game px-3 py-1 rounded-lg bg-slate-700 text-xs font-bold shrink-0">← Back</button>
+          )}
+        </div>
+
+        {sub === 'none' && (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
+            {/* 4 moves */}
+            <div className="md:col-span-7 grid grid-cols-2 gap-2">
+              {moves.map((mv, idx) => {
+                const eff = typeMult(mv.type, eSp.types);
+                const stab = pSp.types.includes(mv.type);
+                const relicBoost = heldDef?.boostTypes?.includes(mv.type);
+                const tag = eff === 0 ? 'NO EFFECT' : eff >= 2 ? `SUPER ×${eff}` : eff < 1 ? 'WEAK' : stab ? 'STAB' : '';
+                return (
+                  <button
+                    key={mv.id}
+                    disabled={!b.menu}
+                    onClick={() => g.act({ t: 'move', move: mv })}
+                    style={{ background: TYPE_COLOR[mv.type] }}
+                    className="btn-game rounded-xl px-2.5 py-2 text-left text-slate-950 relative overflow-hidden"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-extrabold text-sm sm:text-base leading-tight truncate">
+                        <span className="mr-1">{TYPE_ICON[mv.type]}</span>{mv.name}
+                      </span>
+                      <span className="text-[10px] font-black bg-black/20 px-1.5 py-0.5 rounded">{idx + 1}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] font-bold mt-0.5 opacity-90">
+                      <span>{isPhysical(mv.type) ? '⚔️' : '✨'} PWR {mv.power}{relicBoost ? ` ${heldDef?.icon}+25%` : ''}</span>
+                      {tag && <span className={`px-1.5 rounded text-[10px] ${eff >= 2 ? 'bg-emerald-950 text-emerald-200' : eff < 1 ? 'bg-black/35 text-white' : 'bg-white/40'}`}>{tag}</span>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right actions: Burst + Mega + Bag + Team + Run */}
+            <div className="md:col-span-5 grid grid-cols-2 gap-2">
+              <button
+                disabled={!canBurst}
+                onClick={() => g.act({ t: 'burst' })}
+                title={`${burstMv.name} (PWR 120 + 18% Heal) — Charges to 100% in combat`}
+                className={`btn-game rounded-xl px-2.5 py-2 font-extrabold text-xs sm:text-sm text-slate-950 ${canBurst ? 'burst-btn' : 'bg-slate-700 text-white/60'}`}
+              >
+                {canBurst ? `⚡ ${burstMv.name} [Q]` : `⚡ Burst ${Math.round(b.synergy)}%`}
+              </button>
+              <button
+                disabled={!b.menu || !canMega}
+                onClick={() => g.act({ t: 'mega' })}
+                title={g.p.stones[root] ? `Activate ${stoneName(root)}!` : `Find or buy ${stoneName(root)} at a Mart`}
+                className={`btn-game rounded-xl px-2.5 py-2 font-extrabold text-xs sm:text-sm text-slate-950 ${canMega ? 'mega-btn' : 'bg-slate-700 text-white/60'}`}
+              >
+                {b.pMega ? '✨ MEGA ACTIVE' : canMega ? '✨ MEGA [E]' : '✨ Mega Stone'}
+              </button>
+              <button disabled={!b.menu} onClick={() => setSub('bag')} className="btn-game rounded-xl px-3 py-2 bg-amber-400 text-slate-950 font-extrabold text-sm">🎒 Bag / Catch</button>
+              <button disabled={!b.menu} onClick={() => setSub('team')} className="btn-game rounded-xl px-3 py-2 bg-sky-400 text-slate-950 font-extrabold text-sm">🐾 Switch</button>
+              <button disabled={!b.menu || b.kind !== 'wild'} onClick={() => g.act({ t: 'run' })} className="col-span-2 btn-game rounded-xl px-3 py-1.5 bg-slate-300 text-slate-950 font-extrabold text-xs sm:text-sm">🏃 Run Away</button>
+            </div>
+          </div>
+        )}
+
+        {sub === 'bag' && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto">
+            {b.kind === 'wild' && orbs.map((id) => (
+              <button key={id} onClick={() => { setSub('none'); g.act({ t: 'item', id }); }} className="btn-game rounded-xl p-2 bg-rose-500 text-white text-left">
+                <div className="font-extrabold text-sm">{ITEMS[id].icon} {ITEMS[id].name} ×{g.p.bag[id]}</div>
+                <div className="text-[11px] opacity-90">{ITEMS[id].desc}</div>
+              </button>
+            ))}
+            {meds.map((id) => (
+              <button key={id} onClick={() => { setSub('none'); g.act({ t: 'item', id, target: b.pIdx }); }} className="btn-game rounded-xl p-2 bg-emerald-500 text-slate-950 text-left">
+                <div className="font-extrabold text-sm">{ITEMS[id].icon} {ITEMS[id].name} ×{g.p.bag[id]}</div>
+                <div className="text-[11px] opacity-90">Use on {pSp.name}</div>
+              </button>
+            ))}
+            {orbs.length === 0 && meds.length === 0 && <div className="col-span-4 text-center text-white/70 py-4 text-sm">No usable battle items in your Bag!</div>}
+          </div>
+        )}
+
+        {sub === 'team' && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
+            {g.p.team.map((m, i) => {
+              const sp = SPECIES[m.sp];
+              return (
+                <button
+                  key={m.uid}
+                  disabled={i === b.pIdx || m.hp <= 0}
+                  onClick={() => { setSub('none'); g.act({ t: 'switch', idx: i }); }}
+                  className="btn-game rounded-xl p-2 bg-slate-800 text-white flex items-center gap-2 text-left"
+                >
+                  <MonAvatar sp={m.sp} size={44} item={m.item} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-xs truncate">{sp.name} <span className="text-amber-300">Lv.{m.level}</span></div>
+                    <HpBar hp={m.hp} max={maxHp(m)} />
+                    <div className="text-[10px] text-white/70">{m.hp}/{maxHp(m)} HP</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

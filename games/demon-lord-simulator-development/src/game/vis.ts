@@ -4,7 +4,12 @@ export const LORD_CFG: Cfg = {
   skin: '#9a7a86', armor: '#14090e', trim: '#d4143c', cloth: '#2a0a14', glow: '#ff2040', horns: 'demon', hornColor: '#0e0709', cape: true, capeColor: '#5a0a1e', hair: 'long', hairColor: '#0a0608',
   royal: true, wings: 'demon', formWings: true, wingColor: '#4a0a1a', rings: true, weapon: 'sword',
 };
-export const ARMOR_SETS = [{ armor: '#14090e', trim: '#d4143c' }, { armor: '#0f0b1c', trim: '#8a4bff' }, { armor: '#d9cfae', trim: '#e0a82a' }];
+export const ARMOR_SETS = [
+  { armor: '#14090e', trim: '#d4143c' },
+  { armor: '#0f0b1c', trim: '#8a4bff' },
+  { armor: '#d9cfae', trim: '#e0a82a' },
+  { armor: '#12081c', trim: '#d94bff' },
+];
 
 export const COMMANDER_VIS: Record<string, Cfg & { scale?: number }> = {
   abyssal_king: { scale: 1.7, bulk: 1.4, skin: '#2a6aa0', armor: '#0a2a4a', trim: '#53b0ff', cloth: '#0a1a3a', glow: '#7affff', horns: 'crown', hornColor: '#7affff', weapon: 'spear', cape: true, capeColor: '#0a3a7a', helm: 'crest' },

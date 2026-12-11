@@ -42,12 +42,16 @@ export class Rig {
       const arm = { up: M(shared.cyl, this.clothMat, [0, 0, 0], [.065 * Math.sqrt(b), 1, .065 * Math.sqrt(b)]), lo: M(shared.cyl, this.armorMat, [0, 0, 0], [.058 * Math.sqrt(b), 1, .058 * Math.sqrt(b)]), hand: M(shared.sph, this.skinMat, [0, 0, 0], [.07, .07, .07]) };
       this.arms.push(arm); const s = i === 0 ? -1 : 1; this.sh[i].set(s * .3 * b, 1.45, 0);
       M(shared.sph, this.armorMat, [s * .31 * b, 1.46, 0], [.13 * b, .11 * b, .13 * b]);
+      M(shared.box, this.accentMat, [s * .33 * b, 1.52, 0], [.08 * b, .025, .14 * b]).rotation.z = -s * .35;
     }
+    // waist belt buckle
+    M(shared.box, this.accentMat, [0, .99, .16 * b], [.09 * b, .06, .04]);
     // legs
     for (let i = 0; i < 2; i++) {
       const s = i === 0 ? -1 : 1, th = new THREE.Group(); th.position.set(s * .14 * b, .95, 0); this.root.add(th);
       M(shared.cyl, this.clothMat, [0, 0, 0], [.085 * b, .47, .085 * b], th).rotation.x = Math.PI; // cyl base at y=0 extends +y; flip down
       const sh = new THREE.Group(); sh.position.set(0, -.47, 0); th.add(sh);
+      M(shared.sph, this.armorMat, [0, .02, .06 * b], [.08 * b, .09, .06], sh); // knee guard
       M(shared.cyl, this.armorMat, [0, 0, 0], [.07 * b, .47, .07 * b], sh).rotation.x = Math.PI; M(shared.box, this.armorMat, [0, -.5, .05], [.1 * b, .07, .22], sh);
       this.legs.push({ th, sh }); if (this.noLegs) th.visible = false;
     }
@@ -60,11 +64,15 @@ export class Rig {
     switch (kind) {
       case 'hero': {
         const hm = new THREE.MeshStandardMaterial({ color: 0x15121e, roughness: .5 }); this.mats.push(hm);
-        for (let i = 0; i < 9; i++) { const ang = (i / 9) * 6.28; const sp = M(shared.cone, i % 3 === 0 ? a : hm, [Math.cos(ang) * .1, .1 + (i % 2) * .04, Math.sin(ang) * .1 - .02], [.06, .26 + (i % 3) * .06, .06], head); sp.rotation.set(Math.sin(ang) * .9, 0, -Math.cos(ang) * .9); }
+        for (let i = 0; i < 11; i++) { const ang = (i / 11) * 6.28; const sp = M(shared.cone, i % 3 === 0 ? a : hm, [Math.cos(ang) * .1, .1 + (i % 2) * .04, Math.sin(ang) * .1 - .02], [.06, .27 + (i % 3) * .06, .06], head); sp.rotation.set(Math.sin(ang) * .9, 0, -Math.cos(ang) * .9); }
         M(shared.sph, hm, [0, .06, -.02], [.16, .13, .16], head); M(shared.box, a, [0, .06, .14], [.15, .025, .02], head);
-        const sc = new THREE.Mesh(new THREE.PlaneGeometry(.2, 1.1, 1, 6), new THREE.MeshStandardMaterial({ color: this.o.accent, emissive: this.o.accent, emissiveIntensity: .6, side: THREE.DoubleSide })); sc.position.set(0, 1.5, -.18); sc.geometry.translate(0, -.5, 0); this.ub.add(sc); this.scarf.push(sc);
-        const coat = new THREE.Mesh(new THREE.ConeGeometry(.28, .9, 8, 1, true), this.clothMat.clone()); (coat.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; coat.position.set(0, .6, -.06); coat.scale.set(1, 1, .8); this.ub.add(coat);
-        M(shared.box, this.armorMat, [0, 1.38, -.15], [.36, .5, .08]); break;
+        for (const s of [-1, 1]) M(shared.sph, a, [s * .05, .01, .145], [.022, .018, .015], head);
+        const sc = new THREE.Mesh(new THREE.PlaneGeometry(.22, 1.2, 1, 6), new THREE.MeshStandardMaterial({ color: this.o.accent, emissive: this.o.accent, emissiveIntensity: .65, side: THREE.DoubleSide })); sc.position.set(0, 1.5, -.18); sc.geometry.translate(0, -.5, 0); this.ub.add(sc); this.scarf.push(sc);
+        const coat = new THREE.Mesh(new THREE.ConeGeometry(.29, .94, 8, 1, true), this.clothMat.clone()); (coat.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; coat.position.set(0, .58, -.06); coat.scale.set(1, 1, .84); this.ub.add(coat);
+        M(shared.box, this.armorMat, [0, 1.38, -.15], [.36, .5, .08]);
+        // Hip scabbard / astral focus sheath
+        const sheath = M(shared.cyl, this.armorMat, [-.24, .95, -.05], [.03, .95, .04]); sheath.rotation.set(.85, 0, .25);
+        break;
       }
       case 'knight': M(shared.sph, this.armorMat, [0, .02, 0], [.18, .2, .18], head); M(shared.box, a, [0, .03, .17], [.14, .02, .03], head); M(shared.cone, this.accentMat, [0, .18, -.02], [.04, .3, .12], head).rotation.x = -.5; break;
       case 'assassin': M(shared.sph, this.clothMat, [0, .03, -.01], [.19, .2, .19], head); M(shared.box, this.clothMat, [0, -.06, .13], [.14, .1, .04], head); M(shared.box, a, [0, .04, .15], [.13, .025, .02], head);

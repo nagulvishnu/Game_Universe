@@ -1,12 +1,14 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "demon-lord-simulator",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "./node_modules/.bin/esbuild src/game/__tests__/demonlord.test.ts --bundle --platform=node --format=esm --outfile=/tmp/demonlord-test.mjs && node /tmp/demonlord-test.mjs",
+    "check": "npm run test && npx tsc --noEmit"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

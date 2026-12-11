@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BOSSES, COMMANDERS, ENEMY_TYPES, FACTION_RAIDERS, GENERALS, GEN_BY_ID, REGION_ENEMIES, TERR_BY_ID, UNITS, UNIT_KEYS, type BossDef, type UnitType } from './data';
+import { BOSSES, COMMANDERS, ENEMY_TYPES, FACTION_RAIDERS, GENERALS, GEN_BY_ID, REGION_ENEMIES, ROYAL_ADVISORS, TERR_BY_ID, UNITS, UNIT_KEYS, type BossDef, type UnitType } from './data';
 import { audio } from './audio';
 import type { FX } from './fx';
 import { animateDragon, animateRig, buildDestroyer, buildDragon, buildHumanoid, buildKraken, glowM, GS, M, mk, GT, type Cfg } from './models';
@@ -80,7 +80,17 @@ const GEN_CFG: Record<string, Cfg & { scale: number }> = {
   nyxara: { scale: 1.2, skin: '#c07ab0', armor: '#2a0a2a', trim: '#ff4fd0', cloth: '#4a0a4a', glow: '#ffc3ee', horns: 'long', hornColor: '#ff4fd0', weapon: 'staff', hair: 'long', hairColor: '#ff4fd0', cape: true, capeColor: '#5a0a5a', wings: 'demon', wingColor: '#3a0a4a' },
   drakmor: { scale: 1.35, bulk: 1.2, skin: '#b88a4a', armor: '#6a4a18', trim: '#ffe070', cloth: '#7a1a10', glow: '#fff0a8', horns: 'demon', hornColor: '#ffe070', weapon: 'spear', helm: 'horned', wings: 'demon', wingColor: '#8a5a10', cape: true, capeColor: '#8a2a10', tail: true },
   mortis: { scale: 1.25, skin: '#d8d0b8', armor: '#1a2a20', trim: '#7dffa0', cloth: '#0a1a10', glow: '#7dffa0', horns: 'none', weapon: 'staff', helm: 'skull', hood: false, cape: true, capeColor: '#0a2a18' },
+  valkor: { scale: 1.32, bulk: 1.15, skin: '#6a4a86', armor: '#140822', trim: '#d94bff', cloth: '#2a0a42', glow: '#f3c4ff', horns: 'crown', hornColor: '#f3c4ff', weapon: 'scythe', helm: 'crest', wings: 'demon', wingColor: '#2c0848', cape: true, capeColor: '#3a0a58' },
 };
+const ADVISOR_CFG: Record<string, Cfg & { scale: number }> = {
+  malphas: { scale: 1.2, skin: '#8a6a7a', armor: '#181022', trim: '#e8c24a', cloth: '#3a0a24', glow: '#ffd24a', horns: 'long', hornColor: '#e8c24a', weapon: 'staff', cape: true, capeColor: '#4a0a22', royal: true },
+  vulkar: { scale: 1.42, bulk: 1.65, skin: '#b8421e', armor: '#281410', trim: '#ff7a2a', cloth: '#4a1808', glow: '#ffcc44', horns: 'ram', hornColor: '#ffd27a', weapon: 'club', hair: 'flame', hairColor: '#ff6a1a' },
+};
+export function spawnAdvisor(aid: string) {
+  const adv = ROYAL_ADVISORS.find((x) => x.id === aid)!; const cfg = ADVISOR_CFG[aid]; const rig = buildHumanoid(cfg, 1, cfg.scale); const y = terrainHeight(adv.x, adv.z);
+  const e = mkEnt({ team: 'ally', type: 'citizen', name: adv.name, fac: 'demon', kind: 'citizen', rig, group: rig.root, pos: new V3(adv.x, y, adv.z), yaw: adv.yaw, hp: 999999, dmg: 0, speed: 0, radius: 0.9, height: 2.3, scale: cfg.scale, aggro: 0, gid: 'adv_' + adv.id });
+  e.anim = 'council'; e.xpv = 0; return e;
+}
 export function spawnCommander(cid: string) {
   const c = COMMANDERS.find((x) => x.id === cid)!; const cfg = COMMANDER_VIS[cid]; const rig = buildHumanoid(cfg, 1, cfg.scale ?? 1.3); const [x, z] = c.pos; const y = terrainHeight(x, z) + 0.2;
   const e = mkEnt({ team: 'ally', type: 'commander', name: c.name, fac: 'demon', kind: 'commander', rig, group: rig.root, pos: new V3(x, y, z), hp: 999999, dmg: 0, speed: 0, radius: 1.2, height: 3, scale: cfg.scale ?? 1.3, gid: cid, aggro: 0 }); e.anim = 'council'; return e;
@@ -101,19 +111,21 @@ const BOSS_CFG: Record<string, { patterns: string[]; hover: number; scale: numbe
   sea_beast: { patterns: ['slam', 'volley', 'meteor', 'summon'], hover: 0, scale: 2.6, height: 14, radius: 9, dmg: 100, speed: 0, stationary: true, minions: ['merfolk', 'angler'], roar: 'roar' },
   ancient_god: { patterns: ['meteor', 'slam', 'volley', 'charge', 'summon'], hover: 0, scale: 5.5, height: 12, radius: 5, dmg: 125, speed: 10, minions: ['guardian', 'skeleton'], roar: 'slam' },
   dimensional_destroyer: { patterns: ['volley', 'meteor', 'summon', 'slam'], hover: 4, scale: 1.9, height: 10, radius: 6, dmg: 95, speed: 0, stationary: true, minions: ['wraith', 'shadow_stalker'], roar: 'bossintro' },
+  void_sovereign: { patterns: ['meteor', 'volley', 'slam', 'charge', 'summon'], hover: 3.5, scale: 3.9, height: 9.5, radius: 4.2, dmg: 135, speed: 15, minions: ['wraith', 'ruin_mage'], roar: 'bossintro' },
 };
 const BOSS_HUM: Record<string, Cfg> = {
   celestial_emperor: { skin: '#fff0e0', armor: '#fffbe8', trim: '#ffcc33', cloth: '#ffffff', glow: '#fff3a0', horns: 'crown', hornColor: '#ffe680', wings: 'angel', wingColor: '#fff4c0', halo: true, helm: 'crest', weapon: 'greatsword', cape: true, capeColor: '#fff4c0', royal: false, bulk: 1.2 },
   frost_titan: { skin: '#a8dcff', armor: '#5a8ab0', trim: '#e8fbff', cloth: '#2a4a68', glow: '#aef0ff', horns: 'long', hornColor: '#e8fbff', weapon: 'none', bulk: 2.2, crystals: true },
   rival_lord: { skin: '#7a4a9a', armor: '#1a0a2a', trim: '#b04cff', cloth: '#2a0a3a', glow: '#7aff7a', horns: 'ram', hornColor: '#d8c8e8', wings: 'demon', wingColor: '#3a1a5a', cape: true, capeColor: '#3a0a5a', weapon: 'sword', royal: true, bulk: 1.15 },
   ancient_god: { skin: '#c8a878', armor: '#6a5a3a', trim: '#ffcc66', cloth: '#3a2a10', glow: '#ffcc66', horns: 'crown', hornColor: '#ffcc66', weapon: 'greatsword', bulk: 1.5, halo: true, cape: true, capeColor: '#4a3a18' },
+  void_sovereign: { skin: '#3a2254', armor: '#12081c', trim: '#d94bff', cloth: '#220a38', glow: '#f3c4ff', horns: 'long', hornColor: '#e8c24a', wings: 'demon', wingColor: '#28063e', halo: true, royal: true, weapon: 'scythe', cape: true, capeColor: '#32084c', bulk: 1.3 },
 };
 export function spawnBoss(def: BossDef) {
   const bc = BOSS_CFG[def.id]; const [x, z] = def.pos; const gy = terrainHeight(x, z); let group: THREE.Object3D, rig = null, drig = null, brig = null; let extra: ((t: number) => void) | null = null;
   if (def.id === 'dragon_king') { drig = buildDragon('#7a5a1a', '#e8c24a', '#ffdd66', bc.scale, 1); group = drig.root; }
   else if (def.id === 'sea_beast') { brig = buildKraken(bc.scale); group = brig.root; }
   else if (def.id === 'dimensional_destroyer') { brig = buildDestroyer(bc.scale); group = brig.root; }
-  else { rig = buildHumanoid(BOSS_HUM[def.id], 1, bc.scale); group = rig.root; if (def.id === 'celestial_emperor' || def.id === 'ancient_god') { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const r = mk(g, GT(2.5 + i * 0.7, 0.07, 6, 40), glowM(def.color, 2.4), 0, 0, 0); r.userData.i = i; } g.position.y = 1.8; group.add(g); extra = (t) => g.children.forEach((c, i) => { c.rotation.set(t * (0.4 + i * 0.2) + i, t * 0.3, 0); }); } }
+  else { rig = buildHumanoid(BOSS_HUM[def.id], 1, bc.scale); group = rig.root; if (def.id === 'celestial_emperor' || def.id === 'ancient_god' || def.id === 'void_sovereign') { const g = new THREE.Group(); const ringsN = def.id === 'void_sovereign' ? 4 : 3; for (let i = 0; i < ringsN; i++) { const r = mk(g, GT(2.5 + i * 0.7, 0.07, 6, 40), glowM(def.color, 2.4), 0, 0, 0); r.userData.i = i; } g.position.y = 1.8; group.add(g); extra = (t) => g.children.forEach((c, i) => { c.rotation.set(t * (0.4 + i * 0.2) + i, t * 0.3, 0); }); } }
   const hp = def.hp; const e = mkEnt({ team: 'enemy', type: def.id, name: def.name, fac: 'ancient', kind: 'boss', rig, drig, brig, group, pos: new V3(x, gy + bc.hover, z), hp, dmg: bc.dmg, speed: bc.speed, radius: bc.radius, height: bc.height, scale: bc.scale, flying: bc.hover > 0, aggro: 200, dr: 0.6, xpv: 50 });
   e.boss = { id: def.id, phase: 1, patternCd: 3, pattern: '', patT: 0, patterns: bc.patterns, hover: bc.hover, intro: 3.2, aim: new V3(), marks: [], dying: 0, color: def.color, chargeDir: new V3() }; e.home.set(x, gy, z);
   if (extra) { const fn = extra; W.anim.push((t) => { if (!gone.has(e)) fn(t); }); }
@@ -305,6 +317,11 @@ function generalAbility(e: Ent, t: Ent | 'player') {
     case 'nyxara': for (let i = 0; i < 3; i++) { _v.set(Math.cos(i * 2.1), 0.6, Math.sin(i * 2.1)); spawnProj({ x: e.pos.x, y: e.pos.y + 3, z: e.pos.z, dir: _v, speed: 26, dmg: dmg * 0.45, team: e.team, color: '#ff4fd0', kind: 'bolt', radius: 0.8, aoe: 4, turn: 6, tgt: t === 'player' ? null : t, owner: e, life: 5 }); } break;
     case 'drakmor': { const x = tp.x, z = tp.z; e.pos.set(x + rand(-4, 4), tp.y, z + rand(-4, 4)); E.fx.ring(x, tp.y + 0.3, z, '#ffe070', 12, 0.7); E.fx.burst(x, tp.y + 1, z, '#ffcc44', 50, 14, 1, 0.8, -3, 4); dmgRadius(x, tp.y, z, 11, dmg * 1.1, victims, { kb: 14, big: true }); audio.sfx('explode'); shake(0.4); break; }
     case 'mortis': for (let i = 0; i < 4; i++) { const a = i * 1.57; const s = spawnAlly('undead', e.pos.x + Math.cos(a) * 4, e.pos.z + Math.sin(a) * 4, { expire: 28, weight: 4 }); s.divId = 'follow'; s.team = e.team; E.fx.burst(s.pos.x, s.pos.y, s.pos.z, '#7dffa0', 16, 6, 0.6, 0.6); } break;
+    case 'valkor': {
+      E.fx.blob(tp.x, tp.y + 1.5, tp.z, '#d94bff', 12, 0.75); E.fx.ring(tp.x, tp.y + 0.4, tp.z, '#f3c4ff', 14, 0.8); E.fx.burst(tp.x, tp.y + 1.2, tp.z, '#d94bff', 55, 16, 1.0, 0.9, -4, 5);
+      for (const foe of R.ents) { if (foe.team !== victims || foe.state === 'dead' || foe.kind === 'dummy') continue; const dx = tp.x - foe.pos.x, dz = tp.z - foe.pos.z, d = Math.hypot(dx, dz); if (d > 0.5 && d < 16) { foe.pos.x += (dx / d) * Math.min(6, d * 0.45); foe.pos.z += (dz / d) * Math.min(6, d * 0.45); } }
+      dmgRadius(tp.x, tp.y, tp.z, 13, dmg * 1.15, victims, { stun: 1.2, big: true }); audio.sfx('explode'); shake(0.35); break;
+    }
   }
 }
 
@@ -367,7 +384,7 @@ function stepCitizen(e: Ent, dt: number, near: boolean) {
   if (kind === 'recruit') { e.anim = e.spawnT % 3 < 0.6 ? 'atk1' : 'council'; e.ap = (e.spawnT % 3) / 0.6; faceTo(e, e.home.x + 6, e.home.z - 8, dt, 4); return; }
   if (kind === 'guard') { const dp = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z); e.anim = 'council'; if (dp < 14) faceTo(e, P.pos.x, P.pos.z, dt, 2); return; }
   if (!near) return; const dp = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
-  if (kind === 'merchant') { e.anim = 'council'; if (dp < 16) faceTo(e, P.pos.x, P.pos.z, dt, 2); return; }
+  if (kind === 'merchant' || kind?.startsWith('adv_')) { e.anim = 'council'; if (dp < 16) faceTo(e, P.pos.x, P.pos.z, dt, 2); return; }
   if (Math.hypot(e.wander.x - e.pos.x, e.wander.z - e.pos.z) < 1.2) e.wander.set(e.home.x + rand(-12, 12), 0, e.home.z + rand(-12, 12));
   const mv = e.spawnT % 14 < 9 ? moveTo(e, e.wander.x, e.wander.z, 2.6, dt) : 0; settle(e, dt); e.anim = mv > 0.5 ? 'walk' : 'council'; e.ap = 0.3;
 }
@@ -395,6 +412,7 @@ export function initPopulation() {
   for (const s of W.dummies) { spawnDummy(s, s.getWorldPosition(new V3()).x, s.getWorldPosition(new V3()).z); }
   const npcs = import('./capital').then((m) => { for (const n of m.npcSpots) { const c = spawnCitizen(n.x, n.z, n.kind); c.home.set(n.x, 0, n.z); } });
   void npcs;
+  for (const adv of ROYAL_ADVISORS) spawnAdvisor(adv.id);
   for (const c of COMMANDERS) spawnCommander(c.id);
   for (const g of GENERALS) { const h = W.hq[g.id]; const e = spawnGeneral(g.id, h.x, h.z); e.home.set(h.x, 0, h.z); e.yaw = h.yaw; }
 }

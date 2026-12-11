@@ -36,6 +36,10 @@ const SPECIAL_COLORS: Record<string, number> = {
   'PERFECT SMASH': 0xff3b3b,
   'PERFECT LOB': 0xffe27a,
   'SUPER RALLY SHOT': 0xff7a1a,
+  'TITAN METEOR DRIVE': 0xff5500,
+  'VIPER CYCLONE SPIN': 0x4dff7a,
+  'PHANTOM DROP WINNER': 0x4de1ff,
+  'AETHER HYPERBEAM': 0xff3ea5,
 };
 const GRADE_COLORS = [0xff5a5a, 0xffd23f, 0x6aff8a, 0x5af0ff];
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
@@ -464,6 +468,7 @@ export class GameView {
       p.input.sprint = pi.sprint;
       if (pi.shot) p.input.shot = pi.shot;
       if (pi.special) p.input.special = true;
+      if (pi.dash) p.input.dash = true;
       if (pi.camera) {
         const vp = this.vps.find((v) => v.player === p) ?? this.vps[0];
         if (vp) vp.camMode = (vp.camMode + 1) % CAMS.length;
@@ -516,13 +521,19 @@ export class GameView {
           const vp = this.vps.find((v) => v.player === p);
           if (vp) vp.fovKick = Math.min(vp.fovKick + (sp ? 4 : grade >= 2 ? 1.6 : 0.8), 6);
           if (st.slowmo && sp) {
-            if (sp === 'PERFECT SMASH' || sp === 'SUPER RALLY SHOT') {
+            if (sp === 'PERFECT SMASH' || sp.includes('SUPER') || sp.includes('METEOR') || sp.includes('CYCLONE') || sp.includes('PHANTOM') || sp.includes('HYPERBEAM')) {
               this.slowT = 0.5;
               this.vps.forEach((v) => (v.fovKick = -5));
             } else this.slowT = Math.max(this.slowT, 0.22);
           }
           break;
         }
+        case 'dash':
+          audio.whoosh();
+          this.fx.burst(e.x!, e.y ?? 0.6, e.z!, 18, 5.5, 0.42, 0.18, 0x4de1ff, 1);
+          this.flashes.spawn(e.x!, 0.4, e.z!, 0.55, 0x4de1ff, 0.25, true, 3.2);
+          if (e.p) this.chars.get(e.p.id)?.flash(0x4de1ff, 0.8);
+          break;
         case 'whiff':
           audio.whoosh();
           break;
@@ -619,7 +630,7 @@ export class GameView {
     const sim = this.sim;
     const t = this.t;
     this.excite = Math.max(0, this.excite - dt * 0.35);
-    this.court?.update(t, dt, this.excite);
+    this.court?.update(t, dt, this.excite, sim?.ball.x ?? 0, sim?.ball.z ?? 0);
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const sdt = dt * (this.mode === 'match' ? this.timeScale : 1);
     this.fx.update(sdt);

@@ -152,6 +152,49 @@ export function buildWeapon(id: WeaponId, c0: number, c1: number): WeaponModel {
       ext.visible = extCore.visible = l > .03; ext.scale.set(1, .2 + l * .8, 1); ext.position.y = (1 - (.2 + l * .8)) * 1.78 * .0; extCore.scale.set(1, .2 + l * .8, 1);
       tip.set(0, 1.78 + l * 1.45, .1 + l * .06); glow.scale.setScalar(2.2 + l * 2); glow.position.y = .95 + l * .7; inner.scale.set(1, 1, 1 + Math.sin(t * 30) * .08);
     };
+  } else if (id === 'solar') {
+    m.length = 2.6;
+    mesh(new THREE.CylinderGeometry(.034, .038, 2.35, 10), stdMat(0x241914, .4, .75), [0, .55, 0], group);
+    for (let i = 0; i < 7; i++) mesh(new THREE.TorusGeometry(.046, .01, 6, 14), gold, [0, -.45 + i * .33, 0], group).rotation.x = Math.PI / 2;
+    mesh(new THREE.OctahedronGeometry(.08, 0), stdMat(0x2a1204, .25, .8, c0, 2.4), [0, -.68, 0], group);
+    // Twin crescent halberd wings + central spearhead
+    const spearPts = curvedBlade(.92, .085, .0, 1.72, .25);
+    const spearMat = new THREE.MeshStandardMaterial({ color: 0xfff3d1, roughness: .18, metalness: .95, emissive: c0, emissiveIntensity: 1.4 });
+    const spear = mesh(blade(spearPts, .04, .008, .3, 1.0), spearMat, [0, 0, 0], group);
+    for (const s of [-1, 1]) {
+      const wing = mesh(blade([[0, 1.72], [s * .38, 1.92], [s * .52, 2.18], [s * .32, 2.08], [0, 1.88]], .032, .006, .6, .6), addMat(c1, .92), [0, 0, 0], group);
+      wing.castShadow = false;
+    }
+    // Levitating Solar Sun-Chakram around blade collar
+    const chakram = new THREE.Group(); chakram.position.set(0, 1.92, 0); group.add(chakram);
+    const ringOuter = mesh(new THREE.TorusGeometry(.36, .022, 8, 36), addMat(c0, .95), [0, 0, 0], chakram); ringOuter.rotation.y = Math.PI / 2;
+    const ringInner = mesh(new THREE.TorusGeometry(.24, .014, 6, 28), gold, [0, 0, 0], chakram); ringInner.rotation.y = Math.PI / 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const ray = mesh(new THREE.ConeGeometry(.035, .18, 5), addMat(c1, .9), [0, Math.sin(a) * .42, Math.cos(a) * .42], chakram);
+      ray.rotation.x = -a + Math.PI / 2; ray.castShadow = false;
+    }
+    // Awakened Seraphim 6-Wing Halo on hero's back
+    const back = new THREE.Group(); m.back = back; const wingMats: THREE.MeshBasicMaterial[] = [];
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(.55, .32, 1.75 - i * .22, .18 + i * .08); sh.quadraticCurveTo(.85, -.08, 0, -.07);
+      const mm = addMat(i % 2 === 0 ? c1 : c0, .65); wingMats.push(mm);
+      const w = mesh(new THREE.ShapeGeometry(sh), mm, [s * .16, 1.56 - i * .16, -.22], back);
+      w.castShadow = false; w.rotation.set(-.08 + i * .06, s > 0 ? -.52 - i * .22 : Math.PI + .52 + i * .22, s * i * .12);
+    }
+    back.visible = false;
+    const glow = glowSprite(c0, 2.5, .38); glow.position.set(0, 2.05, 0); group.add(glow);
+    base.set(0, 1.65, 0); tip.set(0, 2.64, 0); grip2.set(0, -.35, 0);
+    m.update = (t, awake, dt) => {
+      const l = lerpLevel(awake, dt);
+      chakram.rotation.x = t * 3.4; chakram.scale.setScalar(1 + l * .55 + Math.sin(t * 6) * .05);
+      spearMat.emissiveIntensity = 1.3 + Math.sin(t * 7) * .3 + l * 1.5;
+      spear.scale.set(1 + l * .25, 1 + l * .28, 1 + l * .25);
+      tip.set(0, 2.64 * (1 + l * .28), 0);
+      back.visible = l > .03; back.scale.setScalar(.35 + l * .88);
+      wingMats.forEach((wm, idx) => { wm.opacity = l * (.45 + .22 * Math.sin(t * 10 + idx)); });
+      glow.scale.setScalar(2.5 + l * 2.4 + Math.sin(t * 5) * .22);
+    };
   } else {
     m.length = 2.1;
     mesh(new THREE.CylinderGeometry(.06, .065, 2.1, 10), stdMat(0x2a2218, .5, .6), [0, .5, 0], group);

@@ -48,6 +48,7 @@ export function sdome(p: THREE.Object3D, r: number, x: number, y: number, z: num
   const g = new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); const m = new THREE.Mesh(g, M(color, { metal: 0.6, rough: 0.3, em, ei: em ? 0.6 : 0 })); m.position.set(x, y, z); m.scale.y = sy; m.castShadow = true; p.add(m); return m;
 }
 export function label(text: string, color = '#ffd0d0', scale = 1) {
+  if (typeof document === 'undefined') { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color, transparent: true })); s.scale.set(26 * scale, 4.9 * scale, 1); s.userData.label = text; return s; }
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d')!; c.font = 'bold 44px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.shadowColor = '#000'; c.shadowBlur = 10; c.fillStyle = color; c.fillText(text, 256, 48); c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 2; c.strokeText(text, 256, 48);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(26 * scale, 4.9 * scale, 1); return s;

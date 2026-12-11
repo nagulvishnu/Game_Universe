@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { BUILDINGS, COMMANDERS, FACTIONS, GENERALS, QUESTS, TERRITORIES, UNITS, UNIT_KEYS, type FactionId, type ResKey, type UnitType } from '../game/data';
+import { BOSSES, BUILDINGS, COMMANDERS, FACTIONS, GENERALS, IMPERIAL_CODEX, QUESTS, ROYAL_ADVISORS, TERRITORIES, UNITS, UNIT_KEYS, type FactionId, type ResKey, type UnitType } from '../game/data';
 import { api } from '../game/engine';
 import { hooks, allTerritories, armyCapacity, armyPower, canAfford, dailyIncome, divisionPower, terrDef, terrDefense, totalArmy, unassignedUnits, unitCount, unitPower, useGame, type Formation, type Order } from '../game/store';
 import { audio } from '../game/audio';
 import { Bar, CostChips, Portrait, RES_ICON, Title, fmt } from './common';
 
-const TABS = [['overview', 'Throne Overview'], ['generals', 'Generals'], ['army', 'Army & Divisions'], ['territories', 'Territories'], ['diplomacy', 'Diplomacy & War'], ['quests', 'Quests'], ['log', 'Chronicle']] as const;
+const TABS = [['overview', 'Throne Overview'], ['generals', 'Generals'], ['army', 'Army & Divisions'], ['territories', 'Territories'], ['diplomacy', 'Diplomacy & War'], ['quests', 'Quests'], ['codex', 'Imperial Codex'], ['log', 'Chronicle']] as const;
 
 export function Command() {
   const tab = useGame((s) => s.cmdTab); const res = useGame((s) => s.res); const pending = useGame((s) => s.pending);
@@ -13,13 +13,13 @@ export function Command() {
     <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 40, background: 'radial-gradient(ellipse at center, rgba(40,6,20,.82), rgba(0,0,0,.92))' }}>
       <div className="panel flex flex-col" style={{ width: 'min(1320px, 97vw)', height: 'min(800px, 94vh)' }}>
         <div className="flex items-center justify-between px-5 pt-3">
-          <div><div className="gold-text text-2xl tracking-[.3em] font-black">ROYAL COMMAND</div><div className="text-[10px] text-stone-400 tracking-widest">NOX INFERNUM · WAR TABLE OF THE DEMON LORD</div></div>
+          <div><div className="gold-text text-2xl tracking-[.3em] font-black">ROYAL COMMAND</div><div className="text-[10px] text-stone-400 tracking-widest">NOX INFERNUM · WAR TABLE OF THE DEMON LORD · v2.0</div></div>
           <div className="flex gap-4 text-sm">{(Object.keys(RES_ICON) as ResKey[]).map((k) => <div key={k} title={RES_ICON[k].name} className="text-center"><div style={{ color: RES_ICON[k].color }}>{RES_ICON[k].icon} {fmt(res[k])}</div>{pending[k] > 1 && <div className="text-[10px] text-green-300">+{fmt(pending[k])}</div>}</div>)}</div>
           <button className="btn btn-sm" onClick={() => api.closeMenu()}>Close (Tab)</button>
         </div>
         <div className="flex px-3 border-b border-yellow-900/40 mt-2 overflow-x-auto">{TABS.map(([id, n]) => <div key={id} className={`tab whitespace-nowrap ${tab === id ? 'on' : ''}`} onClick={() => { useGame.setState({ cmdTab: id }); audio.sfx('ui'); }}>{n}</div>)}</div>
         <div className="flex-1 overflow-y-auto scroll p-4">
-          {tab === 'overview' && <Overview />}{tab === 'generals' && <Generals />}{tab === 'army' && <Army />}{tab === 'territories' && <Territories />}{tab === 'diplomacy' && <Diplomacy />}{tab === 'quests' && <Quests />}{tab === 'log' && <Log />}
+          {tab === 'overview' && <Overview />}{tab === 'generals' && <Generals />}{tab === 'army' && <Army />}{tab === 'territories' && <Territories />}{tab === 'diplomacy' && <Diplomacy />}{tab === 'quests' && <Quests />}{tab === 'codex' && <Codex />}{tab === 'log' && <Log />}
         </div>
       </div>
     </div>
@@ -37,7 +37,7 @@ function Overview() {
         {s.res.food <= 0 && <div className="text-red-400 text-xs mt-2">⚠ FAMINE — generals' loyalty is falling!</div>}
       </div>
       <div className="card p-4"><Title sub={`Day ${s.days}`}>Kingdom Status</Title>
-        <div className="grid grid-cols-2 gap-y-1 text-sm"><span>Territories</span><b>{owned.length} / {allTerritories(s).length}</b><span>Population</span><b>{fmt(pop)}</b><span>Standing army</span><b>{fmt(totalArmy(s.units))} / {fmt(armyCapacity(s))}</b><span>Military power</span><b>{fmt(armyPower(s))}</b><span>Enemies slain</span><b>{s.kills}</b><span>Bosses felled</span><b>{s.bossesDefeated.length} / 7</b></div>
+        <div className="grid grid-cols-2 gap-y-1 text-sm"><span>Territories</span><b>{owned.length} / {allTerritories(s).length}</b><span>Population</span><b>{fmt(pop)}</b><span>Standing army</span><b>{fmt(totalArmy(s.units))} / {fmt(armyCapacity(s))}</b><span>Military power</span><b>{fmt(armyPower(s))}</b><span>Enemies slain</span><b>{s.kills}</b><span>Bosses felled</span><b>{s.bossesDefeated.length} / {BOSSES.length}</b></div>
         <div className="mt-3"><Bar v={totalArmy(s.units)} max={armyCapacity(s)} color="#d4143c" h={8} /></div>
         <div className="mt-3 text-[11px] text-stone-400">Deployed divisions: {s.divisions.filter((d) => d.status === 'field').length} in field · {s.divisions.filter((d) => d.status === 'garrison').length} garrisoned · {s.divisions.filter((d) => d.status === 'marching').length} marching</div>
         <Title>Incoming Threats</Title>
@@ -51,7 +51,8 @@ function Overview() {
         {[{ n: 'Blood Tithe', d: '+2500 gold, −4 loyalty (all generals)', c: {}, f: () => { s.gain({ gold: 2500 }); GENERALS.forEach((g) => s.setGeneral(g.id, { loyalty: Math.max(0, s.generals[g.id].loyalty - 4) })); s.toast('The tithe is collected. Generals grumble.', 'info'); } },
           { n: 'Feast of Conquerors', d: '−1500 gold, −800 food: +6 loyalty (all generals)', c: { gold: 1500, food: 800 }, f: () => { if (s.spend({ gold: 1500, food: 800 })) { GENERALS.forEach((g) => s.setGeneral(g.id, { loyalty: Math.min(100, s.generals[g.id].loyalty + 6) })); s.toast('The generals toast your name.', 'good'); } } },
           { n: 'Crystal Ritual', d: '−150 crystals: +900 mana', c: { crystals: 150 }, f: () => { if (s.spend({ crystals: 150 })) { s.gain({ mana: 900 }); s.toast('Kingdom mana restored.', 'good'); } } },
-          { n: 'War Levy', d: '−1000 gold: +400 supplies', c: { gold: 1000 }, f: () => { if (s.spend({ gold: 1000 })) { s.gain({ supplies: 400 }); } } }].map((d) => <button key={d.n} className="card p-3 text-left hover:border-yellow-400" style={{ width: 280 }} onClick={d.f}><div className="gold-text font-bold">{d.n}</div><div className="text-[11px] text-stone-300">{d.d}</div></button>)}</div></div>
+          { n: 'War Levy', d: '−1000 gold: +400 supplies', c: { gold: 1000 }, f: () => { if (s.spend({ gold: 1000 })) { s.gain({ supplies: 400 }); } } },
+          { n: 'Soul Forge Tempering', d: '−80 crystals, −600 gold: +500 supplies, +500 mana, +3 loyalty', c: { crystals: 80, gold: 600 }, f: () => { if (s.spend({ crystals: 80, gold: 600 })) { s.gain({ supplies: 500, mana: 500 }); GENERALS.forEach((g) => s.setGeneral(g.id, { loyalty: Math.min(100, s.generals[g.id].loyalty + 3) })); s.toast('The Grand Soul Forge empowers your legions!', 'epic'); } } }].map((d) => <button key={d.n} className="card p-3 text-left hover:border-yellow-400" style={{ width: 250 }} onClick={d.f}><div className="gold-text font-bold">{d.n}</div><div className="text-[11px] text-stone-300">{d.d}</div></button>)}</div></div>
     </div>
   );
 }
@@ -152,5 +153,48 @@ function Quests() {
       <div className="text-[11px] mt-1">Reward: <span className="text-yellow-300">{fmt(q.reward.gold)}g</span> <span className="text-purple-300">{q.reward.crystals}◆</span>{q.reward.item && <span className="text-orange-300"> + legendary item</span>}</div>
       {acc && <div className="mt-1"><Bar v={s.progress[q.id] ?? 0} max={q.n} color="#e8c24a" h={6} /><div className="text-[10px]">{s.progress[q.id] ?? 0}/{q.n}</div></div>}
       <div className="mt-2 flex gap-2">{done ? <span className="text-green-300 text-xs">✔ COMPLETED</span> : acc ? <button className="btn btn-sm" onClick={() => s.track(q.id)}>Track</button> : <button className="btn btn-sm btn-gold" onClick={() => s.acceptQuest(q.id)}>Accept</button>}</div></div>); })}</div>);
+}
+function Codex() {
+  const s = useGame(); const [sel, setSel] = useState(IMPERIAL_CODEX[0].id); const cur = IMPERIAL_CODEX.find((c) => c.id === sel) ?? IMPERIAL_CODEX[0];
+  void TERRITORIES;
+  return (
+    <div className="grid gap-4" style={{ gridTemplateColumns: '340px 1fr' }}>
+      <div className="card p-3 space-y-1.5">
+        <Title sub="Imperial Archives of Nox Infernum">Chronicles of the Realm</Title>
+        {IMPERIAL_CODEX.map((c) => (
+          <div key={c.id} className={`card p-2.5 cursor-pointer ${c.id === cur.id ? 'sel' : ''}`} onClick={() => { setSel(c.id); audio.sfx('ui'); }}>
+            <div className="text-[10px] tracking-widest text-purple-300">{c.era}</div>
+            <div className="text-xs font-bold gold-text">{c.title}</div>
+            <div className="text-[11px] text-stone-400">{c.summary}</div>
+          </div>
+        ))}
+      </div>
+      <div className="card p-5 flex flex-col justify-between">
+        <div>
+          <div className="text-xs tracking-[.3em] text-purple-300">{cur.era}</div>
+          <div className="gold-text text-2xl font-black tracking-wider mt-1">{cur.title}</div>
+          <div className="text-sm text-stone-400 italic mt-1">{cur.summary}</div>
+          <div className="mt-4 text-base leading-relaxed text-stone-200 border-l-2 border-purple-500/60 pl-4">{cur.body}</div>
+          <Title sub="Counsel of the Royal Court — speak with them in Nox Infernum">Royal Advisors</Title>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            {ROYAL_ADVISORS.map((a) => (
+              <div key={a.id} className="card p-3 flex gap-3 items-center">
+                <div style={{ border: `2px solid ${a.color}` }}><Portrait id={'adv_' + a.id} color={a.color} glow="#fff0d0" size={68} /></div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-bold text-sm" style={{ color: a.color }}>{a.name}</div>
+                  <div className="text-[10px] text-stone-400">{a.title}</div>
+                  <div className="flex gap-1.5 mt-1.5">
+                    <button className="btn btn-sm btn-gold" onClick={() => { api.closeMenu(); setTimeout(() => s.openDialogue({ id: 'adv_' + a.id, kind: 'npc', name: a.name, title: a.title, color: a.color, lines: a.lines }), 50); }}>Consult</button>
+                    <button className="btn btn-sm btn-blue" onClick={() => api.travelTo(a.x, a.z)}>Visit</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="text-xs text-stone-400 mt-4 pt-3 border-t border-white/10">World Bosses Felled: <b className="gold-text">{s.bossesDefeated.length} / {BOSSES.length}</b> · Territories Held: <b className="text-red-300">{allTerritories(s).filter((t) => s.terr[t.id].owner === 'demon').length} / {allTerritories(s).length}</b></div>
+      </div>
+    </div>
+  );
 }
 function Log() { const s = useGame(); return <div className="card p-4 text-sm space-y-1">{s.log.map((l, i) => <div key={i} className="text-stone-200">📜 {l}</div>)}</div>; }

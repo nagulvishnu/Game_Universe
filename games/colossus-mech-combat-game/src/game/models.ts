@@ -28,14 +28,14 @@ const lerp = THREE.MathUtils.lerp; const clamp = THREE.MathUtils.clamp;
 const ease = (x: number) => x * x * (3 - 2 * x);
 
 // =========================================================== MECH
-export interface MechPose { move: number; atk: number; atkType: string; combo: number; ranged: boolean; air: boolean; vy: number; dash: boolean; hit: number; guard: boolean; dead: number; fire: number; charge: number; fly: boolean }
+export interface MechPose { move: number; atk: number; atkType: string; combo: number; ranged: boolean; air: boolean; vy: number; dash: boolean; hit: number; guard: boolean; dead: number; fire: number; charge: number; fly: boolean; drone?: number }
 export interface MechModel {
-  group: THREE.Group; muzzle: THREE.Object3D; handR: THREE.Object3D; body: THREE.Group; torso: THREE.Group; head: THREE.Group; phase: number; stepped: number; footR: THREE.Object3D; footL: THREE.Object3D;
+  group: THREE.Group; muzzle: THREE.Object3D; handR: THREE.Object3D; body: THREE.Group; torso: THREE.Group; head: THREE.Group; drone: THREE.Group; phase: number; stepped: number; footR: THREE.Object3D; footL: THREE.Object3D;
   update(t: number, dt: number, p: MechPose): void; setWeapon(id: string): void; setTransform(k: number): void; setCloak(a: number): void; flash(v: number): void;
   shatter(scene: THREE.Object3D): THREE.Object3D[]; dispose(): void; mats: THREE.Material[]; hipY: number;
 }
 
-function weaponMesh(id: string, mp: THREE.Material, ma: THREE.Material, md: THREE.Material, mf: THREE.Material, side = 1) {
+export function weaponMesh(id: string, mp: THREE.Material, ma: THREE.Material, md: THREE.Material, mf: THREE.Material, side = 1) {
   const g = new THREE.Group(); const tip = new THREE.Object3D(); g.add(tip); const T = (y: number) => tip.position.set(0, y, 0);
   switch (id) {
     case 'sword': mk(G.cyl, md, [0.2, 1.4, 0.2], [0, -0.4, 0], [0, 0, 0], g); mk(G.box, ma, [1.5, 0.22, 0.6], [0, -1.1, 0], [0, 0, 0], g); mk(G.trap, mp, [0.5, 6.6, 0.55], [0, -4.5, 0], [Math.PI, 0, 0], g); mk(G.box, mf, [0.12, 6.5, 0.9], [0, -4.5, 0], [0, 0, 0], g); mk(G.cone, mf, [0.45, 1.4, 0.45], [0, -8.1, 0], [Math.PI, 0, 0], g); T(-7.8); break;
@@ -45,11 +45,13 @@ function weaponMesh(id: string, mp: THREE.Material, ma: THREE.Material, md: THRE
     case 'spear': mk(G.cyl, md, [0.22, 9, 0.22], [0, -3.8, 0], [0, 0, 0], g); mk(G.cone, mf, [0.7, 3, 0.7], [0, -9.7, 0], [Math.PI, 0, 0], g); mk(G.tor, ma, 0.7, [0, -8, 0], [Math.PI / 2, 0, 0], g); T(-11); break;
     case 'plasmafist': mk(G.cyl, md, [0.6, 1.2, 0.6], [0, -0.2, 0], [0, 0, 0], g); mk(G.box, mp, [1.5, 1.4, 1.5], [0, -1.5, 0.2], [0, 0, 0], g); mk(G.sph, mf, 0.95, [0, -1.9, 0.5], [0, 0, 0], g); mk(G.tor, mf, 1.1, [0, -1.0, 0.1], [Math.PI / 2, 0, 0], g); T(-2.3); break;
     case 'chainblade': for (let i = 0; i < 9; i++) mk(i % 2 ? G.oct : G.box, i % 2 ? mf : mp, [0.34, 0.52, 0.6], [0, -0.8 - i * 0.8, 0], [0, 0, 0], g); mk(G.cyl, md, [0.22, 1, 0.22], [0, -0.1, 0], [0, 0, 0], g); mk(G.cone, mf, [0.4, 1.3, 0.5], [0, -8.7, 0], [Math.PI, 0, 0], g); T(-8.2); break;
+    case 'glaive': mk(G.cyl, md, [0.24, 8.2, 0.24], [0, -3.5, 0], [0, 0, 0], g); mk(G.tor, ma, 0.72, [0, -6.8, 0], [Math.PI / 2, 0, 0], g); mk(G.trap, mp, [0.26, 3.2, 1.3], [0, -8.3, 0.75], [Math.PI, 0, 0], g); mk(G.box, mf, [0.14, 3.5, 0.45], [0, -8.5, 1.35], [0.18, 0, 0], g); mk(G.cone, mf, [0.42, 1.8, 0.5], [0, -10.2, 0.2], [Math.PI, 0, 0], g); mk(G.cone, mf, [0.3, 1.4, 0.38], [0, 1.1, -0.2], [0, 0, 0], g); T(-9.8); break;
     case 'machinegun': mk(G.box, md, [0.9, 2.4, 1.1], [0, -1.3, 0], [0, 0, 0], g); mk(G.cyl, mp, [0.2, 3, 0.2], [0.3, -3.8, 0], [0, 0, 0], g); mk(G.cyl, mp, [0.2, 3, 0.2], [-0.3, -3.8, 0], [0, 0, 0], g); mk(G.box, mf, [0.9, 0.2, 0.3], [0, -2.5, 0.55], [0, 0, 0], g); T(-5.4); break;
     case 'rocket': mk(G.cyl, mp, [0.75, 4.4, 0.75], [0, -2.3, 0.2], [0, 0, 0], g); mk(G.cyl, ma, [0.9, 0.5, 0.9], [0, -4.4, 0.2], [0, 0, 0], g); mk(G.cone, md, [0.7, 1.2, 0.7], [0, 0.4, 0.2], [0, 0, 0], g); mk(G.box, mf, [0.2, 1.4, 0.2], [0.75, -2, 0.2], [0, 0, 0], g); T(-4.8); break;
     case 'homing': mk(G.box, mp, [1.5, 2.6, 1.5], [0, -1.5, 0.2], [0, 0, 0], g); for (let i = 0; i < 4; i++) mk(G.cyl, md, [0.32, 1, 0.32], [(i % 2 - 0.5) * 0.7, -3.1, 0.2 + (Math.floor(i / 2) - 0.5) * 0.7], [0, 0, 0], g); mk(G.box, mf, [1.6, 0.18, 1.6], [0, -2.9, 0.2], [0, 0, 0], g); T(-3.4); break;
     case 'plasma': mk(G.cyl, mp, [0.6, 3.6, 0.6], [0, -2, 0.1], [0, 0, 0], g); for (let i = 0; i < 3; i++) mk(G.tor, mf, 0.75, [0, -1.2 - i * 1.0, 0.1], [Math.PI / 2, 0, 0], g); mk(G.sph, mf, 0.55, [0, -4, 0.1], [0, 0, 0], g); mk(G.box, md, [1, 1.4, 1.2], [0, -0.5, 0.1], [0, 0, 0], g); T(-4.4); break;
     case 'railgun': mk(G.box, md, [1.0, 2, 1.2], [0, -1, 0.1], [0, 0, 0], g); mk(G.box, mp, [0.22, 6.5, 0.3], [0.45, -4.8, 0.1], [0, 0, 0], g); mk(G.box, mp, [0.22, 6.5, 0.3], [-0.45, -4.8, 0.1], [0, 0, 0], g); mk(G.box, mf, [0.2, 6, 0.2], [0, -4.6, 0.1], [0, 0, 0], g); T(-8.2); break;
+    case 'gauss': mk(G.box, md, [1.25, 2.1, 1.25], [0, -1.0, 0.1], [0, 0, 0], g); [-0.42, 0.42].forEach(x => { mk(G.box, mp, [0.26, 4.8, 0.34], [x, -3.9, 0.1], [0, 0, 0], g); mk(G.box, mf, [0.14, 4.4, 0.16], [x, -3.9, 0.3], [0, 0, 0], g); }); for (let i = 0; i < 3; i++) mk(G.tor, ma, 0.72, [0, -2.4 - i * 1.3, 0.1], [Math.PI / 2, 0, 0], g); T(-6.5); break;
     case 'laser': mk(G.cyl, mp, [0.55, 3, 0.55], [0, -1.6, 0.1], [0, 0, 0], g); mk(G.cyl, md, [0.85, 0.8, 0.85], [0, -3.3, 0.1], [0, 0, 0], g); mk(G.sph, mf, 0.55, [0, -3.8, 0.1], [0, 0, 0], g); mk(G.tor, ma, 0.9, [0, -2.8, 0.1], [Math.PI / 2, 0, 0], g); T(-4.2); break;
     case 'artillery': mk(G.box, md, [1.3, 2.2, 1.4], [0, -1, 0.1], [0, 0, 0], g); mk(G.cyl, mp, [0.8, 5.4, 0.8], [0, -4.3, 0.1], [0, 0, 0], g); mk(G.cyl, ma, [1.05, 0.9, 1.05], [0, -7, 0.1], [0, 0, 0], g); mk(G.tor, mf, 1, [0, -3.5, 0.1], [Math.PI / 2, 0, 0], g); T(-7.7); break;
     case 'shotgun': mk(G.box, md, [1.2, 2, 1.2], [0, -1, 0.1], [0, 0, 0], g); mk(G.box, mp, [1.6, 3, 0.7], [0, -3.3, 0.1], [0, 0, 0], g); mk(G.box, mf, [1.2, 0.2, 0.3], [0, -4.9, 0.1], [0, 0, 0], g); T(-5.2); break;
@@ -71,8 +73,10 @@ export function buildMech(def: MechDef, cust: Cust): MechModel {
   mk(G.trapInv, mp, [2.2 * L.tw, 2.5 * L.th, 1.55], [0, 1.4, 0], [0, 0, 0], torso);
   mk(G.trap, ma, [1.5 * L.tw, 0.95, 0.35], [0, 1.0, 1.35], [0, 0, 0], torso); mk(G.box, md, [1.6 * L.tw, 0.14, 0.4], [0, 1.9, 1.3], [0, 0, 0], torso);
   const core = mk(G.sph, mg, 0.46, [0, 1.65, 1.5], [0, 0, 0], torso); mk(G.tor, mf, 0.7, [0, 1.65, 1.5], [0, 0, 0], torso);
+  [-1, 1].forEach(s => { mk(G.box, ma, [0.52 * L.tw, 0.22, 0.34], [s * 0.92 * L.tw, 2.25, 1.28], [0, s * -0.18, 0], torso); mk(G.box, mg, [0.36 * L.tw, 0.08, 0.36], [s * 0.92 * L.tw, 2.25, 1.33], [0, s * -0.18, 0], torso); });
   mk(G.trap, ma, [1.2, 1.4, 0.9], [0, 1.5, -1.5], [0, 0, 0], torso); // backpack
   mk(G.cyl, mf, [0.3, 0.2, 0.3], [0.6, 2.2, -1.9], [0, 0, 0], torso); mk(G.cyl, mf, [0.3, 0.2, 0.3], [-0.6, 2.2, -1.9], [0, 0, 0], torso);
+  mk(G.cone, mg, [0.24, 0.65, 0.24], [0.6, 0.85, -1.85], [-2.5, 0, 0], torso); mk(G.cone, mg, [0.24, 0.65, 0.24], [-0.6, 0.85, -1.85], [-2.5, 0, 0], torso);
   // head
   const head = grp([0, 3.1, 0.15], torso);
   const hm = L.head;
@@ -91,6 +95,7 @@ export function buildMech(def: MechDef, cust: Cust): MechModel {
     mk(G.hex, md, [0.55, 1.9, 0.55], [0, -0.95, 0], [0, 0, 0], sh);
     const el = grp([0, -1.9, 0], sh); mk(G.sph, md, 0.6, [0, 0, 0], [0, 0, 0], el);
     mk(G.hex, mp, [0.68, 1.9, 0.7], [0, -1.0, 0.05], [0, 0, 0], el); mk(G.box, ma, [0.9, 0.6, 0.95], [0, -0.7, 0.05], [0, 0, 0], el);
+    mk(G.box, mg, [0.14, 1.1, 0.18], [s * 0.56, -1.05, 0.25], [0, 0, 0], el);
     const hand = grp([0, -2.0, 0], el); mk(G.box, md, [0.6, 0.6, 0.6], [0, -0.1, 0], [0, 0, 0], hand);
     if (cust.armor >= 1) { mk(G.cone, ma, [0.25, 1.3, 0.25], [s * 0.4, 1.0 * L.sh, 0], [0, 0, -s * 0.3], sh); }
     if (cust.armor >= 2) { mk(G.box, ma, [0.4, 1.0, 1.7 * L.sh], [s * 0.9, 0.3, 0], [0, 0, s * 0.3], sh); }
@@ -102,10 +107,18 @@ export function buildMech(def: MechDef, cust: Cust): MechModel {
     const hp = grp([s * 1.15 * L.leg, -0.55, 0], hips);
     mk(G.hex, mp, [0.8 * L.leg, 2.1, 0.85 * L.leg], [0, -1.0, 0], [0, 0, 0], hp); mk(G.box, ma, [0.9 * L.leg, 0.7, 0.2], [0, -0.7, 0.8 * L.leg], [0, 0, 0], hp);
     const kn = grp([0, -2.0, 0], hp); mk(G.sph, md, 0.62 * L.leg, [0, 0, 0.1], [0, 0, 0], kn); mk(G.cone, ma, [0.3, 0.7, 0.3], [0, 0, 0.7 * L.leg], [Math.PI / 2, 0, 0], kn);
+    mk(G.cyl, md, [0.16 * L.leg, 1.35, 0.16 * L.leg], [s * 0.55 * L.leg, -0.7, -0.45 * L.leg], [0.12, 0, 0], kn);
     mk(G.trap, mp, [0.72 * L.leg, 2.0, 0.8 * L.leg], [0, -1.05, -0.1], [Math.PI, 0, 0], kn);
     const ft = grp([0, -2.05, 0], kn); mk(G.box, md, [0.95 * L.leg, 0.4, 1.5 * L.leg], [0, -0.1, 0.45], [0, 0, 0], ft); mk(G.trap, ma, [0.8 * L.leg, 0.3, 0.9 * L.leg], [0, 0.15, 0.9], [0, 0, 0], ft);
     return { hp, kn, ft };
   });
+  // Aegis Escort Drone (visible when [X] Drone Overdrive is active)
+  const drone = grp([3.6, 8.8, 0.8], group);
+  mk(G.oct, mp, [0.85, 0.52, 1.15], [0, 0, 0], [0, 0, 0], drone);
+  mk(G.sph, mg, 0.34, [0, 0.04, 0.78], [0, 0, 0], drone);
+  const droneRing = mk(G.tor, mf, 1.2, [0, 0, 0], [Math.PI / 2, 0, 0], drone);
+  [-1, 1].forEach(s => { mk(G.box, ma, [0.9, 0.12, 0.42], [s * 1.15, 0.05, -0.1], [0, 0, s * 0.22], drone); mk(G.cyl, mf, [0.18, 0.35, 0.18], [s * 1.35, -0.12, -0.2], [0, 0, 0], drone); });
+  drone.visible = false;
   // extras
   const spinners: { o: THREE.Object3D; ax: 'x' | 'y' | 'z'; sp: number }[] = []; const sways: { o: THREE.Object3D; amp: number; sp: number; off: number }[] = [];
   let wings: THREE.Group[] = []; let cannon: THREE.Group | null = null; let halo: THREE.Object3D | null = null;
@@ -139,7 +152,7 @@ export function buildMech(def: MechDef, cust: Cust): MechModel {
   group.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; } });
 
   const m: MechModel = {
-    group, muzzle, handR, body, torso, head, phase: 0, stepped: 0, footR: legs[0].ft, footL: legs[1].ft, mats, hipY,
+    group, muzzle, handR, body, torso, head, drone, phase: 0, stepped: 0, footR: legs[0].ft, footL: legs[1].ft, mats, hipY,
     setWeapon: id => { setWeapon(id); group.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; }); },
     setTransform(k: number) {
       mg.emissiveIntensity = 1.8 + 3 * k; mf.emissiveIntensity = 1.8 + 2.5 * k; const e = glowC.clone().multiplyScalar(0.28 * k);
@@ -196,6 +209,21 @@ export function buildMech(def: MechDef, cust: Cust): MechModel {
       spinners.forEach(sn => (sn.o.rotation[sn.ax] += dt * sn.sp)); sways.forEach(sw => (sw.o.rotation.x = 0.25 + Math.sin(t * sw.sp + sw.off) * sw.amp + sp * 0.35));
       const ci = 1.6 + Math.sin(t * 4) * 0.4 + p.fire * 2; core.scale.setScalar(0.46 * (1 + 0.1 * Math.sin(t * 5))); if (!k) mg.emissiveIntensity = ci;
       if (halo) halo.rotation.z += dt * 0.5;
+      const dr = p.drone || 0;
+      drone.visible = dead === 0;
+      if (drone.visible) {
+        const active = dr > 0;
+        const da = t * (active ? 2.6 : 0.9);
+        drone.position.set(
+          active ? Math.cos(da) * 4.4 : 2.9 + Math.cos(da) * 0.4,
+          9.0 + Math.sin(t * (active ? 4.5 : 2.0)) * 0.4,
+          active ? Math.sin(da) * 3.8 : -0.8 + Math.sin(da) * 0.4,
+        );
+        drone.scale.setScalar(active ? 1.25 : 0.78);
+        drone.rotation.y = Math.sin(t * 1.8) * 0.35;
+        drone.rotation.z = Math.cos(da) * -0.18;
+        droneRing.rotation.z += dt * (active ? 6 : 2);
+      }
     },
     shatter(scene) {
       const out: THREE.Object3D[] = []; [aR.sh, aL.sh, head, ...wings].forEach(o => { if (o && o.parent) { scene.attach(o); out.push(o); } }); return out;
@@ -266,6 +294,11 @@ export function buildMonster(d: MonDef): MonModel {
     for (let i = 0; i < 10; i++) mk(G.box, m2, [1.6 - i * 0.1, 0.2, 0.9], [0, 0, -1.4], [0, 0, 0], ch[i]);
     const nk = grp([0, 3, 4.3], lean); const nc = chain(nk, 3, 1.8, 1.6, 1.4, m1, [0, 0, 0], tg, 0.1, 2, 'y', 1); void nc; const hd = grp([0, 5.6, 0.4], nk); addHead(hd); headMesh(hd, m1, m2, mg, md, 1.8); mouth.position.set(0, 0, 3.4); hd.add(mouth);
     mk(G.sph, mg, 1.3, [0, 3.4, -2.4], [0, 0, 0], lean).scale.set(1, 0.6, 1);
+    if (d.id === 'chronovore') {
+      const hr = mk(G.tor, mg, 5.6, [0, 7.2, 2.2], [0.35, 0, 0], lean); tg.spins.push({ o: hr, ax: 'z', sp: 1.1 });
+      const hr2 = mk(G.tor, m2, 7.2, [0, 7.2, 1.8], [-0.35, 0, 0], lean); tg.spins.push({ o: hr2, ax: 'x', sp: 0.7 });
+      [-1, 1].forEach(s => { mk(G.cone, mg, [0.42, 3.4, 0.6], [s * 2.2, 1.6, -0.4], [-0.4, 0, -s * 0.55], hd); });
+    }
   } else if (S === 'crab') {
     mk(G.sph, m1, [4.4, 2.5, 3.8], [0, 4.8, 0], [0, 0, 0], lean); mk(G.sph, m2, [3.6, 1.8, 3.1], [0, 6.0, -0.4], [0, 0, 0], lean); plates(lean, m2, 6, -2.5, 2.5, 7.6, 0.8, 1.5); mk(G.sph, mg, 1.2, [0, 6.5, -2], [0, 0, 0], lean);
     for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 3; i++) leg(lean, tg, s * 3.6, 4.2, (i - 1) * 2.0 - 0.3, 4.6, 0.55, m1, md, (i + (s > 0 ? 0 : 1)) % 2 ? Math.PI : 0, 0.5);
@@ -273,6 +306,7 @@ export function buildMonster(d: MonDef): MonModel {
     [-1, 1].forEach(s => { mk(G.cyl, md, [0.1, 1.2, 0.1], [s * 0.8, 6, 3.6], [0.3, 0, 0], lean); mk(G.sph, mg, 0.3, [s * 0.8, 6.7, 3.8], [0, 0, 0], lean); }); mouth.position.set(0, 5, 4.5); lean.add(mouth);
   } else if (S === 'flyer') {
     const big = !!d.boss; mk(G.sph, m1, [1.8, 1.7, 4.4], [0, 0, 0], [0, 0, 0], lean); mk(G.sph, m2, [1.3, 1.0, 3.6], [0, -0.6, 0.4], [0, 0, 0], lean); mk(G.sph, mg, 0.9, [0, 0.4, 2.0], [0, 0, 0], lean).scale.z = 0.6; mk(G.sph, mg, 0.9, [0, -0.9, 2.5], [0, 0, 0], lean);
+    if (d.id === 'aetherwing') { [-1, 1].forEach(s => mk(G.oct, mg, [0.35, 1.8, 1.2], [s * 1.4, 1.2, -0.8], [0.2, 0, -s * 0.4], lean)); }
     const nk = grp([0, 0.5, 4], lean); mk(G.sph, m1, [0.9, 0.9, 1.7], [0, 0.4, 1], [-0.3, 0, 0], nk); const hd = grp([0, 1, 2.4], nk); addHead(hd); headMesh(hd, m1, m2, mg, md, 1.0); mouth.position.set(0, 0, 2.2); hd.add(mouth);
     [1, -1].forEach(s => { const w = grp([s * 1.6, 0.7, 0.4], lean); const mem = new THREE.Mesh(wingGeo, m2.clone()); (mem.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; mats.push(mem.material as THREE.MeshStandardMaterial); mem.scale.set(s * (big ? 1.5 : 1), 1, big ? 1.5 : 1); w.add(mem); mk(G.cyl, m1, [0.25, 14 * (big ? 1.5 : 1), 0.25], [s * 7 * (big ? 1.5 : 1), 0.1, 1.2], [0, 0, Math.PI / 2], w); tg.flaps.push({ o: w, amp: 0.55, side: s }); });
     chain(lean, 5, 1.7, 0.8, 0.15, m1, [0, 0, -4], tg, 0.35, 2.5, 'z', -1); [-1, 1].forEach(s => { mk(G.hex, md, [0.25, 1.8, 0.25], [s * 0.9, -1.8, 0.8], [0.3, 0, 0], lean); mk(G.cone, m2, [0.2, 0.9, 0.2], [s * 0.9, -2.8, 1.1], [Math.PI, 0, 0], lean); });

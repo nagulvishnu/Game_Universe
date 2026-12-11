@@ -1,28 +1,15 @@
 {
   "id": "demon-lord-simulator",
   "title": "Demon Lord Simulator",
-  "description": "Rule your own dark realm as the demon lord — grow your power, command from the throne, and become an unstoppable force.",
-  "genre": "Simulation",
-  "category": "3D",
-  "version": "1.0.0",
-  "thumbnail": "thumbnail.svg",
-  "entry": "dist/index.html",
-  "featured": false,
-  "tags": [
-    "Demon",
-    "Simulator",
-    "Dark Fantasy",
-    "3D"
-  ],
+  "description": "Command the Demon Realm in v2.0 Sovereign of the Eclipse — an open-world 3D dark-fantasy action RPG and grand strategy simulator. Wield the Abyssal Scythe and Mythic relics, unleash Soul Eclipse and Cataclysm, lead 8 Demon Generals and 5 Ocean Commanders, forge decrees in Nox Infernum's Grand Soul Forge, and conquer 22 territories and 8 world bosses.",
+  "genre": "Open-World Action RPG & Strategy",
+  "tags": ["3d", "open-world", "action-rpg", "strategy", "dark-fantasy", "kingdom-management"],
   "controls": [
-    "WASD",
-    "Mouse",
-    "Arrow keys",
-    "Space",
-    "Tab",
-    "M"
+    "WASD — Move · Space ×2 / C — Flight · Shift — Sprint · Z — Dodge",
+    "LMB / RMB / F — Light, Heavy & Weapon Flurry · B — Soul Eclipse",
+    "E / R / Q / V / T — Fireball, Beam, Teleport, Cataclysm, Awakened Form",
+    "G / X — Summon Demon Army & Dragon · H — Interact · Tab — Royal Command · I — Armory · M — World Map"
   ],
-  "status": "playable",
-  "developer": "Game Universe",
-  "releaseDate": "2026-11-12"
+  "entry": "dist/index.html",
+  "version": "2.0.0"
 }

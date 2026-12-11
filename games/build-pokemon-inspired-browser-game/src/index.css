@@ -1,90 +1,57 @@
 @import "tailwindcss";
+@source not "../dist";
 
-:root {
-  --bg: #0d0b1f;
-  --panel: #1a1745;
-  --panel2: #262266;
-  --gold: #ffd23f;
-  --ink: #1d1a33;
-}
-
-html, body, #root { height: 100%; margin: 0; background: var(--bg); }
-body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #fff;
-  overscroll-behavior: none;
-  -webkit-user-select: none;
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-input { user-select: text; -webkit-user-select: text; }
-.pixel { font-family: "Press Start 2P", ui-monospace, SFMono-Regular, monospace; letter-spacing: 0.02em; }
-
-.panel {
-  background: linear-gradient(180deg, var(--panel2), var(--panel));
-  border: 3px solid #0b0a1e;
-  box-shadow: 0 0 0 2px #4a43b0 inset, 0 8px 24px rgba(0, 0, 0, 0.45);
-  border-radius: 16px;
-}
-.btn {
-  position: relative;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  background: #3a35a0;
+  -webkit-user-select: none;
+  touch-action: none;
+  font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+  background: #0f0d1f;
   color: #fff;
-  font-weight: 800;
-  padding: 0.5rem 0.9rem;
-  box-shadow: 0 4px 0 var(--ink);
-  transition: transform 0.06s, filter 0.1s, box-shadow 0.06s;
-  cursor: pointer;
-  touch-action: manipulation;
 }
-.btn:hover:not(:disabled) { filter: brightness(1.15); }
-.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn-gold { background: linear-gradient(180deg, #ffe066, #ffb400); color: var(--ink); }
-.btn-red { background: linear-gradient(180deg, #ff6a5a, #d92f2f); }
-.btn-green { background: linear-gradient(180deg, #5fe070, #1fae4a); color: var(--ink); }
-.btn-blue { background: linear-gradient(180deg, #5aa8ff, #2f6fe0); }
-.btn-dark { background: #23204f; }
 
-.logo {
-  font-family: "Press Start 2P", ui-monospace, monospace;
-  background: linear-gradient(180deg, #fff6c0 0%, #ffd23f 45%, #ff7a2f 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 4px 0 #1d1a33) drop-shadow(0 0 18px rgba(255, 140, 40, 0.5));
+.pixel-font {
+  font-family: 'Press Start 2P', monospace;
 }
-@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
-@keyframes slideDown { 0% { transform: translateY(-14px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-@keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
-@keyframes shine { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-.anim-float { animation: floaty 2.4s ease-in-out infinite; }
-.anim-pop { animation: pop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-.anim-slide { animation: slideDown 0.25s ease-out both; }
-.anim-blink { animation: blink 1s steps(1) infinite; }
+
+.card-ui {
+  background: linear-gradient(180deg, rgba(28, 25, 54, 0.94), rgba(18, 16, 38, 0.96));
+  border: 2.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+}
+
+.btn-game {
+  transition: transform 0.08s ease, filter 0.12s ease;
+  border: 2.5px solid #1d1a33;
+  box-shadow: 0 4px 0 #1d1a33;
+}
+.btn-game:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-game:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #1d1a33; }
+.btn-game:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.float-slow { animation: floatSlow 2.6s ease-in-out infinite; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
 .mega-btn {
-  background: linear-gradient(110deg, #ff6fb5, #ffd23f, #5fe0ff, #ff6fb5);
-  background-size: 300% 100%;
-  animation: shine 2.2s linear infinite;
-  color: var(--ink);
+  background: linear-gradient(110deg, #ff5ea8 0%, #ffb347 30%, #ffe066 50%, #6ec6ff 70%, #b56bff 100%);
+  background-size: 220% 100%;
+  animation: shimmer 3s linear infinite;
 }
-.scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #4a43b0 transparent; }
-canvas { touch-action: none; }
-
-@media (max-width: 700px) {
-  html, body, #root, .pokemon-game { height: 100%; height: 100dvh; }
-  .pokemon-game { width: 100vw; }
-  .pokemon-touch-controls { height: clamp(108px, 22dvh, 170px) !important; min-height: 108px; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); gap: .75rem; }
-  .pokemon-touch-controls > div:first-child { min-width: 108px; }
-  .pokemon-touch-controls > div:last-child { gap: .65rem; }
-  .pokemon-game button { min-height: 44px; }
-  .scroll-y { overscroll-behavior: contain; }
-}
-
-@media (max-width: 700px) and (max-height: 420px) {
-  .pokemon-touch-controls { height: 108px !important; min-height: 108px; padding-block: .25rem; }
+.burst-btn {
+  background: linear-gradient(110deg, #ffd23f 0%, #ff8a1f 35%, #fff3a8 55%, #ff5a3a 80%, #ffd23f 100%);
+  background-size: 220% 100%;
+  animation: shimmer 2.2s linear infinite;
 }

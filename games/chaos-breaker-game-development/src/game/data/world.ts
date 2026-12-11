@@ -1,4 +1,4 @@
-import { ArenaDef, ArenaId, BossId, Challenge, EAtk, Elem, EnemyDef, EnemyId, ModeId, StyleDef, StyleId, WeaponId } from '../types';
+import { ArenaDef, ArenaId, BossId, Challenge, EAtk, Elem, EnemyDef, EnemyId, ModeId, StoryChapter, StyleDef, StyleId, WeaponId } from '../types';
 import { WEAPONS } from './weapons';
 
 export const STYLES: Record<StyleId, StyleDef> = {
@@ -93,8 +93,9 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
   forge: { id: 'forge', name: 'Infernal Forge', desc: 'Volcanic furnace arena. Lava rivers and erupting fire vents.', radius: 22, sky: [0x120300, 0x7a2200], fog: 0x2a0a00, fogDensity: .02, light: 0xff9a40, ambient: .55, accent: 0xff7a1a, gravity: 1, music: 1 },
   sanctuary: { id: 'sanctuary', name: 'Void Sanctuary', desc: 'Floating shrine between dimensions. Low gravity, rift portals.', radius: 21, sky: [0x04010c, 0x2a0a52], fog: 0x12052a, fogDensity: .014, light: 0xb08aff, ambient: .6, accent: 0xa24bff, gravity: .62, music: 2 },
   coliseum: { id: 'coliseum', name: 'Stormfall Coliseum', desc: 'Massive circular battlefield under a thunderstorm. Smashable obelisks.', radius: 26, sky: [0x05080f, 0x25364f], fog: 0x0d1624, fogDensity: .016, light: 0x9ac4ff, ambient: .55, accent: 0x4da8ff, gravity: 1, music: 3 },
+  astralis: { id: 'astralis', name: 'Astralis Sky-City', desc: 'Radiant floating citadel of golden spires, astrolabe rings & Sanctum elders.', radius: 25, sky: [0x0a1028, 0x4a3868], fog: 0x1a1632, fogDensity: .012, light: 0xffe4a8, ambient: .65, accent: 0xffb838, gravity: .88, music: 4 },
 };
-export const ARENA_ORDER: ArenaId[] = ['citadel', 'forge', 'sanctuary', 'coliseum'];
+export const ARENA_ORDER: ArenaId[] = ['citadel', 'forge', 'sanctuary', 'coliseum', 'astralis'];
 
 export const MODES: { id: ModeId; name: string; desc: string; icon: string }[] = [
   { id: 'training', name: 'Training', desc: 'Free practice. Configure dummy behaviour, spawn any enemy, tweak deflect timing.', icon: '🎯' },
@@ -116,7 +117,72 @@ export const CHALLENGES: Record<WeaponId, Challenge[]> = {
   glacier: [C('1', 'Land 10 perfect deflects', 'perfects', 10, 'skin', 'glacier'), C('2', 'Use 12 special attacks', 'specials', 12, 'combo', 'glacier'), C('3', 'Unleash Eternal Winter twice', 'ults', 2, 'awaken', 'glacier')],
   plasma: [C('1', 'Land 15 perfect deflects', 'perfects', 15, 'skin', 'plasma'), C('2', 'Land 8 counterattacks', 'counters', 8, 'combo', 'plasma'), C('3', 'Land 5 perfect deflects in a row', 'chain', 5, 'awaken', 'plasma')],
   titan: [C('1', 'Defeat 20 enemies', 'kills', 20, 'skin', 'titan'), C('2', 'Land 6 counterattacks', 'counters', 6, 'combo', 'titan'), C('3', 'Unleash Worldbreaker twice', 'ults', 2, 'awaken', 'titan')],
+  solar: [C('1', 'Defeat 25 enemies', 'kills', 25, 'skin', 'solar'), C('2', 'Use 12 special attacks', 'specials', 12, 'combo', 'solar'), C('3', 'Unleash Eclipse Judgment twice', 'ults', 2, 'awaken', 'solar')],
 };
+
+export const STORY_CHAPTERS: StoryChapter[] = [
+  {
+    act: 'Act I · Crimson Awakening',
+    title: 'Blood Moon Over the Citadel',
+    arena: 'citadel',
+    mode: 'survival',
+    weaponRec: 'plasma',
+    mentor: 'Grandmaster Kuroda',
+    mentorRole: 'Keeper of the Seventh Seal',
+    quote: 'When the Crimson Seal cracked, seven Astral Arms answered the call. Read their steel—deflect at the heartbeat before impact!',
+    synopsis: 'Hold the outer courtyard of the Crimson Citadel against the Vanguard of the Eclipse and rekindle your first Astral Weapon.',
+  },
+  {
+    act: 'Act II · Furnace of Giants',
+    title: 'Fires of the First Titan',
+    arena: 'forge',
+    mode: 'elite',
+    weaponRec: 'inferno',
+    mentor: 'Forge-Lord Kaelen',
+    mentorRole: 'Master Smith of Astralis',
+    quote: 'Executioners feint to bait panicked guards. Stand your ground—or shatter their encirclement with Chaos Burst [X]!',
+    synopsis: 'Descend into the Infernal Forge where Elite Executioners guard the molten anvil of the Iron Executioner.',
+  },
+  {
+    act: 'Act III · Rift Choir',
+    title: 'Echoes Beyond the Event Horizon',
+    arena: 'sanctuary',
+    mode: 'mastery',
+    weaponRec: 'void',
+    mentor: 'Valkyrie Sera',
+    mentorRole: 'Sanctum Sky-Marshal',
+    quote: 'Gravity bends inside the Sanctuary. Launch foes skyward, ride the low-gravity currents, and unlock your Weapon Awakening!',
+    synopsis: 'Cross the dimensional Causeway of the Void Sanctuary to attune your blade and awaken its true form.',
+  },
+  {
+    act: 'Act IV · Tempest Trial',
+    title: 'Thunder of the Valiant',
+    arena: 'coliseum',
+    mode: 'survival',
+    weaponRec: 'thunder',
+    mentor: 'Valkyrie Sera',
+    mentorRole: 'Sanctum Sky-Marshal',
+    quote: 'Lure brutes into the Coliseum storm-obelisks and bait lightning strikes—every hazard cuts both ways.',
+    synopsis: 'Survive ten relentless legions beneath the Stormfall thunderhead while Sanctum Chroniclers witness your trial.',
+  },
+  {
+    act: 'Act V · Crown of Astralis',
+    title: 'Judgment of the Three Lords',
+    arena: 'astralis',
+    mode: 'boss',
+    weaponRec: 'solar',
+    mentor: 'Grandmaster Kuroda',
+    mentorRole: 'Keeper of the Seventh Seal',
+    quote: 'Atop the Sky-City of Astralis, the Iron Executioner, Storm Reaper, and Abyssal Titan converge. Break their posture and end the Chaos!',
+    synopsis: 'Ascend to the golden spires of Astralis Sky-City and defeat all three Abyssal Lords in consecutive combat.',
+  },
+];
+
+export const SANCTUM_NPCS = [
+  { id: 'kuroda', name: 'Grandmaster Kuroda', role: 'Order Elder', color: '#ffc43d', tip: 'Perfect Deflects (RMB) cost zero stamina, build Deflect Chain, and open an instant high-multiplier Counter window.' },
+  { id: 'kaelen', name: 'Forge-Lord Kaelen', role: 'Astral Weaponsmith', color: '#ff6a3d', tip: 'Press [1–7] mid-combo to Flash-Switch weapons! Pair Solar Dawn Glaive sweeps with Titan Hammer posture breaks.' },
+  { id: 'sera', name: 'Valkyrie Sera', role: 'Sky-City Tactician', color: '#58d8ff', tip: 'Surrounded or staggered? Trigger Chaos Burst [X] to unleash an elemental shockwave, break enemy posture, and charge Awakening!' },
+];
 
 export const ELEM_COLORS: Record<Elem, [number, number, number]> = {
   fire: [0xffe08a, 0xff4a1a, 0x401005], lightning: [0xffffff, 0x4fa8ff, 0x0a1a40], void: [0xf0d0ff, 0xa24bff, 0x1a0630],

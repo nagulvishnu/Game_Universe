@@ -107,7 +107,12 @@ export class Particles {
   }
 }
 
-export function radialTexture(inner = 0, soft = true): THREE.CanvasTexture {
+export function radialTexture(inner = 0, soft = true): THREE.Texture {
+  if (typeof document === 'undefined') {
+    const dt = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    dt.needsUpdate = true;
+    return dt;
+  }
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d')!;

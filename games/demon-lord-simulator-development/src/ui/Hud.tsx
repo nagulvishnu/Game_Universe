@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ABILITIES, FACTIONS, QUESTS, TERRITORIES, BOSSES } from '../game/data';
+import { ABILITIES, FACTIONS, GENERALS, ITEM_BY_ID, QUESTS, TERRITORIES, BOSSES } from '../game/data';
 import { getUnderwater, project, resumeLock } from '../game/engine';
 import { R, P } from '../game/rt';
 import { allTerritories, armyPower, totalArmy, useGame } from '../game/store';
@@ -55,13 +55,16 @@ function LockHint() {
   return <div className="absolute inset-0 flex items-center justify-center cursor-pointer" style={{ zIndex: 25, background: 'rgba(0,0,0,.25)' }} onClick={() => { resumeLock(); setTimeout(() => { if (!document.pointerLockElement) setErr(true); }, 400); }}><div className="panel px-8 py-5 text-center"><div className="gold-text text-2xl tracking-widest">CLICK TO TAKE COMMAND</div><div className="text-xs text-stone-300 mt-2">Mouse = camera · WASD = move · Space ×2 = fly · LMB/RMB = attack · H = interact · Esc = menu</div></div></div>;
 }
 
-const KEYS_HELP = 'H Interact · Z Dodge · Tab Command · I Inventory · M Map · Esc Menu';
+const KEYS_HELP = 'H Interact · B Soul Eclipse · Z Dodge · Tab Command · I Armory · M Map · Esc Menu';
 export function Hud() {
   const hud = useGame((s) => s.hud); const toasts = useGame((s) => s.toasts); const banner = useGame((s) => s.banner); const flash = useGame((s) => s.flash);
   const res = useGame((s) => s.res); const pending = useGame((s) => s.pending); const tracked = useGame((s) => s.tracked); const progress = useGame((s) => s.progress); const units = useGame((s) => s.units); const divisions = useGame((s) => s.divisions);
   const attacks = useGame((s) => s.attacks); const days = useGame((s) => s.days); const terr = useGame((s) => s.terr);
+  const equipment = useGame((s) => s.equipment); const generals = useGame((s) => s.generals);
   const q = QUESTS.find((x) => x.id === tracked); const owned = TERRITORIES.filter((t) => terr[t.id]?.owner === 'demon').length; const pend = Object.values(pending).reduce((a, b) => a + b, 0);
   const field = divisions.filter((d) => d.status === 'field').length; const marching = divisions.filter((d) => d.status === 'marching').length;
+  const activeWeapon = equipment.weapon ? ITEM_BY_ID[equipment.weapon] : null;
+  const companionGen = GENERALS.find((g) => generals[g.id]?.mode === 'follow');
   return (
     <div className="absolute inset-0 pointer-events-none select-none" style={{ zIndex: 10 }}>
       <HurtVignette /><Popups />
@@ -80,7 +83,14 @@ export function Hud() {
             <Bar v={hud.stamina} max={100} color="#7aff6a" h={7} />
           </div>
         </div>
-        {(hud.flying || hud.swimming || hud.form === 1) && <div className="mt-1 flex gap-2 text-[10px] tracking-widest pd">{hud.flying && <span className="text-sky-300">✈ FLIGHT</span>}{hud.swimming && <span className="text-cyan-300">≋ SWIMMING</span>}{hud.form === 1 && <span style={{ color: '#ffd24a', animation: 'pulse 1s infinite' }}>🔥 AWAKENED FORM</span>}{hud.summonT === 1 && <span className="text-orange-300">🐉 DRAGON ACTIVE</span>}</div>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] tracking-wider pd">
+          {activeWeapon && <span className="panel-soft px-2 py-0.5" style={{ borderColor: activeWeapon.color, color: activeWeapon.color }}>⚔ {activeWeapon.name}</span>}
+          {companionGen && <span className="panel-soft px-2 py-0.5" style={{ borderColor: companionGen.color, color: companionGen.glow }}>★ {companionGen.name}</span>}
+          {hud.flying && <span className="text-sky-300">✈ FLIGHT</span>}
+          {hud.swimming && <span className="text-cyan-300">≋ SWIMMING</span>}
+          {hud.form === 1 && <span style={{ color: '#ffd24a', animation: 'pulse 1s infinite' }}>🔥 AWAKENED FORM</span>}
+          {hud.summonT === 1 && <span className="text-orange-300">🐉 DRAGON ACTIVE</span>}
+        </div>
         {hud.combo > 0 && <div className="mt-1 text-sm gold-text font-bold pd">COMBO ×{hud.combo}</div>}
       </div>
       {/* region + boss */}
@@ -105,15 +115,15 @@ export function Hud() {
       {/* prompt */}
       {hud.prompt && <div className="absolute left-1/2 bottom-36 -translate-x-1/2 panel-soft px-5 py-2 pd text-center" style={{ borderColor: '#e8c24a' }}><span className="inline-block px-2 mr-2 text-black font-bold" style={{ background: '#e8c24a' }}>H</span>{hud.prompt}</div>}
       {/* skills */}
-      <div className="absolute left-1/2 bottom-4 -translate-x-1/2 flex items-end gap-2">
-        <div className="flex flex-col gap-1 mr-2 text-[10px] text-center"><div className="panel-soft px-2 py-0.5">LMB <span className="text-stone-300">Attack</span></div><div className="panel-soft px-2 py-0.5">RMB <span className="text-stone-300">Heavy</span></div></div>
+      <div className="absolute left-1/2 bottom-4 -translate-x-1/2 flex items-end gap-1.5">
+        <div className="flex flex-col gap-1 mr-1.5 text-[10px] text-center"><div className="panel-soft px-2 py-0.5">LMB <span className="text-stone-300">Attack</span></div><div className="panel-soft px-2 py-0.5">RMB <span className="text-stone-300">Heavy</span></div></div>
         {ABILITIES.map((a) => { const cd = hud.cds[a.id] ?? 0; const noMana = hud.mana < a.mana; const active = (a.id === 'form' && hud.form === 1) || (a.id === 'dragon' && hud.summonT === 1); return (
-          <div key={a.id} className="relative flex flex-col items-center" style={{ width: 62 }}>
-            <div className="relative flex items-center justify-center" style={{ width: 58, height: 58, transform: 'rotate(45deg)', border: `2px solid ${active ? '#ffd24a' : a.color}`, background: `linear-gradient(135deg, ${a.color}55, #0a0610 80%)`, boxShadow: active ? `0 0 22px ${a.color}` : `0 0 10px ${a.color}66`, opacity: noMana && cd === 0 ? 0.5 : 1 }}>
-              <div style={{ transform: 'rotate(-45deg)', fontSize: 22, fontWeight: 800, color: '#fff', textShadow: `0 0 8px ${a.color}` }}>{a.key}</div>
+          <div key={a.id} className="relative flex flex-col items-center" style={{ width: 58 }}>
+            <div className="relative flex items-center justify-center" style={{ width: 52, height: 52, transform: 'rotate(45deg)', border: `2px solid ${active ? '#ffd24a' : a.color}`, background: `linear-gradient(135deg, ${a.color}55, #0a0610 80%)`, boxShadow: active ? `0 0 22px ${a.color}` : `0 0 10px ${a.color}66`, opacity: noMana && cd === 0 ? 0.5 : 1 }}>
+              <div style={{ transform: 'rotate(-45deg)', fontSize: 20, fontWeight: 800, color: '#fff', textShadow: `0 0 8px ${a.color}` }}>{a.key}</div>
               {cd > 0 && <div className="absolute inset-0" style={{ background: `conic-gradient(rgba(0,0,0,.78) ${cd * 360}deg, transparent 0)` }} />}
             </div>
-            <div className="text-[9px] mt-2 text-center leading-tight pd" style={{ width: 70 }}>{a.name}{a.mana > 0 && <span className="text-sky-300"> · {a.mana}</span>}</div>
+            <div className="text-[9px] mt-2 text-center leading-tight pd" style={{ width: 64 }}>{a.name}{a.mana > 0 && <span className="text-sky-300"> · {a.mana}</span>}</div>
           </div>); })}
       </div>
       {/* banner */}

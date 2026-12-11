@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ACTIONS, ACTION_LABELS, useGame } from '../game/store';
 import { WEAPON_ORDER, WEAPONS } from '../game/data/weapons';
-import { ARENAS, ARENA_ORDER, BOSSES, CHALLENGES, ENEMIES, MODES, STYLES, STYLE_ORDER } from '../game/data/world';
-import { ModeId, StyleId, WeaponId } from '../game/types';
+import { ARENAS, ARENA_ORDER, BOSSES, CHALLENGES, ENEMIES, MODES, SANCTUM_NPCS, STORY_CHAPTERS, STYLES, STYLE_ORDER } from '../game/data/world';
+import { ArenaId, ModeId, StyleId, WeaponId } from '../game/types';
 import { weaponArt } from './weaponArt';
 import { demoAttack } from '../game/engine';
 import { sfx } from '../game/audio';
@@ -179,7 +179,52 @@ export const ModeCards = ({ onPick }: { onPick?: () => void }) => { const st = u
   <div className="grid gap-2 sm:grid-cols-2">{MODES.map(m => <div key={m.id} className={`card p-3 ${st.mode === m.id ? 'sel' : ''}`} onClick={() => { sfx.ui(); st.set({ mode: m.id }); onPick?.(); }}>
     <div className="flex items-center gap-2"><span className="text-xl">{m.icon}</span><span className="disp text-sm font-bold text-amber-200">{m.name}</span></div><p className="text-[11px] text-zinc-400 mt-1">{m.desc}</p></div>)}</div>); };
 export const ArenaCards = () => { const st = useGame(); return (
-  <div className="grid gap-2 grid-cols-2 lg:grid-cols-4">{ARENA_ORDER.map(id => { const a = ARENAS[id]; return (
+  <div className="grid gap-2 grid-cols-2 lg:grid-cols-5">{ARENA_ORDER.map(id => { const a = ARENAS[id]; return (
     <div key={id} className={`card p-2 ${st.arena === id ? 'sel' : ''}`} onClick={() => { sfx.ui(); st.set({ arena: id }); }}>
       <div className="h-14 rounded mb-1.5" style={{ background: `radial-gradient(circle at 70% 25%, ${hex(a.accent)}aa, transparent 45%), linear-gradient(180deg, ${hex(a.sky[0])}, ${hex(a.sky[1])})`, boxShadow: `inset 0 -14px 24px ${hex(a.accent)}33` }} />
       <div className="disp text-[11px] font-bold" style={{ color: hex(a.accent) }}>{a.name}</div><p className="text-[10px] text-zinc-400 leading-snug">{a.desc}</p></div>); })}</div>); };
+
+export function ChroniclesPanel({ onLaunch }: { onLaunch: (mode: ModeId, arena: ArenaId, weapon: WeaponId) => void }) {
+  const [npcIdx, setNpcIdx] = useState(0);
+  const npc = SANCTUM_NPCS[npcIdx];
+  return (
+    <div className="space-y-4">
+      <div className="panel p-4">
+        <div className="disp text-xs text-amber-300 mb-2">Sanctum Council · Speak with the Order Mentors</div>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {SANCTUM_NPCS.map((n, i) => (
+            <button key={n.id} onClick={() => { sfx.ui(); setNpcIdx(i); }} className={`px-3 py-1.5 text-xs border transition-all ${npcIdx === i ? 'border-amber-300 bg-amber-300/15 text-white' : 'border-white/15 text-zinc-400 hover:text-white'}`}>
+              <span className="font-bold" style={{ color: n.color }}>{n.name}</span> · <span className="text-[10px] opacity-80">{n.role}</span>
+            </button>
+          ))}
+        </div>
+        <div className="p-3 bg-black/45 border border-white/10 text-sm text-zinc-200 leading-relaxed">
+          <span className="disp text-xs font-bold mr-2" style={{ color: npc.color }}>{npc.name}:</span>
+          &ldquo;{npc.tip}&rdquo;
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="disp text-sm text-amber-300">Chronicles of the Shattered Seal · 5 Story Acts</div>
+        {STORY_CHAPTERS.map((ch, idx) => {
+          const ar = ARENAS[ch.arena], wp = WEAPONS[ch.weaponRec];
+          return (
+            <div key={ch.act} className="panel p-3.5 flex flex-col md:flex-row md:items-center gap-3">
+              <div className="disp text-2xl font-black text-amber-300/90 w-10 text-center shrink-0">0{idx + 1}</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[10px] tracking-[.28em] uppercase font-bold" style={{ color: hex(ar.accent) }}>{ch.act} · {ar.name}</div>
+                <div className="disp text-base font-black text-white mt-0.5">{ch.title}</div>
+                <p className="text-xs text-zinc-300 mt-1">{ch.synopsis}</p>
+                <p className="text-[11px] italic text-amber-200/85 mt-1">{ch.mentor} ({ch.mentorRole}): &ldquo;{ch.quote}&rdquo;</p>
+              </div>
+              <div className="flex flex-col items-stretch md:items-end gap-1.5 shrink-0">
+                <span className="text-[10px] uppercase tracking-wider text-zinc-400">Recommended: <b style={{ color: hex(wp.color2) }}>{wp.name}</b></span>
+                <button className="btn sm primary" onClick={() => onLaunch(ch.mode, ch.arena, ch.weaponRec)}>⚔ Launch Act {idx + 1}</button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

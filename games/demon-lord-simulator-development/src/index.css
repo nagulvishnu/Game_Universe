@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./";
 
 :root { --crim: #d4143c; --gold: #e8c24a; --ink: #0a0610; }
 html, body, #root { height: 100%; margin: 0; background: #050308; overflow: hidden; font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color: #f1e6e8; user-select: none; -webkit-user-select: none; }

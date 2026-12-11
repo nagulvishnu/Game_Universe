@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DIFFICULTIES } from '../game/constants';
+import { DIFFICULTIES, getRacketModel } from '../game/constants';
 import { input } from '../game/input';
 import type { Sim, SimEvent } from '../game/sim';
 import { CAM_NAMES, type GameView } from '../game/view/gameView';
@@ -52,7 +52,10 @@ export function Hud({ view, sim, rects, bus, touch, onPause }: { view: GameView;
         if (e.special) add({ vp, text: e.special, sub: GRADE_TEXT[g], color: '#ffd23f', size: 'lg' }, 1600);
         else add({ vp, text: GRADE_TEXT[g], sub: e.label, color: GRADE_CSS[g], size: g === 3 ? 'md' : 'sm' }, 1000);
       } else if (e.type === 'super') {
-        humans.forEach((h, i) => h.team === e.team && add({ vp: i, text: 'SUPER READY', sub: 'Press SPECIAL', color: '#ffd23f', size: 'md' }, 1800));
+        humans.forEach((h, i) => h.team === e.team && add({ vp: i, text: 'SUPER READY', sub: getRacketModel(h.spec.look.racketModel).superSkill, color: '#ffd23f', size: 'md' }, 1800));
+      } else if (e.type === 'dash' && e.p && e.p.human) {
+        const vp = humans.indexOf(e.p);
+        add({ vp, text: 'FOCUS DASH', color: '#4de1ff', size: 'sm' }, 700);
       } else if (e.type === 'point') {
         add({ vp: -1, text: e.text ?? '', sub: sim.cfg.mode === 'demo' ? undefined : `${teamName(sim, e.team ?? 0)}`, color: e.reason === 'ace' ? '#ffd23f' : '#fff', size: 'lg' }, 1900);
       } else if (e.type === 'fault' || e.type === 'let') {
@@ -91,6 +94,7 @@ export function Hud({ view, sim, rects, bus, touch, onPause }: { view: GameView;
       </div>
       <div className="flex justify-center gap-3 mt-1 text-[11px] font-bold opacity-90" style={{ textShadow: '0 1px 3px #000' }}>
         <span>⏱ {mmss(sim.time)}</span>
+        {!sim.ball.held && sim.ball.speed > 4 && <span style={{ color: '#4de1ff' }}>⚡ {Math.round(sim.ball.speed * 7.8)} km/h</span>}
         {s.tb && <span style={{ color: '#ff3ea5' }}>TIE-BREAK</span>}
         {sim.serveNum === 2 && <span style={{ color: '#ffd23f' }}>2ND SERVE</span>}
         {sim.rallyHits > 3 && sim.phase === 'rally' && <span style={{ color: '#c6ff3a' }}>RALLY {sim.rallyHits}</span>}
@@ -139,7 +143,14 @@ export function Hud({ view, sim, rects, bus, touch, onPause }: { view: GameView;
               )}
               <div className="mt-8 sm:mt-10" />
               <Meter label="STAMINA" value={p.stamina} color={p.exhausted ? '#ff5a5a' : '#6aff8a'} />
-              {!drill && <Meter label={meter >= 1 ? 'SUPER READY' : 'SUPER RALLY'} value={meter} color="#ffd23f" glow={meter >= 1} />}
+              {!drill && <Meter label={meter >= 1 ? `${getRacketModel(p.spec.look.racketModel).superSkill}!` : 'SUPER RALLY'} value={meter} color="#ffd23f" glow={meter >= 1} />}
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] opacity-85" style={{ textShadow: '0 1px 2px #000' }}>
+                <span style={{ color: '#c6ff3a' }}>🎾 {getRacketModel(p.spec.look.racketModel).name}</span>
+                <span>·</span>
+                <span style={{ color: p.dashCool <= 0 && p.stamina >= 0.22 ? '#4de1ff' : '#888' }}>
+                  {p.dashCool <= 0 ? '💨 Dash [Q/E]' : `Dash ${p.dashCool.toFixed(1)}s`}
+                </span>
+              </div>
               <div className="text-[10px] opacity-70" style={{ textShadow: '0 1px 2px #000' }}>Cam: {CAM_NAMES[view.getCamMode(i)]}</div>
             </div>
             {/* popups */}
@@ -176,9 +187,14 @@ export function Hud({ view, sim, rects, bus, touch, onPause }: { view: GameView;
           ))}
       </div>
       {intro && view.settings.hints && (
-        <div className="absolute inset-x-0 text-center fade-up" style={{ top: touch ? '20%' : '38%' }}>
+        <div className="absolute inset-x-0 text-center fade-up px-4" style={{ top: touch ? '20%' : '36%' }}>
           <div className="title-font text-3xl sm:text-5xl shimmer-text">Get Ready!</div>
           <div className="text-sm font-bold opacity-90 mt-1">{sim.cfg.label}{sim.cfg.mode === 'solo' || sim.cfg.mode === 'quick' ? ` · ${DIFFICULTIES[(sim.cfg.teams[1][0]?.level ?? 3) - 1]} AI` : ''}</div>
+          {typeof sim.cfg.meta?.quote === 'string' && (
+            <div className="inline-block mt-2 px-4 py-1.5 rounded-full text-xs font-bold border border-white/20" style={{ background: 'rgba(6,9,28,.82)', color: '#ffd23f' }}>
+              {sim.teamPlayers(1)[0]?.spec.name}: &ldquo;{sim.cfg.meta.quote}&rdquo;
+            </div>
+          )}
         </div>
       )}
       {sim.phase === 'rally' && sim.rallyHits === 0 && false}
@@ -371,6 +387,7 @@ export function TouchControls() {
         {btn('SPRINT', 'hold', () => (input.touch.sprint = true), () => (input.touch.sprint = false), 'rgba(77,225,255,.3)')}
         {btn('1', 'LONG', () => (input.touch.shot = 1), undefined, 'rgba(198,255,58,.35)')}
         {btn('★', 'SPECIAL', () => (input.touch.special = true), undefined, 'rgba(255,210,63,.4)')}
+        {btn('💨', 'DASH', () => (input.touch.dash = true), undefined, 'rgba(77,225,255,.45)')}
       </div>
     </div>
   );

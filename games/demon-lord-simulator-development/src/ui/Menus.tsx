@@ -23,7 +23,7 @@ export function Settings({ onBack }: { onBack?: () => void }) {
     </div>
   );
 }
-const CONTROLS: [string, string][] = [['W A S D', 'Move'], ['Mouse', 'Camera (wheel = distance)'], ['Space', 'Jump · double-tap = FLIGHT'], ['Shift', 'Sprint / fast flight'], ['Ctrl', 'Descend (flying/swimming)'], ['C', 'Toggle flight'], ['LMB', 'Light attack / combo'], ['RMB', 'Heavy attack (aerial: ground slam)'], ['F', 'Weapon flurry combo'], ['E', 'Infernal Fireball (homing)'], ['R', 'Destruction Beam (hold)'], ['Q', 'Shadow Teleport'], ['V', 'ULTIMATE: Cataclysm'], ['T', 'Awakened Demon Form'], ['G', 'Summon Demon Army'], ['X', 'Summon Dragon'], ['Z', 'Dodge'], ['H / Enter', 'Interact / Talk / Claim'], ['Tab', 'Royal Command Interface'], ['I', 'Inventory & Equipment'], ['M', 'World Map (fast travel)'], ['Esc', 'Pause / Save / Settings']];
+const CONTROLS: [string, string][] = [['W A S D', 'Move'], ['Mouse', 'Camera (wheel = distance)'], ['Space', 'Jump · double-tap = FLIGHT'], ['Shift', 'Sprint / fast flight'], ['Ctrl', 'Descend (flying/swimming)'], ['C', 'Toggle flight'], ['LMB', 'Light attack / combo'], ['RMB', 'Heavy attack (aerial: ground slam)'], ['F', 'Weapon flurry combo'], ['B', 'Soul Eclipse (reaper vortex + life drain)'], ['E', 'Infernal Fireball (homing)'], ['R', 'Destruction Beam (hold)'], ['Q', 'Shadow Teleport'], ['V', 'ULTIMATE: Cataclysm'], ['T', 'Awakened Demon Form'], ['G', 'Summon Demon Army'], ['X', 'Summon Dragon'], ['Z', 'Dodge'], ['H / Enter', 'Interact / Talk / Claim'], ['Tab', 'Royal Command Interface'], ['I', 'Inventory & Equipment'], ['M', 'World Map (fast travel)'], ['Esc', 'Pause / Save / Settings']];
 export function Controls() { return <div style={{ width: 640 }}><Title>Controls</Title><div className="grid grid-cols-2 gap-x-6 gap-y-0.5 text-sm">{CONTROLS.map(([k, d]) => <div key={k} className="flex gap-2"><span className="gold-text font-bold w-24 shrink-0">{k}</span><span className="text-stone-300">{d}</span></div>)}</div></div>; }
 
 function Slots({ mode }: { mode: 'load' | 'save' }) {
@@ -47,10 +47,10 @@ export function MainMenu() {
       {embers.map((e, i) => <span key={i} className="ember" style={{ left: e.l + '%', width: e.sz, height: e.sz, animationDuration: e.d + 's', animationDelay: -e.de + 's' }} />)}
       <div className="absolute inset-0 flex">
         <div className="flex flex-col justify-center pl-[8vw]" style={{ width: '55%' }}>
-          <div className="text-xs tracking-[.6em] text-red-300">A DARK FANTASY KINGDOM SIMULATOR</div>
+          <div className="text-xs tracking-[.6em] text-red-300">v2.0 · SOVEREIGN OF THE ECLIPSE EDITION</div>
           <div className="gold-text title-glow font-black leading-none" style={{ fontSize: 'min(8.5vw,112px)', letterSpacing: '.04em' }}>DEMON LORD</div>
           <div className="text-[min(3.2vw,42px)] tracking-[.6em] text-red-200 title-glow font-bold">SIMULATOR</div>
-          <div className="mt-4 text-sm text-stone-300 max-w-md italic">The Demon Realm is yours. The armies are yours. The world is yours to conquer.</div>
+          <div className="mt-4 text-sm text-stone-300 max-w-md italic">Wield the Abyssal Scythe. Command eight Demon Generals and five Ocean Warlords. Conquer Heaven, Earth, and the Primordial Void.</div>
         </div>
         <div className="flex flex-col justify-center items-start gap-3" style={{ width: '45%' }}>
           <Panel className="p-6">{view === 'main' && <div className="flex flex-col gap-3" style={{ width: 300 }}>
@@ -91,13 +91,15 @@ export function Dialogue() {
   return (
     <div className="absolute left-0 right-0 bottom-6 flex justify-center" style={{ zIndex: 45 }}>
       <Panel className="flex gap-5 p-5" style={{ width: 'min(920px,94vw)', borderColor: d.color }}>
-        <div style={{ border: `2px solid ${d.color}` }}><Portrait id={d.kind === 'general' ? d.id : d.kind === 'commander' ? 'cmd' + d.id : 'npc'} color={d.color} glow="#fff0d0" size={130} /></div>
+        <div style={{ border: `2px solid ${d.color}` }}><Portrait id={d.kind === 'general' ? d.id : d.kind === 'commander' ? 'cmd' + d.id : d.id.startsWith('adv_') ? d.id : 'npc'} color={d.color} glow="#fff0d0" size={130} /></div>
         <div className="flex-1"><div className="flex items-baseline gap-3"><span className="text-2xl font-black tracking-widest" style={{ color: d.color }}>{d.name}</span><span className="text-xs text-stone-400 tracking-widest">{d.title}</span></div>
           <div className="text-lg mt-2 min-h-[64px] italic">“{line.slice(0, n)}”</div>
           {g && <div className="flex gap-4 text-[11px] text-stone-300"><span>Loyalty {Math.round(g.loyalty)}</span><span>Bond {Math.round(g.bond)}</span></div>}
           <div className="flex gap-2 mt-3 flex-wrap">{!last && <button className="btn btn-sm btn-gold" onClick={() => setI(i + 1)}>Continue ▸</button>}
             {d.kind === 'general' && <><button className="btn btn-sm btn-gold" onClick={() => { api.summonGeneral(d.id); api.closeMenu(); }}>Fight beside me</button><button className="btn btn-sm btn-blue" onClick={() => { useGame.setState({ cmdTab: 'generals', menu: 'command', dialogue: null }); }}>Inspect forces</button></>}
             {d.kind === 'commander' && <button className="btn btn-sm btn-blue" onClick={() => { useGame.setState({ cmdTab: 'generals', menu: 'command', dialogue: null }); }}>Fleet report</button>}
+            {d.id === 'adv_malphas' && <button className="btn btn-sm btn-gold" onClick={() => { useGame.setState({ cmdTab: 'codex', menu: 'command', dialogue: null }); }}>Open Imperial Codex</button>}
+            {d.id === 'adv_vulkar' && <><button className="btn btn-sm btn-gold" onClick={() => { const st = useGame.getState(); if (st.spend({ crystals: 80, gold: 500 })) { st.gain({ supplies: 450, mana: 450 }); st.toast('Forgemaster Vulkar tempers your arsenal! (+450 Supplies, +450 Mana)', 'epic'); audio.sfx('pickup'); } }}>Soul Tempering (−80◆ −500g)</button><button className="btn btn-sm btn-blue" onClick={() => { useGame.setState({ menu: 'inventory', dialogue: null }); }}>Open Armory</button></>}
             <button className="btn btn-sm" onClick={() => api.closeMenu()}>Farewell</button></div></div>
       </Panel>
     </div>);

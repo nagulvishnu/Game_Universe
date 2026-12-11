@@ -1,5 +1,5 @@
 // Headless tennis simulation: movement, ball physics, shots, perfect-hit timing, rules, drills.
-import { BALL_R, COURT, G, SURFACES, courtById, type DrillType, type MatchConfig, type PlayerSpec, type Rules, type Surface } from './constants';
+import { BALL_R, COURT, G, SURFACES, courtById, getRacketModel, type DrillType, type MatchConfig, type PlayerSpec, type Rules, type Surface } from './constants';
 import { bounceFloor, clamp, integrate, netTopAt, planShot, predict, type BallState, type Sample } from './physics';
 import { callOut, newScore, pointLabels, pointWon, serveSide, serverSlot, type ScoreState } from './scoring';
 import { updateAI, type AIMemory } from './ai';
@@ -15,6 +15,7 @@ export interface InputState {
   sprint: boolean;
   shot: number;
   special: boolean;
+  dash?: boolean;
 }
 export interface Swing {
   t: number;
@@ -38,9 +39,11 @@ export class Player {
   y = 0;
   vy = 0;
   yaw = 0;
-  input: InputState = { mx: 0, mz: 0, sprint: false, shot: 0, special: false };
+  input: InputState = { mx: 0, mz: 0, sprint: false, shot: 0, special: false, dash: false };
   swing: Swing | null = null;
   cool = 0;
+  dashT = 0;
+  dashCool = 0;
   stamina = 1;
   exhausted = false;
   sprinting = false;
@@ -59,7 +62,9 @@ export class Player {
     public team: 0 | 1,
     public slot: number,
     public spec: PlayerSpec,
-  ) {}
+  ) {
+    this.speedMul = getRacketModel(spec.look.racketModel).speedMul;
+  }
   get human() {
     return this.spec.human >= 0;
   }
@@ -86,7 +91,7 @@ export interface Ball extends BallState {
 }
 
 export interface SimEvent {
-  type: 'hit' | 'whiff' | 'bounce' | 'net' | 'toss' | 'point' | 'fault' | 'let' | 'game' | 'set' | 'matchover' | 'call' | 'super' | 'drill' | 'tossmiss' | 'serveReady';
+  type: 'hit' | 'whiff' | 'bounce' | 'net' | 'toss' | 'point' | 'fault' | 'let' | 'game' | 'set' | 'matchover' | 'call' | 'super' | 'drill' | 'tossmiss' | 'serveReady' | 'dash';
   p?: Player;
   x?: number;
   y?: number;
@@ -410,15 +415,46 @@ export class Sim {
   }
 
   // ---------------------------------------------------------------- players
+  private tryDash(p: Player) {
+    if (p.dashCool > 0 || p.stamina < 0.22 || p.exhausted || p.goto) return;
+    if (this.phase !== 'rally') return;
+    const sx = sxOf(p.team);
+    const dz = dirZ(p.team);
+    let wx = p.input.mx * sx;
+    let wz = p.input.mz * dz;
+    if (Math.hypot(wx, wz) < 0.15) {
+      const target = this.pred.find((s) => s.z * sideZ(p.team) > 0.3 && s.bounces >= 1) ?? this.ball;
+      wx = target.x - p.x;
+      wz = target.z - p.z;
+    }
+    const len = Math.hypot(wx, wz);
+    if (len < 0.05) return;
+    wx /= len;
+    wz /= len;
+    p.stamina = Math.max(0, p.stamina - 0.22);
+    p.dashT = 0.22;
+    p.dashCool = 0.85;
+    p.vx = wx * 13.4;
+    p.vz = wz * 13.4;
+    p.turn = 0.8;
+    this.events.push({ type: 'dash', p, x: p.x, y: 0.6, z: p.z, team: p.team });
+  }
+
   private updatePlayer(p: Player, dt: number) {
     const inp = p.input;
     const shot = inp.shot;
     const special = inp.special;
+    const dash = !!inp.dash;
     inp.shot = 0;
     inp.special = false;
+    inp.dash = false;
     p.cool = Math.max(0, p.cool - dt);
+    p.dashCool = Math.max(0, p.dashCool - dt);
+    p.dashT = Math.max(0, p.dashT - dt);
     p.turn = Math.max(0, p.turn - dt * 3);
+    p.speedMul = getRacketModel(p.spec.look.racketModel).speedMul;
     const live = this.phase === 'rally' || this.phase === 'serve' || this.phase === 'toss';
+    if (dash && live) this.tryDash(p);
     if ((shot || special) && live && !p.swing && p.cool <= 0 && !p.goto) this.tryAct(p, shot || 1, special);
 
     // movement intent
@@ -469,6 +505,7 @@ export class Sim {
     let top = mag < 0.01 ? 0 : mag < 0.4 ? 3.4 : wantSprint ? 9.4 : 6.5;
     top *= p.speedMul;
     top *= 0.93 + 0.07 * grip;
+    if (p.dashT > 0) top = Math.max(top, 13.4);
     if (p.swing && p.swing.t < 0.32) top *= 0.62;
     if (p.y > 0.05) top *= 0.9;
     if (auto) top = Math.max(top, 5);
@@ -653,13 +690,14 @@ export class Sim {
       this.events.push({ type: 'whiff', p });
       return;
     }
+    const rk = getRacketModel(p.spec.look.racketModel);
     const c = this.contact(p, b.x, b.y, b.z, b.bounces);
-    if (c.d > 2.45) {
+    if (c.d > 2.45 + rk.sweetBonus + (p.dashT > 0 ? 0.25 : 0)) {
       this.events.push({ type: 'whiff', p });
       return;
     }
     // quality of contact
-    let d = c.d;
+    let d = Math.max(0, c.d - rk.sweetBonus - (p.dashT > 0 ? 0.12 : 0));
     const bs = Math.hypot(b.vx, b.vy, b.vz);
     if (bs > 24) d += (bs - 24) * 0.02;
     if (p.sprinting) d += 0.12;
@@ -865,18 +903,29 @@ export class Sim {
     let { dep, lat, T, spin, label } = prm;
     let sp = prm.sp;
     const W = this.W;
+    const rk = getRacketModel(p.spec.look.racketModel);
     if (superShot) {
       const opp = this.teamPlayers(1 - p.team);
       const ox = opp.length ? opp.reduce((a, o) => a + o.x, 0) / opp.length : 0;
-      sp = 'SUPER RALLY SHOT';
+      sp = rk.superSkill;
       label = sp;
-      dep = 9.5;
-      lat = (ox >= 0 ? -1 : 1) * (W - 0.6);
-      T = 0.84;
-      spin = 1.4;
+      const openSign = ox >= 0 ? -1 : 1;
+      if (rk.id === 1) {
+        dep = 9.9; lat = openSign * (W - 0.5); T = 0.72; spin = 0.8;
+      } else if (rk.id === 2) {
+        dep = 8.9; lat = openSign * (W - 0.38); T = 0.86; spin = 3.1;
+      } else if (rk.id === 3) {
+        dep = 2.35; lat = openSign * (W - 0.8); T = 1.05; spin = -2.3;
+      } else if (rk.id === 4) {
+        dep = 9.7; lat = openSign * (W - 0.45); T = 0.75; spin = 1.9;
+      } else {
+        dep = 9.5; lat = openSign * (W - 0.6); T = 0.84; spin = 1.4;
+      }
       if (grade < 2) grade = 2;
     }
-    // quality effects: accuracy + pace
+    // quality effects: accuracy + pace + signature racket tuning
+    T /= rk.paceMul;
+    spin *= rk.spinMul;
     const sigma = [1.9, 0.95, 0.4, p.spec.human >= 0 ? 0 : 0.12 + (p.mem?.errMul ?? 1) * 0.5][grade] * (p.spec.human >= 0 ? 1 : (p.mem?.errMul ?? 1) * (1 + Math.max(0, this.rallyHits - 8) * 0.03));
     const second = mode === 'serve' && this.serveNum === 2;
     const sg = second ? sigma * 0.55 : sigma;
@@ -929,7 +978,7 @@ export class Sim {
       this.stats[p.team].perfects++;
     }
     if (!this.drill && !superShot) {
-      this.meter[p.team] = Math.min(1, this.meter[p.team] + (grade === 3 ? 0.22 : grade === 2 ? 0.12 : 0.07));
+      this.meter[p.team] = Math.min(1, this.meter[p.team] + (grade === 3 ? 0.22 : grade === 2 ? 0.12 : 0.07) * rk.meterGain);
       if (this.meter[p.team] >= 1) this.events.push({ type: 'super', team: p.team });
     }
     this.events.push({ type: 'hit', p, x: b.x, y: b.y, z: b.z, grade, label, special: sp, speed: b.speed, spin, mode, vx: b.vx, vy: b.vy, vz: b.vz, team: p.team, big: superShot });

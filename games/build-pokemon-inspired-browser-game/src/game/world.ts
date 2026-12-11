@@ -8,9 +8,10 @@ export const MAP_H = 16;
 export const T = {
   GROUND: 0, TALL: 1, TREE: 2, WATER: 3, PATH: 4, FLOWER: 5, ROCK: 6,
   ROOF_C: 7, ROOF_M: 8, ROOF_G: 9, WALL: 10, DOOR_C: 11, DOOR_M: 12, DOOR_G: 13, GATE: 14,
+  FOUNTAIN: 15, LAMP: 16,
 } as const;
 
-const SOLID = new Set<number>([T.TREE, T.WATER, T.ROCK, T.ROOF_C, T.ROOF_M, T.ROOF_G, T.WALL, T.GATE]);
+const SOLID = new Set<number>([T.TREE, T.WATER, T.ROCK, T.ROOF_C, T.ROOF_M, T.ROOF_G, T.WALL, T.GATE, T.FOUNTAIN, T.LAMP]);
 export const isSolid = (t: number) => SOLID.has(t);
 
 export const DX = [0, -1, 1, 0];
@@ -35,11 +36,15 @@ export interface Trainer {
   team: { sp: string; level: number }[]; prize: number; colors: PersonColors; line: string;
   fx: number; fy: number; alert: number;
 }
+export interface TownNpc {
+  id: string; x: number; y: number; dir: number; name: string; title: string;
+  line: string; gift?: string; colors: PersonColors;
+}
 export interface Pickup { id: string; x: number; y: number; item?: string; money?: number }
 export interface Label { text: string; x: number; y: number; w: number }
 export interface RegionMap {
-  w: number; h: number; tiles: Uint8Array; trainers: Trainer[]; pickups: Pickup[];
-  spawn: { x: number; y: number }; labels: Label[];
+  w: number; h: number; tiles: Uint8Array; trainers: Trainer[]; npcs: TownNpc[]; pickups: Pickup[];
+  spawn: { x: number; y: number }; labels: Label[]; fountains: { x: number; y: number }[]; lamps: { x: number; y: number }[];
 }
 
 const NAMES = ['Aiden', 'Bella', 'Cato', 'Dara', 'Eli', 'Faye', 'Gus', 'Hana', 'Ivo', 'Juno', 'Kira', 'Leo', 'Mina', 'Nolan', 'Orla', 'Pete', 'Quin', 'Rhea', 'Sol', 'Tess'];
@@ -65,7 +70,7 @@ export function genRegion(i: number): RegionMap {
   for (let y = 0; y < MAP_H; y++) { set(0, y, T.TREE); set(MAP_W - 1, y, T.TREE); }
 
   // town plaza
-  for (let y = 6; y <= 9; y++) for (let x = 1; x <= 10; x++) set(x, y, T.PATH);
+  for (let y = 6; y <= 10; y++) for (let x = 1; x <= 11; x++) set(x, y, T.PATH);
   const building = (bx: number, by: number, w: number, h: number, roof: number, door: number, doorIdx: number, label: string) => {
     for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
       let t: number = r < h - 1 ? roof : T.WALL;
@@ -82,7 +87,7 @@ export function genRegion(i: number): RegionMap {
   else building(34, 3, 5, 4, T.ROOF_G, T.DOOR_G, 2, 'GYM');
 
   // wild zone
-  const inZone = (x: number, y: number) => x >= 11 && x <= 33 && y >= 2 && y <= 13;
+  const inZone = (x: number, y: number) => x >= 12 && x <= 33 && y >= 2 && y <= 13;
   if (!final) {
     for (const wx of [18, 26]) for (let y = 2; y <= 13; y++) {
       if (y >= 7 && y <= 9) continue;
@@ -97,45 +102,81 @@ export function genRegion(i: number): RegionMap {
     }
   };
   if (!final) {
-    blob(13.5, 8, 2.6, 2.8, T.TALL, [T.GROUND]);
+    blob(13.8, 8, 2.4, 2.8, T.TALL, [T.GROUND]);
     for (let k = 0; k < 9; k++) {
-      const cx = 11 + rnd() * 22, cy = 3 + rnd() * 10;
+      const cx = 12 + rnd() * 21, cy = 3 + rnd() * 10;
       blob(cx, cy, 1.5 + rnd() * 2, 1.2 + rnd() * 1.8, T.TALL, [T.GROUND]);
     }
     blob(23, 8, 2.2, 3, T.TALL, [T.GROUND]);
     blob(30, 9, 1.6, 2.4, T.TALL, [T.GROUND]);
   }
-  // ponds (outside the main corridor)
+  // ponds
   for (let k = 0; k < 3; k++) {
     const top = rnd() < 0.5;
     blob(12 + rnd() * 20, top ? 3.5 : 11.5, 1.3 + rnd() * 1.6, 1 + rnd() * 1, T.WATER, [T.GROUND, T.TALL]);
   }
   // scattered trees & flowers
-  for (let y = 2; y <= 13; y++) for (let x = 11; x <= 33; x++) {
+  for (let y = 2; y <= 13; y++) for (let x = 12; x <= 33; x++) {
     if (!inZone(x, y) || get(x, y) !== T.GROUND) continue;
     const band = y >= 7 && y <= 9;
     const r = rnd();
     if (r < (band ? 0.015 : 0.08)) set(x, y, T.TREE);
     else if (r < 0.1) set(x, y, T.ROCK);
-    else if (r < 0.2) set(x, y, T.FLOWER);
+    else if (r < 0.22) set(x, y, T.FLOWER);
   }
-  for (let y = 2; y <= 13; y++) for (let x = 1; x <= 10; x++) if (get(x, y) === T.GROUND && rnd() < 0.15) set(x, y, rnd() < 0.5 ? T.FLOWER : T.TREE);
+  for (let y = 2; y <= 13; y++) for (let x = 1; x <= 11; x++) if (get(x, y) === T.GROUND && rnd() < 0.25) set(x, y, T.FLOWER);
+
   // keep the central corridor passable and the gym approach clear
   for (let x = 1; x <= 38; x++) {
     for (let y = 7; y <= 9; y++) { const t = get(x, y); if (t === T.TREE || t === T.ROCK || t === T.WATER) set(x, y, T.GROUND); }
   }
   if (final) for (let x = 1; x <= 38; x++) set(x, 8, T.PATH);
-  // gym approach
   const gx = final ? 35 : 36;
-  for (let y = final ? 7 : 7; y <= 9; y++) set(gx, y, T.PATH);
+  for (let y = 7; y <= 9; y++) set(gx, y, T.PATH);
   if (!final) for (let x = 32; x <= 38; x++) set(x, 8, T.PATH);
-  for (let y = 6; y <= 9; y++) { set(4, y, T.PATH); set(9, y, T.PATH); }
+  for (let y = 6; y <= 10; y++) { set(4, y, T.PATH); set(9, y, T.PATH); }
+
+  // Town landmarks: Marble Fountain + Glowing Street Lamps + Flower Planters
+  const fountains: { x: number; y: number }[] = [{ x: 6, y: 6 }];
+  set(6, 6, T.FOUNTAIN);
+  if (final) {
+    fountains.push({ x: 24, y: 6 }, { x: 24, y: 10 });
+    set(24, 6, T.FOUNTAIN); set(24, 10, T.FOUNTAIN);
+  }
+  const lamps: { x: number; y: number }[] = [{ x: 2, y: 6 }, { x: 11, y: 6 }, { x: 33, y: 6 }];
+  for (const lm of lamps) set(lm.x, lm.y, T.LAMP);
+  set(2, 10, T.FLOWER); set(11, 10, T.FLOWER);
+
   // gate
   for (let y = 7; y <= 9; y++) set(MAP_W - 1, y, final ? T.TREE : T.GATE);
   set(MAP_W - 2, 8, T.PATH);
-  // clear spawn
   const spawn = i === 0 ? { x: 6, y: 8 } : { x: 2, y: 8 };
   set(spawn.x, spawn.y, T.PATH);
+
+  // Friendly Town NPCs (Lore Sage + Guild Scout)
+  const npcs: TownNpc[] = [
+    {
+      id: `sage_${i}`,
+      x: 5,
+      y: 7,
+      dir: 0,
+      name: R.sageName,
+      title: 'Chronicle Elder',
+      line: R.sageLine,
+      gift: R.sageGift,
+      colors: { skin: '#f2d2b0', shirt: '#5b3ea8', pants: '#2a2344', hat: '#3d2878', hair: '#e8e4f0', role: 'sage' },
+    },
+    {
+      id: `scout_${i}`,
+      x: final ? 30 : 10,
+      y: final ? 7 : 9,
+      dir: final ? 0 : 1,
+      name: final ? 'Rival Kai' : `${R.town} Scout`,
+      title: final ? 'Championship Rival' : 'Guild Ranger',
+      line: R.scoutLine,
+      colors: { skin: '#ecc19c', shirt: final ? '#d93a3a' : '#2f8f6a', pants: '#2d3448', hat: final ? '#1d1a33' : '#246b4f', hair: '#322218', role: 'scout' },
+    },
+  ];
 
   // trainers
   const trainers: Trainer[] = [];
@@ -158,14 +199,19 @@ export function genRegion(i: number): RegionMap {
       trainers.push({
         id: `${i}:${k}`, x, y, dir, name: `${cls} ${NAMES[Math.floor(rnd() * NAMES.length)]}`, cls, team,
         prize: Math.round((tot / n) * 55 + 60),
-        colors: { skin: '#f2c9a0', shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: '#3a3f5a', hat: HATS[Math.floor(rnd() * HATS.length)], hair: '#3a2a20' },
+        colors: { skin: '#f2c9a0', shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: '#3a3f5a', hat: HATS[Math.floor(rnd() * HATS.length)], hair: '#3a2a20', role: 'trainer' },
         line: LINES[Math.floor(rnd() * LINES.length)], fx: x, fy: y, alert: 0,
       });
     });
   }
   // pickups
   const pickups: Pickup[] = [];
-  const free = (x: number, y: number) => { const t = get(x, y); return (t === T.GROUND || t === T.FLOWER) && !trainers.some((tr) => tr.x === x && tr.y === y); };
+  const free = (x: number, y: number) => {
+    const t = get(x, y);
+    return (t === T.GROUND || t === T.FLOWER)
+      && !trainers.some((tr) => tr.x === x && tr.y === y)
+      && !npcs.some((np) => np.x === x && np.y === y);
+  };
   const loot = ['potion', 'orb', 'great', 'super', 'revive', 'orb', 'candy'];
   for (let k = 0, tries = 0; k < 5 && tries < 200; tries++) {
     const x = 12 + Math.floor(rnd() * 21), y = 3 + Math.floor(rnd() * 10);
@@ -173,11 +219,12 @@ export function genRegion(i: number): RegionMap {
     pickups.push(k % 2 === 0 ? { id: `${i}:p${k}`, x, y, money: 150 + i * 120 } : { id: `${i}:p${k}`, x, y, item: loot[Math.floor(rnd() * loot.length)] });
     k++;
   }
-  return { w: MAP_W, h: MAP_H, tiles, trainers, pickups, spawn, labels };
+  return { w: MAP_W, h: MAP_H, tiles, trainers, npcs, pickups, spawn, labels, fountains, lamps };
 }
 
 // ---------- pre-render ----------
-export function renderMap(map: RegionMap, regionIdx: number, gateOpen: boolean): HTMLCanvasElement {
+export function renderMap(map: RegionMap, regionIdx: number, gateOpen: boolean): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
   const pal: Palette = REGIONS[regionIdx].pal;
   const cv = document.createElement('canvas');
   cv.width = map.w * TILE; cv.height = map.h * TILE;
@@ -192,27 +239,48 @@ export function renderMap(map: RegionMap, regionIdx: number, gateOpen: boolean):
       c.fillRect(px + hash(x, y, k) * 42, py + hash(x, y, k + 9) * 42, 3, 3);
     }
   };
+  const cobble = (x: number, y: number, px: number, py: number) => {
+    c.fillStyle = pal.path; c.fillRect(px, py, TILE, TILE);
+    for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(px + hash(x, y, k) * 40, py + hash(x, y, k + 5) * 40, 5, 3); }
+    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(px + 2, py + 2, TILE - 4, 2);
+    c.fillStyle = 'rgba(0,0,0,0.06)'; c.fillRect(px, py + TILE - 2, TILE, 2);
+  };
+
   for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
     const t = map.tiles[y * map.w + x]; const px = x * TILE, py = y * TILE;
     switch (t) {
       case T.GROUND: ground(x, y, px, py); break;
       case T.FLOWER:
         ground(x, y, px, py);
-        for (let k = 0; k < 3; k++) {
-          const fx = px + 8 + hash(x, y, k + 20) * 32, fy = py + 10 + hash(x, y, k + 30) * 28;
-          c.fillStyle = ['#ffffff', '#ff7aa8', pal.accent][k]; c.beginPath(); c.arc(fx, fy, 3.2, 0, 7); c.fill();
-          c.fillStyle = '#ffe066'; c.beginPath(); c.arc(fx, fy, 1.2, 0, 7); c.fill();
+        for (let k = 0; k < 4; k++) {
+          const fx = px + 8 + hash(x, y, k + 20) * 32, fy = py + 9 + hash(x, y, k + 30) * 30;
+          c.fillStyle = ['#ffffff', '#ff7aa8', pal.accent, '#9ad7ff'][k]; c.beginPath(); c.arc(fx, fy, 3.4, 0, 7); c.fill();
+          c.fillStyle = '#ffe066'; c.beginPath(); c.arc(fx, fy, 1.3, 0, 7); c.fill();
         } break;
       case T.PATH:
       case T.GATE:
-        c.fillStyle = pal.path; c.fillRect(px, py, TILE, TILE);
-        for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(0,0,0,0.07)'; c.fillRect(px + hash(x, y, k) * 42, py + hash(x, y, k + 5) * 42, 4, 3); }
-        c.fillStyle = 'rgba(0,0,0,0.05)'; c.fillRect(px, py + TILE - 2, TILE, 2);
+        cobble(x, y, px, py);
         if (t === T.GATE && !gateOpen) {
           c.fillStyle = '#23233a'; c.fillRect(px + 4, py, 8, TILE); c.fillRect(px + TILE - 12, py, 8, TILE);
           for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? '#fff' : '#e8453c'; c.fillRect(px + 4, py + 8 + k * 9, TILE - 8, 8); }
           c.strokeStyle = '#23233a'; c.lineWidth = 2; c.strokeRect(px + 4, py + 8, TILE - 8, 36);
         }
+        break;
+      case T.FOUNTAIN:
+        cobble(x, y, px, py);
+        c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(px + 24, py + 38, 20, 8, 0, 0, 7); c.fill();
+        c.fillStyle = '#d8dce8'; c.strokeStyle = '#1d1a33'; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(px + 24, py + 26, 19, 0, 7); c.fill(); c.stroke();
+        c.fillStyle = '#4ab8ff'; c.beginPath(); c.arc(px + 24, py + 26, 14, 0, 7); c.fill();
+        c.fillStyle = '#eef2fa'; c.beginPath(); c.arc(px + 24, py + 22, 6, 0, 7); c.fill(); c.stroke();
+        break;
+      case T.LAMP:
+        cobble(x, y, px, py);
+        c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(px + 24, py + 42, 10, 4, 0, 0, 7); c.fill();
+        c.fillStyle = '#2c2f44'; c.fillRect(px + 21, py + 12, 6, 30);
+        c.fillStyle = '#1d1a33'; c.fillRect(px + 17, py + 39, 14, 4);
+        c.fillStyle = '#ffe27a'; c.strokeStyle = '#1d1a33'; c.lineWidth = 2;
+        c.beginPath(); c.roundRect(px + 16, py + 4, 16, 12, 4); c.fill(); c.stroke();
         break;
       case T.TALL:
         ground(x, y, px, py); c.fillStyle = pal.tall; c.fillRect(px, py, TILE, TILE);
@@ -249,12 +317,12 @@ export function renderMap(map: RegionMap, regionIdx: number, gateOpen: boolean):
       case T.ROOF_C: case T.ROOF_M: case T.ROOF_G: {
         const col = roofCol(t);
         c.fillStyle = col; c.fillRect(px, py, TILE, TILE);
-        for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)'; c.fillRect(px, py + k * 12, TILE, 6); }
+        for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? 'rgba(0,0,0,0.13)' : 'rgba(255,255,255,0.14)'; c.fillRect(px, py + k * 12, TILE, 6); }
         c.strokeStyle = '#1d1a33'; c.lineWidth = 3;
         if (get(x - 1, y) !== t) { c.beginPath(); c.moveTo(px + 1.5, py); c.lineTo(px + 1.5, py + TILE); c.stroke(); }
         if (get(x + 1, y) !== t) { c.beginPath(); c.moveTo(px + TILE - 1.5, py); c.lineTo(px + TILE - 1.5, py + TILE); c.stroke(); }
         if (get(x, y - 1) !== t) { c.beginPath(); c.moveTo(px, py + 1.5); c.lineTo(px + TILE, py + 1.5); c.stroke(); }
-        if (get(x, y + 1) !== t) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(px, py + TILE - 8, TILE, 8); }
+        if (get(x, y + 1) !== t) { c.fillStyle = 'rgba(0,0,0,0.26)'; c.fillRect(px, py + TILE - 8, TILE, 8); }
         break;
       }
       case T.WALL: case T.DOOR_C: case T.DOOR_M: case T.DOOR_G: {
@@ -265,7 +333,12 @@ export function renderMap(map: RegionMap, regionIdx: number, gateOpen: boolean):
         if (get(x + 1, y) !== T.WALL && get(x + 1, y) < T.DOOR_C) { c.beginPath(); c.moveTo(px + TILE - 1.5, py); c.lineTo(px + TILE - 1.5, py + TILE); c.stroke(); }
         c.beginPath(); c.moveTo(px, py + TILE - 1.5); c.lineTo(px + TILE, py + TILE - 1.5); c.stroke();
         if (t === T.WALL) {
-          if (hash(x, y, 77) < 0.7) { c.fillStyle = '#9fd8ff'; c.fillRect(px + 12, py + 10, 24, 18); c.strokeStyle = '#1d1a33'; c.lineWidth = 2; c.strokeRect(px + 12, py + 10, 24, 18); c.beginPath(); c.moveTo(px + 24, py + 10); c.lineTo(px + 24, py + 28); c.stroke(); }
+          if (hash(x, y, 77) < 0.75) {
+            c.fillStyle = '#ffe9a0'; c.fillRect(px + 12, py + 10, 24, 18);
+            c.fillStyle = '#9fd8ff'; c.fillRect(px + 13, py + 11, 10, 16);
+            c.strokeStyle = '#1d1a33'; c.lineWidth = 2; c.strokeRect(px + 12, py + 10, 24, 18);
+            c.beginPath(); c.moveTo(px + 24, py + 10); c.lineTo(px + 24, py + 28); c.stroke();
+          }
         } else {
           const dc = t === T.DOOR_C ? '#e8453c' : t === T.DOOR_M ? '#3c7ae8' : '#f0b830';
           c.fillStyle = dc; c.beginPath(); c.roundRect(px + 7, py + 2, 34, 44, [12, 12, 0, 0]); c.fill(); c.strokeStyle = '#1d1a33'; c.lineWidth = 2.5; c.stroke();

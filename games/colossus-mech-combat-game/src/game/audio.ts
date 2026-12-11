@@ -5,6 +5,7 @@ class AudioEngine {
   last: Record<string, number> = {};
 
   init() {
+    if (typeof window === 'undefined') return;
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     try {
       const C = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new C();
@@ -85,7 +86,7 @@ class AudioEngine {
     if (mood === this.mood && !force) return; this.mood = mood;
     clearInterval(this.timer); if (!this.ctx || !mood) return;
     this.step = 0; this.nextT = this.ctx.currentTime + 0.1;
-    this.timer = window.setInterval(() => this.schedule(), 120);
+    this.timer = setInterval(() => this.schedule(), 120) as unknown as number;
   }
   schedule() {
     const c = this.ctx; if (!c || !this.mood) return; const mood = this.mood;

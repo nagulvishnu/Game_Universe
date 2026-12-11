@@ -1,212 +1,147 @@
-import { useEffect, useState } from 'react';
-import { SPECIES, STARTERS, TYPE_COLOR, weaknessesOf } from '../game/data';
-import { loadScores } from '../game/engine';
-import { isMuted, setMuted, sfx } from '../game/audio';
-import { MonCanvas, Modal, TypeChip, useG } from './common';
+import { SPECIES, STARTERS, burstMoveOf } from '../game/data';
+import type { Game } from '../game/engine';
+import { MonAvatar, TypePill } from './common';
 
-export function ScoreTable({ highlight, limit = 10 }: { highlight?: string; limit?: number }) {
-  const list = loadScores().slice(0, limit);
-  if (!list.length) return <p className="py-4 text-center text-sm text-[#9aa0d8]">No runs yet — be the first on the board!</p>;
+export function TitleScreen({ g }: { g: Game }) {
+  const has = g.hasSave();
   return (
-    <div className="overflow-hidden rounded-xl border-2 border-[#0b0a1e] bg-[#12102f]">
-      <div className="grid grid-cols-[2rem_1fr_5rem_3.5rem] gap-1 bg-[#0b0a1e] px-2 py-1 text-[10px] font-extrabold uppercase text-[#9aa0d8] sm:grid-cols-[2rem_1fr_6rem_4rem_5rem]">
-        <span>#</span><span>Trainer</span><span className="text-right">Score</span><span className="text-center">🏅</span><span className="hidden text-right sm:block">Lv</span>
-      </div>
-      {list.map((e, i) => (
-        <div key={e.id} className={`grid grid-cols-[2rem_1fr_5rem_3.5rem] items-center gap-1 px-2 py-1.5 text-xs font-bold sm:grid-cols-[2rem_1fr_6rem_4rem_5rem] sm:text-sm ${e.id === highlight ? 'bg-[#ffd23f]/20 text-[#ffd23f]' : i % 2 ? 'bg-[#171540]' : ''}`}>
-          <span className="pixel text-[10px]">{i === 0 ? '👑' : i + 1}</span>
-          <span className="truncate">{e.won && '🏆 '}{e.name} <span className="text-[10px] font-semibold text-[#9aa0d8]">· {SPECIES[e.starter]?.name ?? '?'}</span></span>
-          <span className="text-right tabular-nums">{e.score.toLocaleString()}</span>
-          <span className="text-center">{e.badges}/8</span>
-          <span className="hidden text-right sm:block">Lv.{e.lvl}</span>
+    <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+      <div className="float-slow mb-3">
+        <div className="inline-block px-3 py-1 rounded-full bg-amber-300 text-slate-950 font-extrabold text-xs tracking-widest mb-2 border-2 border-slate-900">
+          ★ CHRONICLE OF THE STAR CROWN • v2.0 ★
         </div>
-      ))}
-    </div>
-  );
-}
-
-export function Title() {
-  const g = useG();
-  const [name, setName] = useState(g.name === 'Hero' ? '' : g.name);
-  const [view, setView] = useState<'main' | 'scores' | 'help'>('main');
-  const start = () => g.newGame(name);
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (view !== 'main') { if (e.code === 'Escape') setView('main'); return; }
-      if (e.code === 'Enter') start();
-    };
-    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
-  });
-  return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-[#07061a]/35 p-3">
-      <div className="anim-float text-center">
-        <div className="logo text-[26px] leading-tight sm:text-5xl">MONSTER<br />QUEST</div>
-        <div className="pixel mt-3 text-[8px] text-[#ffe9a8] sm:text-[11px]">Road to the Championship</div>
-      </div>
-      <div className="panel anim-pop flex w-full max-w-xs flex-col gap-2 p-3">
-        <input
-          value={name} onChange={(e) => setName(e.target.value.slice(0, 12))} placeholder="Your name (Hero)"
-          className="rounded-lg border-[3px] border-[#0b0a1e] bg-[#0f0d2c] px-3 py-2 text-center text-sm font-bold text-white outline-none focus:border-[#ffd23f]"
-        />
-        <button className="btn btn-gold pixel !py-3 text-[11px]" onClick={start}>▶ NEW GAME</button>
-        {g.hasSave() && <button className="btn btn-green" onClick={() => g.continueGame()}>⏩ Continue Adventure</button>}
-        <div className="grid grid-cols-2 gap-2">
-          <button className="btn btn-blue text-sm" onClick={() => setView('scores')}>🏆 High Scores</button>
-          <button className="btn btn-dark text-sm" onClick={() => setView('help')}>❓ How to Play</button>
-        </div>
-        <p className="anim-blink text-center text-[10px] font-bold text-[#cfd6ff]">Press ENTER or tap NEW GAME</p>
-      </div>
-      {view === 'scores' && <Modal title="HIGH SCORES" onClose={() => setView('main')}><ScoreTable /></Modal>}
-      {view === 'help' && <Modal title="HOW TO PLAY" onClose={() => setView('main')}><Help /></Modal>}
-    </div>
-  );
-}
-
-export function Help() {
-  return (
-    <div className="space-y-2 text-sm leading-snug text-[#e4e6ff]">
-      <p>🎮 <b>Move:</b> Arrow keys / WASD or the on-screen pad. Hold <b>Shift</b> (or RUN) to sprint.</p>
-      <p>🌿 <b>Tall grass</b> hides wild monsters. Weaken them, then throw a <b>Capture Orb</b> — the lower their HP, the better your odds.</p>
-      <p>⚔️ <b>Type matchups</b> decide everything: 🔥 beats 🍃❄️⚙️, 💧 beats 🔥⛰️🪨, ⚡ beats 💧🕊️, and so on. Move buttons show ×2 / ×½ hints.</p>
-      <p>👀 <b>Trainers</b> challenge you when you cross their line of sight. Win to earn money.</p>
-      <p>🛒 <b>Marts</b> sell orbs, potions, <b>held items</b> (permanent stat boosts) and <b>Mega Stones</b>.</p>
-      <p>✨ <b>Mega Evolution:</b> once per battle, a monster holding its stone transforms for 3 turns with huge power.</p>
-      <p>🏅 Beat the <b>Gym Leader</b> in each of 8 regions to open the gate east, then enter the <b>Championship Tournament</b>.</p>
-      <p className="rounded-lg bg-[#0f0d2c] p-2 text-xs text-[#9aa0d8]">Battle keys: 1–5 choose, E = Mega, Backspace = back · Esc/P = pause · I = bag · O = team · R = restart (when paused / game over) · M = mute</p>
-    </div>
-  );
-}
-
-export function Starter() {
-  const g = useG();
-  const [sel, setSel] = useState(0);
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (e.code === 'Digit1' || e.code === 'ArrowLeft') setSel((s) => (e.code === 'Digit1' ? 0 : Math.max(0, s - 1)));
-      else if (e.code === 'Digit2') setSel(1);
-      else if (e.code === 'Digit3') setSel(2);
-      else if (e.code === 'ArrowRight') setSel((s) => Math.min(2, s + 1));
-      else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); g.pickStarter(STARTERS[sel]); }
-    };
-    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
-  }, [g, sel]);
-  const chosen = SPECIES[STARTERS[sel]];
-  return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-[#07061a]/45 p-2 sm:gap-3 sm:p-4">
-      <div className="panel anim-slide flex max-w-2xl items-center gap-3 px-3 py-2">
-        <div className="text-3xl sm:text-4xl">🧑‍🔬</div>
-        <p className="text-xs font-semibold leading-snug sm:text-sm">
-          <b className="text-[#ffd23f]">Professor Willow:</b> Welcome, <b>{g.p?.name}</b>! Every great journey starts with a partner. Choose one of these three monsters!
+        <h1
+          className="pixel-font text-3xl sm:text-5xl text-amber-300 leading-snug"
+          style={{ textShadow: '0 5px 0 #1d1a33, 0 0 24px rgba(255,210,60,0.55)' }}
+        >
+          MONSTER QUEST
+        </h1>
+        <p className="text-sm sm:text-base font-semibold text-slate-900/85 bg-white/75 backdrop-blur px-4 py-1 rounded-full inline-block mt-2 border border-slate-900/20">
+          Tame 44 Monsters • Wield Weapon Relics • Unleash Synergy Overdrive &amp; Mega Evolution
         </p>
       </div>
-      <div className="grid w-full max-w-2xl grid-cols-3 gap-2 sm:gap-3">
-        {STARTERS.map((id, i) => {
-          const s = SPECIES[id]; const on = i === sel;
-          return (
-            <button
-              key={id} onClick={() => { setSel(i); sfx.select(); }}
-              className={`panel flex flex-col items-center gap-1 p-2 transition-transform sm:p-3 ${on ? 'scale-105 !border-[#ffd23f]' : 'opacity-80 hover:opacity-100'}`}
-              style={{ boxShadow: on ? `0 0 0 3px ${TYPE_COLOR[s.types[0]]} inset, 0 0 28px ${TYPE_COLOR[s.types[0]]}88` : undefined }}
-            >
-              <div className="pixel text-[8px] text-[#9aa0d8]">{i + 1}</div>
-              <div className="sm:hidden"><MonCanvas sp={id} size={64} animate={on} /></div>
-              <div className="hidden sm:block"><MonCanvas sp={id} size={110} animate={on} /></div>
-              <div className="text-sm font-extrabold sm:text-base">{s.name}</div>
-              <TypeChip t={s.types[0]} />
-            </button>
-          );
-        })}
-      </div>
-      <div className="panel w-full max-w-2xl p-2 text-center text-xs sm:p-3 sm:text-sm">
-        <b style={{ color: TYPE_COLOR[chosen.types[0]] }}>{chosen.name}</b> is weak to{' '}
-        {weaknessesOf(chosen.types).map((t) => <span key={t} className="mx-0.5"><TypeChip t={t} small /></span>)}
-      </div>
-      <button className="btn btn-gold pixel !px-6 !py-3 text-[10px] sm:text-xs" onClick={() => g.pickStarter(STARTERS[sel])}>I CHOOSE {chosen.name.toUpperCase()}!</button>
-    </div>
-  );
-}
 
-export function Pause() {
-  const g = useG();
-  const [view, setView] = useState<'main' | 'scores' | 'help'>('main');
-  const [mute, setMute] = useState(isMuted());
-  const p = g.p!;
-  return (
-    <Modal title="PAUSED" onClose={() => g.togglePause()}>
-      {view === 'main' && (
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
-            <div className="rounded-lg bg-[#0f0d2c] p-2">Score<div className="pixel mt-1 text-[10px] text-[#ffd23f]">{p.score.toLocaleString()}</div></div>
-            <div className="rounded-lg bg-[#0f0d2c] p-2">Badges<div className="pixel mt-1 text-[10px] text-[#ffd23f]">{p.badges.filter(Boolean).length}/8</div></div>
-            <div className="rounded-lg bg-[#0f0d2c] p-2">Caught<div className="pixel mt-1 text-[10px] text-[#ffd23f]">{p.dex.length}</div></div>
-          </div>
-          <button className="btn btn-green" onClick={() => g.togglePause()}>▶ Resume</button>
-          <button className="btn btn-red" onClick={() => g.restart()}>⟳ Instant Restart (R)</button>
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn btn-blue" onClick={() => setView('scores')}>🏆 Scores</button>
-            <button className="btn btn-dark" onClick={() => setView('help')}>❓ Help</button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn btn-dark" onClick={() => { setMuted(!mute); setMute(!mute); }}>{mute ? '🔇 Sound off' : '🔊 Sound on'}</button>
-            <button className="btn btn-dark" onClick={() => g.toTitle()}>⌂ Quit to Title</button>
-          </div>
-          <p className="text-center text-[10px] text-[#9aa0d8]">Progress auto-saves at Centers, after battles and at every gym.</p>
+      <div className="card-ui rounded-3xl p-5 sm:p-6 max-w-md w-full mt-2 space-y-3">
+        {has && (
+          <button
+            onClick={() => { g.sfx.click(); g.loadSave(); }}
+            className="btn-game w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-extrabold text-lg"
+          >
+            ▶ Continue Journey
+          </button>
+        )}
+        <button
+          onClick={() => { g.sfx.click(); g.screen = 'starter'; g.emit(); }}
+          className="btn-game w-full py-3 rounded-2xl bg-amber-400 text-slate-950 font-extrabold text-lg"
+        >
+          ★ New Adventure
+        </button>
+        <div className="text-xs text-white/75 pt-1 leading-relaxed">
+          Move with <b>WASD / Arrows</b> • Talk to Town Elders with <b>Space / E</b> for story &amp; free Relics • Unleash <b>⚡ Burst [Q]</b> &amp; <b>✨ Mega [E]</b> in battle!
         </div>
-      )}
-      {view === 'scores' && <><ScoreTable highlight={p.runId} /><button className="btn btn-dark mt-2 w-full" onClick={() => setView('main')}>← Back</button></>}
-      {view === 'help' && <><Help /><button className="btn btn-dark mt-2 w-full" onClick={() => setView('main')}>← Back</button></>}
-    </Modal>
-  );
-}
-
-export function GameOver() {
-  const g = useG(); const p = g.p!;
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (e.code === 'KeyR') g.restart();
-      else if (e.code === 'KeyC' || e.code === 'Enter') g.continueAfterGameOver();
-    };
-    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
-  }, [g]);
-  return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-[#12040c]/75 p-3">
-      <div className="pixel anim-pop text-2xl text-[#ff5a5a] drop-shadow-[0_4px_0_#1d1a33] sm:text-4xl">GAME OVER</div>
-      <p className="text-center text-sm font-semibold text-[#ffd0d0]">All your monsters fainted, {p.name}...</p>
-      <div className="panel grid w-full max-w-md grid-cols-3 gap-2 p-3 text-center text-xs font-bold">
-        <div>Score<div className="pixel mt-1 text-xs text-[#ffd23f]">{p.score.toLocaleString()}</div></div>
-        <div>Badges<div className="pixel mt-1 text-xs text-[#ffd23f]">{p.badges.filter(Boolean).length}/8</div></div>
-        <div>Wins<div className="pixel mt-1 text-xs text-[#ffd23f]">{p.wins}</div></div>
       </div>
-      <div className="w-full max-w-md"><ScoreTable highlight={p.runId} limit={5} /></div>
-      <div className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
-        <button className="btn btn-gold flex-1" onClick={() => g.continueAfterGameOver()}>⛑ Continue at Center (C)<div className="text-[10px] font-semibold opacity-80">lose half your money</div></button>
-        <button className="btn btn-red flex-1" onClick={() => g.restart()}>⟳ Instant Restart (R)</button>
-      </div>
-      <button className="text-xs font-bold text-[#9aa0d8] underline" onClick={() => g.toTitle()}>Back to title</button>
     </div>
   );
 }
 
-export function Victory() {
-  const g = useG(); const p = g.p!;
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.code === 'KeyR' || e.code === 'Enter') g.restart(); };
-    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
-  }, [g]);
+export function StarterScreen({ g }: { g: Game }) {
   return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-[#1a1200]/70 p-3">
-      <div className="text-5xl anim-float">🏆</div>
-      <div className="logo anim-pop text-xl sm:text-4xl">CHAMPION!</div>
-      <p className="max-w-md text-center text-sm font-semibold text-[#ffe9a8]">{p.name} conquered 8 gyms and the Championship Tournament. The whole world cheers your name!</p>
-      <div className="panel grid w-full max-w-md grid-cols-3 gap-2 p-3 text-center text-xs font-bold">
-        <div>Final score<div className="pixel mt-1 text-xs text-[#ffd23f]">{p.score.toLocaleString()}</div></div>
-        <div>Monsters<div className="pixel mt-1 text-xs text-[#ffd23f]">{p.dex.length}</div></div>
-        <div>Battles won<div className="pixel mt-1 text-xs text-[#ffd23f]">{p.wins}</div></div>
+    <div className="absolute inset-0 flex flex-col items-center justify-center p-4 overflow-y-auto">
+      <div className="card-ui rounded-3xl p-5 sm:p-6 max-w-3xl w-full">
+        <div className="text-center mb-4">
+          <div className="text-xs font-bold uppercase tracking-widest text-amber-300">Professor Willow&apos;s Sanctuary — Leafton</div>
+          <h2 className="font-extrabold text-2xl sm:text-3xl mt-0.5">Choose Your Partner Monster!</h2>
+          <p className="text-xs sm:text-sm text-white/75 mt-1">
+            Eight Star Shards slumber in the Gym Badges of Aetheria. Your partner begins with its own 💎 Mega Stone!
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {STARTERS.map((id) => {
+            const sp = SPECIES[id];
+            const final = SPECIES[SPECIES[sp.evo!.to].evo!.to];
+            const burst = burstMoveOf({ uid: '0', sp: id, level: 5, xp: 0, hp: 20 });
+            return (
+              <div key={id} className="rounded-2xl p-4 bg-white/8 border border-white/20 flex flex-col items-center text-center">
+                <MonAvatar sp={id} size={104} />
+                <div className="font-extrabold text-lg mt-1">{sp.name}</div>
+                <div className="my-1"><TypePill t={sp.types[0]} /></div>
+                <p className="text-[11px] text-white/75 leading-snug my-1">{sp.lore}</p>
+                <div className="text-[11px] text-amber-200 font-semibold mb-1">⚡ {burst.name}</div>
+                <div className="text-[11px] text-white/65 mb-3">Evolves into <b>{final.name}</b> ({final.types.join('/')})</div>
+                <button
+                  onClick={() => { g.sfx.heal(); g.startNew(id); }}
+                  className="mt-auto btn-game w-full py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm"
+                >
+                  Choose {sp.name}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div className="w-full max-w-md"><ScoreTable highlight={p.runId} limit={5} /></div>
-      <div className="flex w-full max-w-md gap-2">
-        <button className="btn btn-gold flex-1" onClick={() => g.restart()}>⟳ Play Again (R)</button>
-        <button className="btn btn-dark flex-1" onClick={() => g.toTitle()}>⌂ Title</button>
+    </div>
+  );
+}
+
+export function EvolutionOverlay({ g }: { g: Game }) {
+  const cur = g.curEvo; if (!cur) return null;
+  const done = g.evoT > 2.0;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
+      <div className="card-ui rounded-2xl px-6 py-3.5 text-center max-w-lg w-full">
+        <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">✨ Evolution ✨</div>
+        <div className="font-extrabold text-lg sm:text-xl mt-0.5">
+          {done
+            ? `Congratulations! ${SPECIES[cur.from].name} evolved into ${SPECIES[cur.to].name}!`
+            : `What? ${SPECIES[cur.from].name} is evolving!`}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function VictoryScreen({ g }: { g: Game }) {
+  const caught = Object.keys(g.p.caught).length;
+  const total = Object.keys(SPECIES).length;
+  return (
+    <div className="absolute inset-0 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="card-ui rounded-3xl p-6 max-w-2xl w-full text-center">
+        <div className="text-4xl mb-1">👑</div>
+        <div className="text-xs font-bold uppercase tracking-widest text-amber-300">Hall of Fame — Star Crown Restored</div>
+        <h2 className="pixel-font text-xl sm:text-3xl text-amber-300 mt-1" style={{ textShadow: '0 4px 0 #1d1a33' }}>
+          GRAND CHAMPION!
+        </h2>
+        <p className="text-sm text-white/80 mt-2">
+          You conquered all 8 Gyms, united the Star Shards, and triumphed over Champion Aurora!
+        </p>
+        <div className="flex flex-wrap justify-center gap-3 my-4">
+          {g.p.team.map((m) => (
+            <div key={m.uid} className="rounded-2xl px-3 py-2 bg-white/8 border border-amber-300/40 flex flex-col items-center">
+              <MonAvatar sp={m.sp} size={68} mega item={m.item} />
+              <div className="font-extrabold text-xs">{SPECIES[m.sp].name}</div>
+              <div className="text-[11px] text-amber-300">Lv.{m.level}</div>
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-xs bg-black/30 rounded-2xl p-3 mb-4">
+          <div><div className="text-white/60">SCORE</div><div className="font-extrabold text-base text-amber-300">{g.p.score}</div></div>
+          <div><div className="text-white/60">CAUGHT</div><div className="font-extrabold text-base text-emerald-300">{caught}/{total}</div></div>
+          <div><div className="text-white/60">BADGES</div><div className="font-extrabold text-base text-sky-300">8 / 8 ★</div></div>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button
+            onClick={() => { g.sfx.click(); g.screen = 'world'; g.emit(); }}
+            className="btn-game px-5 py-2.5 rounded-2xl bg-emerald-400 text-slate-950 font-extrabold"
+          >
+            Continue Exploring (Catch All {total}!)
+          </button>
+          <button
+            onClick={() => { g.sfx.click(); g.screen = 'starter'; g.emit(); }}
+            className="btn-game px-5 py-2.5 rounded-2xl bg-amber-400 text-slate-950 font-extrabold"
+          >
+            New Game+
+          </button>
+        </div>
       </div>
     </div>
   );

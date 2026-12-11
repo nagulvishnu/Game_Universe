@@ -123,7 +123,10 @@ function meleeHit(reach: number, arc: number, dmg: number, o: { big?: boolean; s
     if (!o.aoe && d > 0.5) { const dot = (dx * fwdX + dz * fwdZ) / (Math.hypot(dx, dz) || 1); if (dot < Math.cos(arc / 2)) continue; } const cy = e.pos.y + e.height * 0.5; if (Math.abs(cy - (P.pos.y + 1)) > e.height * 0.5 + 3.5) continue;
     _a.set(dx, 0, dz).normalize().multiplyScalar(o.kb ?? (o.big ? 14 : 6)); hurtEnt(e, dmg, _a, { fromPlayer: true, big: o.big, stun: o.stun }); hits++;
   }
-  if (hits) { R.hitStop = 0.05; shake(o.big ? 0.35 : 0.14); audio.sfx(o.big ? 'bighit' : 'hit'); P.mana = Math.min(S.mana, P.mana + hits * 2); }
+  if (hits) {
+    R.hitStop = 0.05; shake(o.big ? 0.35 : 0.14); audio.sfx(o.big ? 'bighit' : 'hit'); P.mana = Math.min(S.mana, P.mana + hits * 2);
+    if (wstats().type === 'scythe') P.hp = Math.min(S.hp, P.hp + hits * (18 + S.atk * 0.06));
+  }
   return hits;
 }
 function slashFx(arcLen: number, tilt: number, mirror: boolean, color: string, y = 1.2, big = 1) {
@@ -140,7 +143,7 @@ function updateAttack(dt: number) {
     if (k === 'heavy') { const h = meleeHit(w.reach * 1.25, 2.8, dmgBase * 3, { big: true, stun: 0.6 }); slashFx(PI * 0.9, 0.9, false, w.color, 1.1, 1.4); fx.ring(P.pos.x + Math.sin(P.yaw) * 3, P.pos.y + 0.3, P.pos.z + Math.cos(P.yaw) * 3, '#ff6a2a', 8, 0.5); audio.sfx('slam'); shake(0.3); destroyAt(P.pos.x + Math.sin(P.yaw) * 4, P.pos.y, P.pos.z + Math.cos(P.yaw) * 4, 3.5, (d) => fx.burst(d.x, d.y, d.z, d.color, 12, 8, 0.7, 0.8, 12, 5)); void h; }
     else if (k === 'aerial') { meleeHit(6.5, 6.3, dmgBase * 1.4, { aoe: true, big: true }); slashFx(PI * 0.9, 0, false, w.color, 1.2, 1.5); fx.ring(P.pos.x, P.pos.y + 1, P.pos.z, w.color, 6.5, 0.4); }
     else if (w.type === 'staff') { aimTarget(_b); _a.copy(_b).sub(chest(_c)).normalize(); spawnProj({ x: P.pos.x, y: P.pos.y + 1.6, z: P.pos.z, dir: _a, speed: 62, dmg: dmgBase * 1.3, team: 'ally', color: '#3ff0ff', kind: 'bolt', radius: 0.55, aoe: 3.5, turn: 3, tgt: softLock(), owner: null }); audio.sfx('magic'); fx.burst(P.pos.x, P.pos.y + 1.6, P.pos.z, '#3ff0ff', 12, 6, 0.5, 0.4); }
-    else { const c = P.combo; meleeHit(w.reach, w.arc, dmgBase * (1 + (c - 1) * 0.22), { big: c === 3, stun: c === 3 ? 0.5 : 0.18 }); slashFx(w.type === 'spear' ? PI * 0.4 : PI * 0.85, c === 1 ? 0.7 : c === 2 ? -0.5 : 0.1, c === 2, w.color, 1.2, w.type === 'greatsword' ? 1.35 : w.type === 'spear' ? 1.6 : 1); if (c === 3) destroyAt(P.pos.x + Math.sin(P.yaw) * 3, P.pos.y, P.pos.z + Math.cos(P.yaw) * 3, 2.5, (d) => fx.burst(d.x, d.y, d.z, d.color, 10, 7, 0.6, 0.7, 12, 4)); }
+    else { const c = P.combo; meleeHit(w.reach, w.arc, dmgBase * (1 + (c - 1) * 0.22), { big: c === 3, stun: c === 3 ? 0.5 : 0.18 }); slashFx(w.type === 'spear' ? PI * 0.4 : w.type === 'scythe' ? PI * 1.15 : PI * 0.85, c === 1 ? 0.7 : c === 2 ? -0.5 : 0.1, c === 2, w.color, 1.2, w.type === 'scythe' ? 1.55 : w.type === 'greatsword' ? 1.35 : w.type === 'spear' ? 1.6 : 1); if (c === 3) destroyAt(P.pos.x + Math.sin(P.yaw) * 3, P.pos.y, P.pos.z + Math.cos(P.yaw) * 3, 2.5, (d) => fx.burst(d.x, d.y, d.z, d.color, 10, 7, 0.6, 0.7, 12, 4)); }
   }
 }
 function endAction() {
@@ -214,6 +217,27 @@ function summonArmy() {
 function summonDragon() {
   if (!canCast('dragon')) return; if (R.dragonAlive) { useGame.getState().toast('A dragon already answers your call'); return; } P.mana -= 70; setCd('dragon'); startAction('cast', 'cast', 0.7); audio.sfx('roar'); spawnDragonAlly(); R.cine = { kind: 'dragon', t: 0, dur: 2.2 }; fx.ring(P.pos.x, P.pos.y + 1, P.pos.z, '#ffb347', 14, 0.8); useGame.getState().toast('Dragon summoned!', 'good');
 }
+function castEclipse() {
+  if (!canCast('eclipse') || P.action === 'ult' || P.action === 'transform') return;
+  P.mana -= 45; setCd('eclipse'); P.invuln = Math.max(P.invuln, 0.5); startAction('cast', 'eclipse', 0.85);
+  const gy = P.flying ? P.pos.y : groundAt(P.pos.x, P.pos.y, P.pos.z);
+  let hits = 0;
+  for (const e of R.ents) {
+    if (e.team !== 'enemy' || e.state === 'dead' || e.kind === 'citizen' || e.kind === 'commander' || (e.friendly && e.kind !== 'dummy')) continue;
+    if (Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - e.radius <= 16 && Math.abs(e.pos.y - P.pos.y) < 12) hits++;
+  }
+  dmgRadius(P.pos.x, gy, P.pos.z, 16, S.atk * 4.8 * formMul(), 'enemy', { fromPlayer: true, big: true, kb: 16, stun: 0.9 });
+  destroyAt(P.pos.x, gy, P.pos.z, 8, (d) => fx.burst(d.x, d.y, d.z, d.color, 8, 9, 0.7, 0.8, 12, 5));
+  const heal = Math.round(120 + hits * 65);
+  P.hp = Math.min(S.hp, P.hp + heal);
+  popup(P.pos.x, P.pos.y + 2.5, P.pos.z, `+${heal} SOUL DRAIN`, '#4aff8a', true);
+  fx.blob(P.pos.x, P.pos.y + 1.2, P.pos.z, '#d94bff', 15, 0.65, 2.2);
+  fx.ring(P.pos.x, P.pos.y + 0.5, P.pos.z, '#d94bff', 17, 0.7, 1.5);
+  fx.ring(P.pos.x, P.pos.y + 1.1, P.pos.z, '#ff2d55', 13, 0.55, 1.2);
+  fx.burst(P.pos.x, P.pos.y + 1.3, P.pos.z, '#f3c4ff', 75, 18, 1.0, 0.85, -2, 5);
+  slashFx(PI * 1.6, 0.05, false, '#d94bff', 1.25, 2.1);
+  audio.sfx('magic'); audio.sfx('heavy'); shake(0.55);
+}
 function flurry() { if (cdOf('flurry') > 0 || (P.action !== 'none' && P.action !== 'attack') || P.dead > 0) return; setCd('flurry'); P.atkKind = 'flurry'; P.atkIdx = 0; P.queued = false; const tgt = nearestEnemy(P.pos.x, P.pos.z, 10); if (tgt) P.yaw = Math.atan2(tgt.pos.x - P.pos.x, tgt.pos.z - P.pos.z); else if (!P.flying) P.yaw = Math.atan2(R.camDir.x, R.camDir.z); startAction('attack', 'flurry', 1.5); }
 function dodge(ix: number, iz: number) {
   if (P.stamina < 15 || (P.action !== 'none' && !(P.action === 'attack' && P.actionT / P.actionDur > 0.5)) || P.dead > 0) return; P.stamina -= 15; const sy = Math.sin(P.camYaw), cy = Math.cos(P.camYaw); let dx = sy * iz - cy * ix, dz = cy * iz + sy * ix; let back = 1; if (!ix && !iz) { dx = -Math.sin(P.yaw); dz = -Math.cos(P.yaw); back = -1; } const l = Math.hypot(dx, dz) || 1;
@@ -233,14 +257,18 @@ function nearestInteract(): Cand | null {
   }
   for (const e of R.ents) {
     if (!(e.kind === 'general' || e.kind === 'commander' || e.kind === 'citizen')) continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z; if (dx * dx + dz * dz > 20 || Math.abs(e.pos.y - P.pos.y) > 6) continue; const d = Math.hypot(dx, dz) / 4.5;
-    if (e.kind === 'general') consider(d - 0.3, `Speak with ${e.name}, ${GEN_TITLE(e.gid!)}`, () => talkGeneral(e.gid!)); else if (e.kind === 'commander') consider(d - 0.3, `Speak with ${e.name}`, () => talkCommander(e.gid!)); else consider(d, `Talk to ${e.name}`, () => talkCitizen(e.name));
+    if (e.kind === 'general') consider(d - 0.3, `Speak with ${e.name}, ${GEN_TITLE(e.gid!)}`, () => talkGeneral(e.gid!));
+    else if (e.kind === 'commander') consider(d - 0.3, `Speak with ${e.name}`, () => talkCommander(e.gid!));
+    else if (e.gid?.startsWith('adv_')) consider(d - 0.25, `Speak with ${e.name}`, () => talkAdvisor(e.gid!.slice(4)));
+    else consider(d, `Talk to ${e.name}`, () => talkCitizen(e.name));
   }
   return best;
 }
-import { COMMANDERS, GEN_BY_ID, GENERALS, QUESTS } from './data';
+import { COMMANDERS, GEN_BY_ID, GENERALS, QUESTS, ROYAL_ADVISORS } from './data';
 const GEN_TITLE = (id: string) => GEN_BY_ID[id].title;
 function talkGeneral(id: string) { const g = GEN_BY_ID[id]; const gs = useGame.getState(); gs.openDialogue({ id, kind: 'general', name: g.name, title: g.title, color: g.color, lines: g.lines }); document.exitPointerLock?.(); gs.setGeneral(id, { bond: Math.min(100, gs.generals[id].bond + 0.5) }); audio.sfx('ui'); }
 function talkCommander(id: string) { const c = COMMANDERS.find((x) => x.id === id)!; const gs = useGame.getState(); gs.openDialogue({ id, kind: 'commander', name: c.name, title: c.title, color: c.color, lines: c.lines }); document.exitPointerLock?.(); }
+function talkAdvisor(id: string) { const a = ROYAL_ADVISORS.find((x) => x.id === id)!; const gs = useGame.getState(); gs.openDialogue({ id: 'adv_' + a.id, kind: 'npc', name: a.name, title: a.title, color: a.color, lines: a.lines }); document.exitPointerLock?.(); audio.sfx('ui'); }
 const CIT = ['The Demon Lord walks among us! Long may you reign!', 'They say the Humans are gathering at Stormwatch... but they would not dare.', 'Business is good since the conquest of the south. Gold, my Lord, gold everywhere!', 'My son joined the Royal Guard. Blessed be your name!', 'I saw a dragon over the palace last night. Was that yours, Majesty?', 'The Celestials have a floating palace, they say. Pfft. Show-offs.'];
 function talkCitizen(name: string) { const gs = useGame.getState(); gs.openDialogue({ id: 'cit', kind: 'npc', name, title: 'Subject of the Realm', color: '#ffb0b0', lines: [CIT[Math.floor(Math.random() * CIT.length)]] }); document.exitPointerLock?.(); }
 function fade(cb: () => void) { const gs = useGame.getState(); gs.setFlash('#000000'); setTimeout(() => { cb(); gs.setFlash(null); }, 450); }
@@ -254,6 +282,7 @@ function runInteract(kind: string, id: string, data?: string) {
     case 'dungeon_up': fade(() => { P.pos.set(-27, 0.1, 33); P.vel.set(0, 0, 0); P.yaw = PI; P.camYaw = PI; R.dungeonSpawned = false; }); break;
     case 'treasure': gs.setMenu('treasure'); document.exitPointerLock?.(); break;
     case 'commander': talkCommander(data!); break;
+    case 'advisor': talkAdvisor(data!); break;
     case 'chest': openChest(id); break;
   }
 }
@@ -288,7 +317,7 @@ export const api = {
 // ------------------------------------------------------------ player update
 function respawn() { P.hp = S.hp; P.mana = S.mana; P.dead = 0; P.pos.set(0, 0, -22); P.vel.set(0, 0, 0); P.flying = false; P.invuln = 3; P.yaw = 0; P.camYaw = 0; const gs = useGame.getState(); gs.spend({ gold: Math.min(gs.res.gold, Math.floor(gs.res.gold * 0.05)) }); gs.toast('You rise again from the throne. Death is only an inconvenience to a Demon Lord.', 'info'); fx.burst(P.pos.x, P.pos.y + 1, P.pos.z, '#ff2a4a', 60, 14, 0.9, 1); if (R.boss) { R.boss.hp = R.boss.max; } }
 function updatePlayer(dt: number) {
-  const k = R.keys, pr = R.pressed; const gs = useGame.getState(); P.dungeon = P.pos.y < -40;
+  const k = R.keys, pr = R.pressed; P.dungeon = P.pos.y < -40;
   for (const key in P.cd) if (P.cd[key] > 0) P.cd[key] = Math.max(0, P.cd[key] - dt);
   P.invuln = Math.max(0, P.invuln - dt); P.stunned = Math.max(0, P.stunned - dt); P.comboT = Math.max(0, P.comboT - dt);
   if (k.has('ArrowLeft')) P.camYaw += 2.4 * dt; if (k.has('ArrowRight')) P.camYaw -= 2.4 * dt; if (k.has('ArrowUp')) P.camPitch = Math.max(-0.6, P.camPitch - 1.6 * dt); if (k.has('ArrowDown')) P.camPitch = Math.min(1.35, P.camPitch + 1.6 * dt);
@@ -304,7 +333,7 @@ function updatePlayer(dt: number) {
   if (canAct) {
     if (R.mousePressed[0]) { if (P.action === 'none' || (P.action === 'land') || (P.action === 'cast' && P.actionT > 0.2)) { if (P.action !== 'none') P.action = 'none'; startAttack('light'); } else if (P.action === 'attack' && P.atkKind === 'light') P.queued = true; }
     if (R.mousePressed[2] && (P.action === 'none' || P.action === 'land' || (P.action === 'attack' && P.actionT / P.actionDur > 0.55))) { P.action = 'none'; startAttack('heavy'); }
-    if (pr.has('KeyE')) castFireball(); if (pr.has('KeyR') && !P.beam.charging) beginBeam(); if (pr.has('KeyQ')) castTeleport(); if (pr.has('KeyV')) castCataclysm(); if (pr.has('KeyT')) toggleForm(); if (pr.has('KeyG')) summonArmy(); if (pr.has('KeyX')) summonDragon(); if (pr.has('KeyF')) flurry();
+    if (pr.has('KeyE')) castFireball(); if (pr.has('KeyR') && !P.beam.charging) beginBeam(); if (pr.has('KeyQ')) castTeleport(); if (pr.has('KeyB')) castEclipse(); if (pr.has('KeyV')) castCataclysm(); if (pr.has('KeyT')) toggleForm(); if (pr.has('KeyG')) summonArmy(); if (pr.has('KeyX')) summonDragon(); if (pr.has('KeyF')) flurry();
     if (pr.has('KeyZ')) dodge(ix, iz); if (pr.has('KeyC')) { if (P.flying) { P.flying = false; } else startFlight(); } if (pr.has('KeyH') || pr.has('Enter')) { const c = nearestInteract(); if (c) c.run(); }
     if (R.mousePressed[1]) { /* middle: dodge */ dodge(ix, iz); }
   }

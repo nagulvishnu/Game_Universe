@@ -2,16 +2,16 @@ import { create } from 'zustand';
 import { ArenaId, ModeId, ScoreEntry, StatKey, StyleId, WStats, WeaponId } from './types';
 import { CHALLENGES } from './data/world';
 
-export const ACTIONS = ['forward', 'back', 'left', 'right', 'light', 'deflect', 'heavy', 'spec1', 'spec2', 'dodge', 'ult', 'awaken', 'jump', 'sprint', 'menu', 'arena', 'lock', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6'] as const;
+export const ACTIONS = ['forward', 'back', 'left', 'right', 'light', 'deflect', 'heavy', 'spec1', 'spec2', 'burst', 'dodge', 'ult', 'awaken', 'jump', 'sprint', 'menu', 'arena', 'lock', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'] as const;
 export type Action = typeof ACTIONS[number];
 export const ACTION_LABELS: Record<Action, string> = {
   forward: 'Move Forward', back: 'Move Back', left: 'Move Left', right: 'Move Right', light: 'Light Attack', deflect: 'Deflect / Parry', heavy: 'Heavy Attack',
-  spec1: 'Special 1', spec2: 'Special 2', dodge: 'Dodge / Dash', ult: 'Ultimate', awaken: 'Weapon Awakening', jump: 'Jump', sprint: 'Sprint', menu: 'Combat Menu',
-  arena: 'Arena Menu', lock: 'Target Lock', w1: 'Weapon 1', w2: 'Weapon 2', w3: 'Weapon 3', w4: 'Weapon 4', w5: 'Weapon 5', w6: 'Weapon 6',
+  spec1: 'Special 1', spec2: 'Special 2', burst: 'Chaos Burst', dodge: 'Dodge / Dash', ult: 'Ultimate', awaken: 'Weapon Awakening', jump: 'Jump', sprint: 'Sprint', menu: 'Combat Menu',
+  arena: 'Arena Menu', lock: 'Target Lock', w1: 'Weapon 1', w2: 'Weapon 2', w3: 'Weapon 3', w4: 'Weapon 4', w5: 'Weapon 5', w6: 'Weapon 6', w7: 'Weapon 7 (Solar)',
 };
 export const DEFAULT_KEYS: Record<Action, string> = {
-  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', light: 'Mouse0', deflect: 'Mouse2', heavy: 'KeyF', spec1: 'KeyE', spec2: 'KeyR', dodge: 'KeyQ', ult: 'KeyV',
-  awaken: 'KeyT', jump: 'Space', sprint: 'ShiftLeft', menu: 'Tab', arena: 'KeyM', lock: 'KeyC', w1: 'Digit1', w2: 'Digit2', w3: 'Digit3', w4: 'Digit4', w5: 'Digit5', w6: 'Digit6',
+  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', light: 'Mouse0', deflect: 'Mouse2', heavy: 'KeyF', spec1: 'KeyE', spec2: 'KeyR', burst: 'KeyX', dodge: 'KeyQ', ult: 'KeyV',
+  awaken: 'KeyT', jump: 'Space', sprint: 'ShiftLeft', menu: 'Tab', arena: 'KeyM', lock: 'KeyC', w1: 'Digit1', w2: 'Digit2', w3: 'Digit3', w4: 'Digit4', w5: 'Digit5', w6: 'Digit6', w7: 'Digit7',
 };
 
 export interface Settings {
@@ -26,7 +26,7 @@ export interface Save {
 export type Screen = 'hub' | 'playing' | 'paused' | 'gameover' | 'combat' | 'arena';
 
 const emptyStats = (): WStats => ({ perfects: 0, maxCombo: 0, kills: 0, counters: 0, specials: 0, ults: 0, airHits: 0, chain: 0 });
-const WEAPON_IDS: WeaponId[] = ['inferno', 'thunder', 'void', 'glacier', 'plasma', 'titan'];
+const WEAPON_IDS: WeaponId[] = ['inferno', 'thunder', 'void', 'glacier', 'plasma', 'titan', 'solar'];
 const mkRec = <T,>(f: () => T) => Object.fromEntries(WEAPON_IDS.map(w => [w, f()])) as Record<WeaponId, T>;
 
 const defaultSettings = (): Settings => ({
@@ -54,7 +54,7 @@ function load(): { settings: Settings; save: Save; weapon: WeaponId; style: Styl
 }
 
 interface GameStore {
-  screen: Screen; hubTab: 'play' | 'armory' | 'scores' | 'settings' | 'controls'; mode: ModeId; arena: ArenaId; weapon: WeaponId; style: StyleId;
+  screen: Screen; hubTab: 'play' | 'chronicles' | 'armory' | 'scores' | 'settings' | 'controls'; mode: ModeId; arena: ArenaId; weapon: WeaponId; style: StyleId;
   settings: Settings; save: Save; runId: number; result: null | { score: number; wave: number; mode: ModeId; weapon: WeaponId; rank: number; victory: boolean; stats: string[] };
   rebinding: Action | null; toast: string;
   set: (p: Partial<GameStore>) => void;
@@ -108,11 +108,11 @@ export interface HudState {
   hp: number; maxHp: number; stam: number; maxStam: number; ult: number; awk: number; awkOn: boolean; combo: number; comboT: number; score: number; rank: string;
   wave: string; left: number; cds: [number, number, number]; target: null | { name: string; hp: number; max: number; posture: number; frozen: boolean };
   boss: null | { name: string; hp: number; max: number; posture: number; phase: number; phases: number; stagger: boolean };
-  lock: boolean; objective: string[]; chain: number; hint: string; time: number; training: boolean; counter: boolean; deflectCd: number;
+  lock: boolean; objective: string[]; chain: number; hint: string; time: number; training: boolean; counter: boolean; deflectCd: number; burstCd: number;
 }
 export const useHud = create<HudState>(() => ({
   hp: 100, maxHp: 100, stam: 100, maxStam: 100, ult: 0, awk: 0, awkOn: false, combo: 0, comboT: 0, score: 0, rank: 'D', wave: '', left: 0, cds: [0, 0, 0], target: null, boss: null,
-  lock: false, objective: [], chain: 0, hint: '', time: 0, training: false, counter: false, deflectCd: 0,
+  lock: false, objective: [], chain: 0, hint: '', time: 0, training: false, counter: false, deflectCd: 0, burstCd: 0,
 }));
 
 // ---------------- imperative bridge for juicy DOM feedback ----------------

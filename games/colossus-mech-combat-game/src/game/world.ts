@@ -5,12 +5,19 @@ import type { FX } from './fx';
 
 export interface Floor { i: number; y: number; h: number; w: number; d: number; hp: number; max: number; alive: boolean }
 export interface Building { x: number; z: number; w: number; d: number; h: number; floors: Floor[]; value: number; color: string; alive: number }
-export interface Vehicle { x: number; z: number; y: number; rot: number; state: number; vx: number; vy: number; vz: number; t: number; color: string; spin: number }
+export interface Vehicle { x: number; z: number; y: number; rot: number; state: number; vx: number; vy: number; vz: number; t: number; color: string; spin: number; roadMove?: boolean }
+export interface AlliedTurret { group: THREE.Group; head: THREE.Group; pos: THREE.Vector3; cd: number; alive: boolean }
+export interface AlliedVtol { group: THREE.Group; pos: THREE.Vector3; ang: number; r: number; alt: number; speed: number; cd: number }
 
 function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
 
 function windowTextures(win: string, lit: number, wall: string, rnd: () => number) {
+  if (typeof document === 'undefined') {
+    const dt = new THREE.DataTexture(new Uint8Array([200, 210, 225, 255]), 1, 1); dt.needsUpdate = true;
+    const et = new THREE.DataTexture(new Uint8Array([80, 200, 255, 255]), 1, 1); et.needsUpdate = true;
+    return [dt, et];
+  }
   const mk = (emit: boolean) => {
     const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d')!;
     g.fillStyle = emit ? '#000' : wall; g.fillRect(0, 0, 128, 128);
@@ -27,6 +34,10 @@ function windowTextures(win: string, lit: number, wall: string, rnd: () => numbe
 }
 
 function groundTexture(t: Theme, half: number, rnd: () => number) {
+  if (typeof document === 'undefined') {
+    const dt = new THREE.DataTexture(new Uint8Array([40, 50, 70, 255]), 1, 1); dt.needsUpdate = true;
+    return dt;
+  }
   const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!; const k = S / (half * 2);
   g.fillStyle = t.ground; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '0,0,0'},${rnd() * 0.06})`; const s = 2 + rnd() * 14; g.fillRect(rnd() * S, rnd() * S, s, s); }
@@ -34,8 +45,12 @@ function groundTexture(t: Theme, half: number, rnd: () => number) {
     const N = Math.floor(half / t.cell); const rw = 12 * k;
     for (let i = -N; i <= N; i++) {
       const p = S / 2 + i * t.cell * k; g.fillStyle = t.ground2; g.fillRect(p - rw / 2, 0, rw, S); g.fillRect(0, p - rw / 2, S, rw);
-      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(p - rw / 2, 0, 2, S); g.fillRect(p + rw / 2 - 2, 0, 2, S); g.fillRect(0, p - rw / 2, S, 2); g.fillRect(0, p + rw / 2 - 2, S, 2);
-      g.fillStyle = 'rgba(255,214,90,0.5)'; for (let d = 0; d < S; d += 22) { g.fillRect(p - 1, d, 2, 11); g.fillRect(d, p - 1, 11, 2); }
+      g.fillStyle = t.style === 'bastion' ? 'rgba(122,248,255,0.28)' : 'rgba(255,255,255,0.12)'; g.fillRect(p - rw / 2, 0, 2, S); g.fillRect(p + rw / 2 - 2, 0, 2, S); g.fillRect(0, p - rw / 2, S, 2); g.fillRect(0, p + rw / 2 - 2, S, 2);
+      g.fillStyle = t.style === 'bastion' ? 'rgba(122,248,255,0.65)' : 'rgba(255,214,90,0.5)'; for (let d = 0; d < S; d += 22) { g.fillRect(p - 1, d, 2, 11); g.fillRect(d, p - 1, 11, 2); }
+    }
+    if (t.style === 'bastion') {
+      g.strokeStyle = 'rgba(122,248,255,0.42)'; g.lineWidth = 4; g.beginPath(); g.arc(S / 2, S / 2, S * 0.14, 0, 6.28); g.stroke();
+      g.strokeStyle = 'rgba(255,220,120,0.45)'; g.lineWidth = 2; g.beginPath(); g.arc(S / 2, S / 2, S * 0.36, 0, 6.28); g.stroke();
     }
   } else if (t.style === 'platform') {
     g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * S / 16, 0); g.lineTo(i * S / 16, S); g.moveTo(0, i * S / 16); g.lineTo(S, i * S / 16); g.stroke(); }
@@ -54,13 +69,14 @@ function groundTexture(t: Theme, half: number, rnd: () => number) {
 
 export class World {
   group = new THREE.Group(); buildings: Building[] = []; vehicles: Vehicle[] = []; half: number; inst!: THREE.InstancedMesh; veh!: THREE.InstancedMesh; totalValue = 0; aliveValue = 0;
+  turrets: AlliedTurret[] = []; vtols: AlliedVtol[] = [];
   lavaPools: { x: number; z: number; r: number }[] = []; pending: { f: Floor; b: Building; t: number }[] = []; destroyedFloors = 0; destroyedBuildings = 0; onBuildingDown: (b: Building) => void = () => {};
   disposables: { dispose(): void }[] = []; water?: THREE.Mesh; sky!: THREE.Mesh; rnd: () => number; dummy = new THREE.Object3D(); floorsFlat: { b: Building; f: Floor }[] = []; sun!: THREE.Mesh; spinners: THREE.Object3D[] = [];
 
   constructor(public scene: THREE.Scene, public theme: Theme, public fx: FX, public density: number, public quality: number) {
     this.half = theme.half; this.rnd = rng(hash(theme.id) + 12345); scene.add(this.group);
     scene.background = new THREE.Color(theme.sky[0]); scene.fog = new THREE.FogExp2(theme.fog, theme.fogD);
-    this.buildGround(); this.buildSky(); this.buildBackdrop(); this.layout(); this.buildInstances(); this.buildVehicles();
+    this.buildGround(); this.buildSky(); this.buildBackdrop(); this.layout(); this.buildInstances(); this.buildVehicles(); this.buildAllies();
   }
   track<T extends { dispose(): void }>(o: T) { this.disposables.push(o); return o; }
 
@@ -96,6 +112,16 @@ export class World {
       const rg = this.track(new THREE.TorusGeometry(1, 0.06, 8, 48)); const rm = this.track(new THREE.MeshBasicMaterial({ color: t.id === 'city' ? '#ff4a3a' : '#b06aff', fog: false, transparent: true, opacity: 0.8 })); const rift = new THREE.Mesh(rg, rm); rift.scale.setScalar(t.id === 'city' ? 120 : 260); rift.position.set(200, 420, -700); rift.rotation.x = 0.4; this.group.add(rift); this.spinners.push(rift);
       const rift2 = new THREE.Mesh(rg, rm); rift2.scale.setScalar(t.id === 'city' ? 80 : 180); rift2.position.copy(rift.position); rift2.rotation.set(0.6, 0.3, 0); this.group.add(rift2); this.spinners.push(rift2);
     }
+    if (t.style === 'bastion') {
+      const rg = this.track(new THREE.TorusGeometry(1, 0.035, 8, 64));
+      const rm1 = this.track(new THREE.MeshBasicMaterial({ color: '#7af8ff', fog: false, transparent: true, opacity: 0.72 }));
+      const rm2 = this.track(new THREE.MeshBasicMaterial({ color: '#ffd97a', fog: false, transparent: true, opacity: 0.5 }));
+      const ring1 = new THREE.Mesh(rg, rm1); ring1.scale.setScalar(520); ring1.position.set(0, 260, -240); ring1.rotation.set(1.18, 0.2, 0); this.group.add(ring1); this.spinners.push(ring1);
+      const ring2 = new THREE.Mesh(rg, rm2); ring2.scale.setScalar(390); ring2.position.set(0, 260, -240); ring2.rotation.set(1.02, -0.25, 0); this.group.add(ring2); this.spinners.push(ring2);
+      const domeGeo = this.track(new THREE.SphereGeometry(this.half * 1.18, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48));
+      const domeMat = this.track(new THREE.MeshBasicMaterial({ color: '#58d8ff', wireframe: true, transparent: true, opacity: 0.09, depthWrite: false }));
+      const dome = new THREE.Mesh(domeGeo, domeMat); dome.position.y = -4; this.group.add(dome);
+    }
   }
   buildBackdrop() {
     const t = this.theme; const n = Math.round(46 * (0.5 + this.density * 0.5)); const mount = ['mountain', 'snow', 'desert', 'volcano', 'platform', 'harbor'].includes(t.style);
@@ -124,7 +150,7 @@ export class World {
   }
   layout() {
     const t = this.theme; const R = this.rnd; const bc = () => t.bc[Math.floor(R() * t.bc.length)]; const dens = this.density; const N = Math.floor(this.half / t.cell); const cell = t.cell;
-    if (t.style === 'city' || t.style === 'ruin' || t.style === 'harbor') {
+    if (t.style === 'city' || t.style === 'ruin' || t.style === 'harbor' || t.style === 'bastion') {
       for (let i = -N; i < N; i++) for (let j = -N; j < N; j++) {
         const cx = (i + 0.5) * cell, cz = (j + 0.5) * cell; if (Math.abs(cx) < cell * 0.8 && Math.abs(cz) < cell * 0.8) continue; if (R() > dens + 0.15) continue;
         const [lo, hi] = t.bh; const hf = () => Math.round(lo + R() * (hi - lo)) * (1 + (Math.hypot(cx, cz) < 100 ? 0.3 : 0));
@@ -138,10 +164,14 @@ export class World {
         }
         const k = R(); const h = (m = 1) => Math.max(2, hf() * m);
         const rub = t.style === 'ruin';
-        if (k < 0.35) this.addB(cx, cz, 30 + R() * 4, 30 + R() * 4, h(), 5.5, bc(), R() < 0.5 ? 0.06 : 0);
+        if (k < 0.35) this.addB(cx, cz, 30 + R() * 4, 30 + R() * 4, h(), 5.5, bc(), t.style === 'bastion' ? 0.08 : R() < 0.5 ? 0.06 : 0);
         else if (k < 0.7) { const s = R() < 0.5; this.addB(cx + (s ? -9 : 0), cz + (s ? 0 : -9), s ? 15 : 30, s ? 30 : 15, h(), 5.5, bc()); this.addB(cx + (s ? 9 : 0), cz + (s ? 0 : 9), s ? 15 : 30, s ? 30 : 15, h(0.8), 5.5, bc()); }
         else for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (R() < 0.85) this.addB(cx - 8.5 + a * 17, cz - 8.5 + b * 17, 14, 14, h(0.9), 5.5, bc(), 0.05);
         if (rub && R() < 0.2) this.raw.pop();
+      }
+      if (t.style === 'bastion') {
+        const sp = this.half - 24;
+        for (const [x, z] of [[-sp, -sp], [sp, -sp], [-sp, sp], [sp, sp]]) this.addB(x, z, 14, 14, 10, 6, '#e4f0ff', 0.07);
       }
     } else if (t.style === 'platform') {
       this.scatter(Math.round(15 * dens + 4), 38, 100, r => [10 + r() * 12, 10 + r() * 12, 2 + r() * 4, 5.5, bc(), r() < 0.4 ? 0.05 : 0]);
@@ -199,9 +229,50 @@ export class World {
         else { x = (R() * 2 - 1) * (this.half - 10); z = (R() * 2 - 1) * (this.half - 10); rot = R() * 6.28; }
         tries++;
       } while ((Math.hypot(x, z) < 20 || this.buildings.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3)) && tries < 30);
-      this.vehicles.push({ x, z, y: 0, rot, state: 0, vx: 0, vy: 0, vz: 0, t: 0, color: cols[Math.floor(R() * cols.length)], spin: 0 }); this.veh.setColorAt(i, new THREE.Color(this.vehicles[i].color));
+      this.vehicles.push({ x, z, y: 0, rot, state: 0, vx: 0, vy: 0, vz: 0, t: 0, color: cols[Math.floor(R() * cols.length)], spin: 0, roadMove: t.road && i % 3 === 0 }); this.veh.setColorAt(i, new THREE.Color(this.vehicles[i].color));
     }
     this.syncVehicles();
+  }
+  buildAllies() {
+    const baseMat = this.track(new THREE.MeshStandardMaterial({ color: '#394b66', flatShading: true, metalness: 0.6, roughness: 0.4 }));
+    const trimMat = this.track(new THREE.MeshStandardMaterial({ color: '#dbe8fa', flatShading: true, metalness: 0.5, roughness: 0.35 }));
+    const glowMat = this.track(new THREE.MeshStandardMaterial({ color: '#62e8ff', emissive: '#52dcff', emissiveIntensity: 1.8, flatShading: true }));
+    const box = this.track(new THREE.BoxGeometry(1, 1, 1));
+    const cyl = this.track(new THREE.CylinderGeometry(1, 1, 1, 8));
+    const oct = this.track(new THREE.OctahedronGeometry(1));
+    // 4 EDF Aegis Defense Turrets around central plaza
+    const td = Math.min(34, this.half * 0.32);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const gx = sx * td, gz = sz * td;
+      const g = new THREE.Group(); g.position.set(gx, 0, gz);
+      const b1 = new THREE.Mesh(cyl, baseMat); b1.scale.set(3.2, 2.2, 3.2); b1.position.y = 1.1; g.add(b1);
+      const b2 = new THREE.Mesh(cyl, trimMat); b2.scale.set(2.1, 1.2, 2.1); b2.position.y = 2.6; g.add(b2);
+      const head = new THREE.Group(); head.position.y = 3.5; g.add(head);
+      const pod = new THREE.Mesh(box, trimMat); pod.scale.set(2.4, 1.4, 2.6); head.add(pod);
+      [-0.75, 0.75].forEach(bx => {
+        const br = new THREE.Mesh(cyl, baseMat); br.scale.set(0.24, 3.4, 0.24); br.rotation.x = Math.PI / 2; br.position.set(bx, 0.1, 2.1); head.add(br);
+        const mz = new THREE.Mesh(cyl, glowMat); mz.scale.set(0.3, 0.35, 0.3); mz.rotation.x = Math.PI / 2; mz.position.set(bx, 0.1, 3.8); head.add(mz);
+      });
+      const ant = new THREE.Mesh(oct, glowMat); ant.scale.setScalar(0.5); ant.position.set(0, 1.15, -0.5); head.add(ant);
+      g.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+      this.group.add(g);
+      this.turrets.push({ group: g, head, pos: new THREE.Vector3(gx, 3.8, gz), cd: 0.8 + this.rnd() * 1.4, alive: true });
+    }
+    // 2 EDF Valkyrie Patrol VTOL Gunships banking overhead
+    for (let i = 0; i < 2; i++) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(oct, trimMat); body.scale.set(1.8, 1.0, 4.6); g.add(body);
+      const canopy = new THREE.Mesh(box, glowMat); canopy.scale.set(1.3, 0.45, 1.7); canopy.position.set(0, 0.35, 1.8); g.add(canopy);
+      const wings = new THREE.Mesh(box, baseMat); wings.scale.set(7.6, 0.25, 1.8); wings.position.set(0, 0.1, -0.3); g.add(wings);
+      [-3.8, 3.8].forEach(wx => {
+        const nac = new THREE.Mesh(cyl, baseMat); nac.scale.set(0.55, 2.2, 0.55); nac.rotation.x = Math.PI / 2; nac.position.set(wx, 0, -0.3); g.add(nac);
+        const thr = new THREE.Mesh(oct, glowMat); thr.scale.set(0.48, 0.35, 0.48); thr.position.set(wx, -0.35, -1.2); g.add(thr);
+      });
+      const alt = 48 + i * 10; const r = 74 + i * 26; const ang = i * Math.PI;
+      g.position.set(Math.cos(ang) * r, alt, Math.sin(ang) * r);
+      this.group.add(g);
+      this.vtols.push({ group: g, pos: g.position, ang, r, alt, speed: (i === 0 ? 1 : -1) * (0.24 - i * 0.04), cd: 1.1 + i * 0.9 });
+    }
   }
   syncVehicles() {
     const d = this.dummy; this.vehicles.forEach((v, i) => { d.position.set(v.x, v.y, v.z); d.rotation.set(v.state === 1 ? v.spin : 0, v.rot, v.state === 1 ? v.spin * 0.6 : 0); d.scale.setScalar(v.state === 2 ? 0 : 1.15); d.updateMatrix(); this.veh.setMatrixAt(i, d.matrix); }); this.veh.instanceMatrix.needsUpdate = true;
@@ -258,8 +329,27 @@ export class World {
     this.pending = this.pending.filter(p => { p.t -= dt; if (p.t <= 0) { this.destroyFloor(p.b, p.f); return false; } return true; });
     this.sky.position.copy(camPos); if (this.water) this.water.position.y = (this.theme.lava ? -1.5 : -2.5) + Math.sin(t * 0.8) * 0.25;
     this.spinners.forEach((s, i) => (s.rotation.z += dt * (0.05 + i * 0.03)));
+    for (const vt of this.vtols) {
+      vt.ang += dt * vt.speed;
+      const nx = Math.cos(vt.ang) * vt.r, nz = Math.sin(vt.ang) * vt.r;
+      const dx = nx - vt.pos.x, dz = nz - vt.pos.z;
+      vt.pos.set(nx, vt.alt + Math.sin(t * 1.6 + vt.r) * 1.4, nz);
+      if (Math.hypot(dx, dz) > 0.0001) vt.group.rotation.y = Math.atan2(dx, dz);
+      vt.group.rotation.z = vt.speed > 0 ? -0.26 : 0.26;
+    }
     let dirty = false;
-    this.vehicles.forEach(v => { if (v.state !== 1) return; v.vy -= 40 * dt; v.x += v.vx * dt; v.y += v.vy * dt; v.z += v.vz * dt; v.spin += dt * 6; dirty = true; if (v.y <= 0) { v.y = 0; this.explodeVehicle(v); this.hit(v.x, 1, v.z, 12, 150); } });
+    const lim = this.half - 10;
+    this.vehicles.forEach(v => {
+      if (v.state === 0 && v.roadMove) {
+        if (Math.abs(v.rot) < 0.1) { v.x += 11 * dt; if (v.x > lim) v.x = -lim; }
+        else { v.z += 11 * dt; if (v.z > lim) v.z = -lim; }
+        dirty = true;
+        return;
+      }
+      if (v.state !== 1) return;
+      v.vy -= 40 * dt; v.x += v.vx * dt; v.y += v.vy * dt; v.z += v.vz * dt; v.spin += dt * 6; dirty = true;
+      if (v.y <= 0) { v.y = 0; this.explodeVehicle(v); this.hit(v.x, 1, v.z, 12, 150); }
+    });
     if (dirty) this.syncVehicles();
   }
   syncAll() { this.syncVehicles(); }

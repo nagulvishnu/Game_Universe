@@ -30,7 +30,7 @@ export function createPlayer(): Player {
     weapon: wp, weaponId: wp.id, style, model: m, trail: new WeaponTrail(W.scene, wp.color, wp.color2), trail2: null, skin: 0, state: 'free', st: 0,
     atk: null, atkT: 0, atkSpeed: 1, hitIdx: 0, combo: 0, comboWin: 0, airIdx: 0, atkMul: 1, atkCounter: false, atkBig: false, chargeT: 0, charged: false, lastLight: false, swung: false, hitSet: new Set(),
     d: { age: 0, active: false, success: false, lock: 0, chain: 0, chainT: 0, clashT: 9, endAge: 0 }, counterT: 0, counterTarget: null, counterChain: 0,
-    invuln: 0, dodgeCd: 0, dodgeDir: new THREE.Vector3(), dodgeT: 0, dodgeBlink: 0, perfectDodgeUsed: false, jumps: 0, cds: { spec1: 0, spec2: 0 }, cdMax: { spec1: 1, spec2: 1 }, hurtT: 0, retaliate: 0, switchT: 0,
+    invuln: 0, dodgeCd: 0, dodgeDir: new THREE.Vector3(), dodgeT: 0, dodgeBlink: 0, perfectDodgeUsed: false, jumps: 0, cds: { spec1: 0, spec2: 0 }, cdMax: { spec1: 1, spec2: 1 }, burstCd: 0, burstMax: 7.5, hurtT: 0, retaliate: 0, switchT: 0,
     lock: null, combatCount: 0, comboT: 0, sprinting: false, pullT: 0, pullTo: null, lastHitT: 0, marks: [], deadT: 0, stepT: 0, speedNow: 0, awkVariant: false, pose: [...REST], poseL: [...REST],
   };
   W.P = P; attachModel(P, m); return P;
@@ -57,7 +57,7 @@ export function applyStyle() {
 }
 export function resetPlayer() {
   const P = W.P; P.pos.set(0, 0, 4); P.vx = P.vz = P.vy = 0; P.yaw = Math.PI; P.grounded = true; P.hp = P.maxHp; P.stam = P.maxStam; P.ult = 0; P.awk = 0; P.awkT = 0; P.state = 'free'; P.atk = null;
-  P.invuln = 0; P.combatCount = 0; P.comboT = 0; P.counterT = 0; P.d.chain = 0; P.d.active = false; P.cds.spec1 = P.cds.spec2 = 0; P.lock = null; P.rig.root.rotation.set(0, 0, 0); P.hurtT = 0; P.pullT = 0; P.retaliate = 0; P.deadT = 0;
+  P.invuln = 0; P.combatCount = 0; P.comboT = 0; P.counterT = 0; P.d.chain = 0; P.d.active = false; P.cds.spec1 = P.cds.spec2 = 0; P.burstCd = 0; P.lock = null; P.rig.root.rotation.set(0, 0, 0); P.hurtT = 0; P.pullT = 0; P.retaliate = 0; P.deadT = 0;
   P.trail.reset(); P.trail2?.reset(); cam.yaw = Math.PI; cam.pitch = .32;
 }
 
@@ -116,6 +116,37 @@ function doDeflect() {
   if (tgt) P.yaw = Math.atan2(tgt.pos.x - P.pos.x, tgt.pos.z - P.pos.z); else if (P.lock?.alive) P.yaw = Math.atan2(P.lock.pos.x - P.pos.x, P.lock.pos.z - P.pos.z);
   P.state = 'deflect'; P.st = 0; P.atk = null; d.age = 0; d.active = true; d.success = false; d.clashT = 9; P.vx *= .3; P.vz *= .3; stamUse(6); P.trail.reset(); P.chargeT = 0;
   sfx.swing(P.weaponId, false); return true;
+}
+export function doChaosBurst(): boolean {
+  const P = W.P, wp = P.weapon;
+  if (P.burstCd > 0) { floatText(P.pos, 'BURST CD', 'blk', 2.3); return false; }
+  if (P.stam < 22) { floatText(P.pos, 'NO STAMINA', 'blk', 2.3); return false; }
+  stamUse(22);
+  const cd = 7.5 * (P.style.id === 'arcane' ? .75 : 1) * (W.run?.mode === 'training' ? .4 : 1);
+  P.burstCd = cd; P.burstMax = cd;
+  P.state = 'free'; P.atk = null; P.hurtT = 0; P.d.active = false; P.invuln = Math.max(P.invuln, .5); P.switchT = .28;
+  const [c0, c1] = ELEM_COLORS[wp.elem];
+  const center = V.set(P.pos.x, 0.3, P.pos.z).clone();
+  vfx.burst(wp.elem, center, 6.2, true);
+  vfx.fx('ring', { pos: [P.pos.x, .2, P.pos.z], s0: .6, s1: 7.2, color: c1, dur: .42, op: .95 });
+  vfx.light1(P.pos, c0, 10, .45);
+  sfx.elem(wp.elem === 'phys' || wp.elem === 'earth' ? 'slam' : wp.elem as 'fire', true);
+  let hits = 0;
+  for (const e of W.enemies) {
+    if (!e.alive) continue;
+    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d > 6.5 + e.def.radius) continue;
+    const dir = V2.set(dx, 0, dz).normalize().clone();
+    if (hurtEnemy(e, 26 * P.style.dmg * (awkOn() ? 1.3 : 1), { dir, kb: 6.5, stagger: 1.8 * P.style.stagger, armor: 3, elem: wp.elem, big: true })) hits++;
+  }
+  for (const p of W.projs) if (p.owner === 'e' && p.alive && Math.hypot(p.pos.x - P.pos.x, p.pos.z - P.pos.z) < 7.2) destroyEnemyProjectile(p, true);
+  if (P.d.chain >= 2) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1);
+  gainUlt(16 + hits * 4);
+  P.awk = Math.min(100, P.awk + 18 + hits * 4);
+  W.shake = Math.max(W.shake, .55); W.fovPunch = 5;
+  bridge.popup('CHAOS BURST', 'cyan', hits > 0 ? `${hits} SHATTERED` : 'GUARD BREAK PULSE');
+  track('specials', 1);
+  return true;
 }
 function trySpec(which: 'spec1' | 'spec2') {
   const P = W.P; const swap = useGame.getState().save.swap; const slot = swap ? (which === 'spec1' ? 'spec2' : 'spec1') : which; const def = P.weapon[slot];
@@ -259,7 +290,7 @@ export function updatePlayer(dt: number, rawDt: number, active: boolean) {
   const gravity = 28 * (A ? W.gravity : 1);
   // timers
   P.invuln = Math.max(0, P.invuln - dt); P.dodgeCd = Math.max(0, P.dodgeCd - dt); P.d.lock = Math.max(0, P.d.lock - dt); P.switchT = Math.max(0, P.switchT - dt);
-  P.cds.spec1 = Math.max(0, P.cds.spec1 - dt); P.cds.spec2 = Math.max(0, P.cds.spec2 - dt); P.counterT = Math.max(0, P.counterT - dt); P.retaliate = Math.max(0, P.retaliate - dt); P.dodgeBlink = Math.max(0, P.dodgeBlink - dt);
+  P.cds.spec1 = Math.max(0, P.cds.spec1 - dt); P.cds.spec2 = Math.max(0, P.cds.spec2 - dt); P.burstCd = Math.max(0, P.burstCd - dt); P.counterT = Math.max(0, P.counterT - dt); P.retaliate = Math.max(0, P.retaliate - dt); P.dodgeBlink = Math.max(0, P.dodgeBlink - dt);
   P.comboT = Math.max(0, P.comboT - dt); if (P.comboT <= 0 && P.combatCount > 0 && P.state !== 'attack') { P.combatCount = 0; }
   if (P.d.chainT > 0) { P.d.chainT -= dt; if (P.d.chainT <= 0) P.d.chain = 0; }
   if (P.awkT > 0) { P.awkT -= dt; if (P.awkT <= 0) { floatText(P.pos, 'AWAKENING ENDS', 'blk', 2.4); if (unlocked(P.weaponId).variant) equip(P.weaponId, true); } }
@@ -290,8 +321,9 @@ export function updatePlayer(dt: number, rawDt: number, active: boolean) {
     else if (P.state === 'hurt') { canDodge = P.st > .16; canDeflect = P.st > .22 && false; canChain = P.st > .26; }
     if (P.state === 'free' && P.switchT > 0) { /* switching: all actions still allowed */ }
     // ---- inputs (priority order)
-    const flush = (a: 'light' | 'heavy' | 'spec1' | 'spec2' | 'dodge' | 'ult' | 'awaken' | 'deflect') => input.took(a, a === 'dodge' || a === 'deflect' ? .16 : .24);
-    if (canDodge && input.peek('dodge', .16) && flush('dodge')) doDodge();
+    const flush = (a: 'light' | 'heavy' | 'spec1' | 'spec2' | 'burst' | 'dodge' | 'ult' | 'awaken' | 'deflect') => input.took(a, a === 'dodge' || a === 'deflect' ? .16 : .24);
+    if ((P.state === 'hurt' || canDodge) && input.peek('burst', .24) && flush('burst')) doChaosBurst();
+    else if (canDodge && input.peek('dodge', .16) && flush('dodge')) doDodge();
     else if (canDeflect && input.peek('deflect', .12) && flush('deflect')) doDeflect();
     else if (canChain) {
       if (input.peek('ult', .3) && P.ult >= 100 && flush('ult')) tryUlt();
@@ -301,8 +333,8 @@ export function updatePlayer(dt: number, rawDt: number, active: boolean) {
       else if (input.peek('heavy', .24) && flush('heavy')) startHeavy();
       else if (input.peek('light', .24) && flush('light')) startLight();
       else {
-        const ids: WeaponId[] = ['inferno', 'thunder', 'void', 'glacier', 'plasma', 'titan'];
-        for (let i = 0; i < 6; i++) if (input.took(('w' + (i + 1)) as 'w1', .2)) switchWeapon(ids[i]);
+        const ids: WeaponId[] = ['inferno', 'thunder', 'void', 'glacier', 'plasma', 'titan', 'solar'];
+        for (let i = 0; i < 7; i++) if (input.took(('w' + (i + 1)) as 'w1', .2)) switchWeapon(ids[i]);
         if (input.took('lock', .2)) toggleLock();
       }
     }
