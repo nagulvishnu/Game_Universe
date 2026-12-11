@@ -38,8 +38,10 @@ import {
 } from "lucide-react";
 import {
   DISTRICTS,
+  FIXERS,
   GARAGE_KINDS,
   MISSIONS,
+  SYNDICATE_DOSSIER,
   UPGRADES,
   VEHICLES,
   WEAPONS,
@@ -52,11 +54,12 @@ import {
 import type { GameApi } from "../game/Game";
 import Minimap from "./Minimap";
 
-export type Overlay = "missions" | "map" | "garage" | "loadout" | "pause" | "help" | null;
+export type Overlay = "missions" | "map" | "garage" | "loadout" | "dossier" | "pause" | "help" | null;
 
 type IconType = ComponentType<{ className?: string; style?: React.CSSProperties; strokeWidth?: number }>;
 
 const vehicleIcon: Record<VehicleKind, IconType> = {
+  hypercar: Car,
   sports: Car,
   muscle: Car,
   suv: Car,
@@ -75,10 +78,12 @@ const upgradeIcon: Record<UpgradeId, IconType> = {
   gunslinger: Crosshair,
   wheelman: Gauge,
   scavenger: Coins,
+  empCapacitor: Zap,
   extendedMag: Boxes,
   armorPlating: Shield,
   nitroKit: Zap,
   scope: Target,
+  stealthTransponder: Shield,
 };
 
 const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
@@ -749,7 +754,7 @@ export function PausePanel({
               {[
                 ["Level", String(hud?.level ?? 1)],
                 ["Cash", money(hud?.cash ?? 0)],
-                ["Contracts", `${hud?.completed.length ?? 0}/10`],
+                ["Contracts", `${hud?.completed.length ?? 0}/${MISSIONS.length}`],
                 ["District", hud ? districtById(hud.district).short : "—"],
                 ["Wanted", `${hud?.wanted ?? 0} / 5`],
                 ["FPS", String(hud?.fps ?? 0)],
@@ -767,11 +772,13 @@ export function PausePanel({
               {[
                 [["WASD"], "Move"],
                 [["LMB"], "Fire"],
-                [["E"], "Vehicle"],
+                [["E"], "Vehicle / Fixer"],
+                [["X"], "Tactical EMP"],
                 [["Tab"], "Contracts"],
                 [["M"], "Map"],
                 [["G"], "Garage"],
                 [["I"], "Loadout"],
+                [["L"], "Dossier"],
                 [["H"], "Medkit"],
               ].map(([keys, label]) => (
                 <div key={label as string} className="flex items-center gap-2">
@@ -802,9 +809,10 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
                 ["Left click", "Fire equipped weapon"],
                 ["Shift", "Sprint (stamina)"],
                 ["Space", "Jump"],
-                ["E", "Enter / exit vehicle"],
-                ["1 – 6", "Weapon slots · Q cycles"],
-                ["R / H", "Reload · medkit"],
+                ["E", "Enter vehicle · talk to Fixer"],
+                ["X", "Tactical EMP + Overdrive"],
+                ["1 – 7", "Weapon slots · Q cycles"],
+                ["R / H / L", "Reload · medkit · Dossier"],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between border-b border-white/[0.06] pb-2 text-[11px]">
                   <span className="border border-white/15 bg-white/[0.05] px-2 py-1 font-mono-ui text-[9px] text-zinc-200">{k}</span>
@@ -841,6 +849,8 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
               <li>• Armor absorbs 70% of incoming fire. Keep it topped up with blue pickups.</li>
               <li>• Killing civilians or cops raises your wanted level. Lose the heat by breaking line of sight.</li>
               <li>• The Rhino is slow but its cannon solves most problems — including property values.</li>
+              <li>• Trigger [X] Tactical EMP to shock nearby squads, drop 1 Wanted Star, and enter 7s Overdrive.</li>
+              <li>• Visit purple Fixer beacons across all 6 districts and press [E] for free armor + street contracts.</li>
               <li>• Click the city viewport once to lock the mouse. Esc pauses at any time.</li>
             </ul>
           </div>
@@ -849,3 +859,132 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
     </Panel>
   );
 }
+
+export function DossierPanel({ hud, api, onClose }: { hud: HudState | null; api: GameApi | null; onClose: () => void }) {
+  const [tab, setTab] = useState<"factions" | "fixers">("factions");
+  return (
+    <Panel
+      wide
+      title="Syndicate dossier"
+      eyebrow="Encrypted Havoc City intelligence · v2.0"
+      icon={Sparkles}
+      onClose={onClose}
+      aside={
+        <div className="flex gap-1">
+          <button
+            onClick={() => setTab("factions")}
+            className={`px-3 py-1.5 font-mono-ui text-[9px] uppercase tracking-wider transition ${
+              tab === "factions" ? "bg-acid font-bold text-black" : "border border-white/15 bg-white/[0.04] text-zinc-300"
+            }`}
+          >
+            Factions ({SYNDICATE_DOSSIER.length})
+          </button>
+          <button
+            onClick={() => setTab("fixers")}
+            className={`px-3 py-1.5 font-mono-ui text-[9px] uppercase tracking-wider transition ${
+              tab === "fixers" ? "bg-acid font-bold text-black" : "border border-white/15 bg-white/[0.04] text-zinc-300"
+            }`}
+          >
+            Street Fixers ({FIXERS.length})
+          </button>
+        </div>
+      }
+    >
+      {tab === "factions" ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {SYNDICATE_DOSSIER.map((f) => {
+            const dist = districtById(f.turf);
+            return (
+              <div key={f.id} className="relative overflow-hidden border border-white/10 bg-white/[0.02] p-4">
+                <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: f.color }} />
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono-ui text-[9px] uppercase tracking-[0.18em]" style={{ color: f.color }}>
+                      {dist.name} · {f.threat}
+                    </div>
+                    <h3 className="mt-1 font-display text-2xl font-bold uppercase leading-none">{f.name}</h3>
+                  </div>
+                  <Building2 className="h-5 w-5 shrink-0 text-zinc-500" />
+                </div>
+                <p className="mt-2.5 text-[11px] leading-relaxed text-zinc-400">{f.summary}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
+                  <div className="font-mono-ui text-[9px] uppercase tracking-wider text-zinc-400">
+                    Leader: <span className="text-white">{f.leader}</span> · Asset: <span style={{ color: f.color }}>{f.signatureAsset}</span>
+                  </div>
+                  {!hud?.quickTravelLocked && (
+                    <button
+                      onClick={() => {
+                        api?.fastTravel(f.turf);
+                        onClose();
+                      }}
+                      className="flex items-center gap-1 border border-white/15 bg-white/[0.04] px-2.5 py-1 font-mono-ui text-[9px] uppercase tracking-wider text-zinc-200 transition hover:border-acid/50 hover:text-acid"
+                    >
+                      <MapPin className="h-3 w-3" /> Drop in
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {FIXERS.map((fx) => {
+            const dist = districtById(fx.district);
+            const contract = MISSIONS.find((m) => m.id === fx.missionId);
+            const done = hud?.completed.includes(fx.missionId);
+            return (
+              <div key={fx.id} className="relative overflow-hidden border border-white/10 bg-white/[0.02] p-4">
+                <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: fx.color }} />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-mono-ui text-[9px] uppercase tracking-[0.18em]" style={{ color: fx.color }}>
+                      {fx.role} · {dist.short}
+                    </div>
+                    <h3 className="mt-1 font-display text-2xl font-bold uppercase leading-none">{fx.name}</h3>
+                  </div>
+                  {done && (
+                    <span className="flex items-center gap-1 border border-acid/40 bg-acid/10 px-2 py-0.5 font-mono-ui text-[8px] uppercase text-acid">
+                      <Check className="h-2.5 w-2.5" /> Cleared
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2.5 italic text-[11px] leading-relaxed text-zinc-300">“{fx.quote}”</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
+                  <span className="font-mono-ui text-[9px] uppercase tracking-wider text-zinc-500">
+                    Signature op: <span className="text-zinc-200">{contract?.title ?? fx.missionId}</span>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {!hud?.quickTravelLocked && (
+                      <button
+                        onClick={() => {
+                          api?.fastTravel(fx.district);
+                          onClose();
+                        }}
+                        className="border border-white/15 bg-white/[0.04] px-2.5 py-1 font-mono-ui text-[9px] uppercase tracking-wider text-zinc-200 transition hover:border-acid/50 hover:text-acid"
+                      >
+                        Visit turf
+                      </button>
+                    )}
+                    {contract && (
+                      <button
+                        onClick={() => {
+                          api?.startMission(contract.id);
+                          onClose();
+                        }}
+                        className="bg-acid px-2.5 py-1 font-mono-ui text-[9px] font-bold uppercase tracking-wider text-black transition hover:brightness-110"
+                      >
+                        Deploy op
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Panel>
+  );
+}
+

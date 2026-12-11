@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Chess } from "chess.js";
-import { AI_LEVELS } from "../chess/levels";
+import { AI_LEVELS, GM_RIVALS } from "../chess/levels";
 import type { GameConfig } from "../chess/useGame";
 import type { Color } from "../chess/rules";
 import { TopBar } from "../components/ui";
@@ -17,6 +17,7 @@ const PRESETS = [
 
 export function Setup({ kind, blindfold: bf, back, start }: { kind: "local" | "ai" | "time"; blindfold?: boolean; back: () => void; start: (c: GameConfig) => void }) {
   const [level, setLevel] = useState(3);
+  const [rivalId, setRivalId] = useState<string>("none");
   const [color, setColor] = useState<Color | "random">("w");
   const [preset, setPreset] = useState(kind === "time" ? "5+3" : "none");
   const [cMin, setCMin] = useState(5); const [cInc, setCInc] = useState(2);
@@ -35,10 +36,13 @@ export function Setup({ kind, blindfold: bf, back, start }: { kind: "local" | "a
     if (preset === "custom") clock = { base: Math.max(10, Math.round(cMin * 60)), inc: Math.max(0, cInc) };
     else { const p = PRESETS.find((x) => x.id === preset); if (p) clock = { base: p.base, inc: p.inc }; }
     const human: Color = color === "random" ? (Math.random() < 0.5 ? "w" : "b") : color;
-    const lv = AI_LEVELS[level - 1];
+    const rival = rivalId !== "none" ? GM_RIVALS.find((r) => r.id === rivalId) ?? null : null;
+    const effLevel = rival ? rival.aiLevel : level;
+    const lv = AI_LEVELS[effLevel - 1] ?? AI_LEVELS[2];
+    const aiLabel = rival ? `${rival.avatar} ${rival.name}` : `AI · ${lv.name}`;
     const cfg: GameConfig = {
-      kind, opponent: opp, aiLevel: level, humanColor: vsAI ? human : "w", clock, blindfold: vsAI && blind,
-      names: vsAI ? (human === "w" ? { w: p1 || "You", b: `AI · ${lv.name}` } : { w: `AI · ${lv.name}`, b: p1 || "You" }) : { w: p1 || "Player 1", b: p2 || "Player 2" },
+      kind, opponent: opp, aiLevel: effLevel, rivalId: rival?.id, humanColor: vsAI ? human : "w", clock, blindfold: vsAI && blind,
+      names: vsAI ? (human === "w" ? { w: p1 || "You", b: aiLabel } : { w: aiLabel, b: p1 || "You" }) : { w: p1 || "Player 1", b: p2 || "Player 2" },
     };
     try {
       if (pgn.trim()) { const c = new Chess(); c.loadPgn(pgn.trim()); cfg.pgn = pgn.trim(); cfg.imported = true; }
@@ -61,11 +65,30 @@ export function Setup({ kind, blindfold: bf, back, start }: { kind: "local" | "a
           )}
           {vsAI && (
             <>
-              <div className="ci-field"><div className="ci-label">Difficulty</div>
-                <div className="ci-level">{AI_LEVELS.map((l) => (
-                  <button key={l.id} className={level === l.id ? "on" : ""} onClick={() => setLevel(l.id)} aria-pressed={level === l.id}><b>{l.id}. {l.name}</b><span>{l.elo} est.</span></button>
-                ))}</div>
-                <small className="ci-muted">{AI_LEVELS[level - 1].desc} Strength is controlled by search depth, time and move-selection noise.</small></div>
+              <div className="ci-field">
+                <div className="ci-label">Opponent Persona</div>
+                <div className="ci-seg" style={{ flexWrap: "wrap" }}>
+                  <button className={`ci-opt ${rivalId === "none" ? "on" : ""}`} onClick={() => setRivalId("none")}>🤖 Standard Engine</button>
+                  {GM_RIVALS.map((r) => (
+                    <button key={r.id} className={`ci-opt ${rivalId === r.id ? "on" : ""}`} onClick={() => { setRivalId(r.id); setLevel(r.aiLevel); }}>
+                      {r.avatar} {r.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {rivalId === "none" ? (
+                <div className="ci-field"><div className="ci-label">Difficulty</div>
+                  <div className="ci-level">{AI_LEVELS.map((l) => (
+                    <button key={l.id} className={level === l.id ? "on" : ""} onClick={() => setLevel(l.id)} aria-pressed={level === l.id}><b>{l.id}. {l.name}</b><span>{l.elo} est.</span></button>
+                  ))}</div>
+                  <small className="ci-muted">{AI_LEVELS[level - 1].desc} Strength is controlled by search depth, time and move-selection noise.</small></div>
+              ) : (
+                <div className="ci-field">
+                  <small className="ci-muted">
+                    {GM_RIVALS.find((r) => r.id === rivalId)?.title} ({GM_RIVALS.find((r) => r.id === rivalId)?.elo}) — {GM_RIVALS.find((r) => r.id === rivalId)?.bio}
+                  </small>
+                </div>
+              )}
               <div className="ci-field"><div className="ci-label">Play as</div>
                 <div className="ci-seg">{([["w", "♔ White"], ["b", "♚ Black"], ["random", "🎲 Random"]] as const).map(([c, l]) => <button key={c} className={`ci-opt ${color === c ? "on" : ""}`} onClick={() => setColor(c)}>{l}</button>)}</div></div>
             </>

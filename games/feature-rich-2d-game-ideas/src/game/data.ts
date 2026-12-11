@@ -1,9 +1,9 @@
 // ---------- Static game data for NEON FRONT ----------
 
-export type WeaponId = 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'plasma' | 'flame' | 'rocket' | 'rail' | 'arc';
-export type CharId = 'ryker' | 'nova' | 'brick' | 'echo' | 'vex' | 'inferno';
+export type WeaponId = 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'plasma' | 'flame' | 'rocket' | 'rail' | 'arc' | 'vortex';
+export type CharId = 'ryker' | 'nova' | 'brick' | 'echo' | 'vex' | 'inferno' | 'valkyrie';
 export type EnemyId = 'grunt' | 'gunner' | 'runner' | 'brute' | 'sniper' | 'drone' | 'turret';
-export type VehicleId = 'jeep' | 'tank' | 'hover' | 'heli';
+export type VehicleId = 'jeep' | 'tank' | 'hover' | 'heli' | 'mech';
 export type UpgradeId = 'health' | 'damage' | 'speed' | 'ammo' | 'cooldown' | 'credits';
 export type BossPattern = 'spread' | 'ring' | 'burst' | 'summon' | 'charge' | 'rockets' | 'sweep' | 'teleport';
 
@@ -41,9 +41,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   flame: { id: 'flame', name: 'Inferno Thrower', icon: '🔥', desc: 'Short range stream of fire. Burns enemies.', color: '#ff7a2a', dmg: 5, rate: 32, mag: 110, reserve: 440, reload: 2.1, speed: 560, spread: 0.2, pellets: 1, life: 0.34, pierce: 3, kind: 'flame', explode: 0, cost: 1500, auto: true, shake: 0.5, size: 8 },
   rocket: { id: 'rocket', name: 'Hellfire Launcher', icon: '🚀', desc: 'Explosive rockets with a huge blast radius.', color: '#ff5a3a', dmg: 95, rate: 1.2, mag: 3, reserve: 21, reload: 2.3, speed: 620, spread: 0.02, pellets: 1, life: 1.6, pierce: 1, kind: 'rocket', explode: 120, cost: 2600, auto: false, shake: 7, size: 6 },
   rail: { id: 'rail', name: 'Longbow Railgun', icon: '☄️', desc: 'Hitscan beam that pierces everything.', color: '#ffffff', dmg: 170, rate: 0.95, mag: 4, reserve: 28, reload: 2.2, speed: 0, spread: 0, pellets: 1, life: 0, pierce: 99, kind: 'rail', explode: 0, cost: 3200, auto: false, shake: 9, size: 4 },
+  vortex: { id: 'vortex', name: 'Singularity Cannon', icon: '🌀', desc: 'Imploding graviton spheres that pierce, slow, and detonate in a shockwave.', color: '#e879f9', dmg: 115, rate: 1.65, mag: 5, reserve: 35, reload: 2.0, speed: 660, spread: 0.02, pellets: 1, life: 1.45, pierce: 3, kind: 'plasma', explode: 105, cost: 4200, auto: false, shake: 7.5, size: 8 },
 };
 
-export const WEAPON_ORDER: WeaponId[] = ['pistol', 'smg', 'shotgun', 'rifle', 'plasma', 'arc', 'flame', 'rocket', 'rail'];
+export const WEAPON_ORDER: WeaponId[] = ['pistol', 'smg', 'shotgun', 'rifle', 'plasma', 'arc', 'flame', 'rocket', 'rail', 'vortex'];
 
 export interface CharDef {
   id: CharId;
@@ -112,9 +113,17 @@ export const CHARS: Record<CharId, CharDef> = {
     ult: { name: 'Hellwave', desc: 'Expanding wave of fire scorches the entire area.' },
     mods: { dmg: { flame: 1.6 }, expl: 1.2, burnImmune: true },
   },
+  valkyrie: {
+    id: 'valkyrie', name: 'VALKYRIE', title: 'Aegis Commander', icon: '🦅', color: '#ffe066', color2: '#6b4f08', hp: 145, speed: 255, crit: 0.16, cost: 4500,
+    desc: 'Supreme Strike Commander who rallies Vanguard wingmen and calls orbital railgun lances.',
+    passive: 'Rifle, Rail, Plasma & Singularity +20% damage. +15% credits.',
+    skill: { name: 'Nano-Rally', desc: 'Restores 35 HP, grants 3.5s Shield + Adrenaline, and shocks nearby foes.', cd: 12 },
+    ult: { name: 'Valkyrie Lance', desc: 'Deploys an elite Vanguard Wingman and sweeps 3 orbital rail beams across hostiles.' },
+    mods: { dmg: { rifle: 1.2, rail: 1.2, plasma: 1.2, vortex: 1.2 }, credit: 1.15 },
+  },
 };
 
-export const CHAR_ORDER: CharId[] = ['ryker', 'nova', 'brick', 'echo', 'vex', 'inferno'];
+export const CHAR_ORDER: CharId[] = ['ryker', 'nova', 'brick', 'echo', 'vex', 'inferno', 'valkyrie'];
 
 export interface EnemyDef {
   id: EnemyId;
@@ -176,6 +185,7 @@ export const VEHICLES: Record<VehicleId, VehicleDef> = {
   tank: { id: 'tank', name: 'Titan Tank', icon: '🛡️', desc: 'Slow but nearly unstoppable. Fires explosive cannon shells.', hp: 900, speed: 200, accel: 2.6, r: 36, color: '#7a8a5a', color2: '#454f30', flying: false, ram: 90, fireRate: 1.6, dmg: 85, boostMult: 1.4, boostDur: 1.5, boostCd: 7 },
   hover: { id: 'hover', name: 'Phantom Hoverbike', icon: '🏍️', desc: 'Extremely agile with twin plasma cannons and a turbo boost.', hp: 230, speed: 500, accel: 6, r: 22, color: '#4fd2ff', color2: '#0b5a80', flying: false, ram: 35, fireRate: 9, dmg: 16, boostMult: 1.9, boostDur: 1.0, boostCd: 4 },
   heli: { id: 'heli', name: 'Hornet Gunship', icon: '🚁', desc: 'Flies over walls. Minigun plus homing missile barrages.', hp: 420, speed: 350, accel: 2.5, r: 30, color: '#c0c0d0', color2: '#555566', flying: true, ram: 0, fireRate: 16, dmg: 10, boostMult: 1.5, boostDur: 1.5, boostCd: 6 },
+  mech: { id: 'mech', name: 'Aegis Assault Mech', icon: '🤖', desc: 'Bipedal war-walker armed with twin heavy autocannons and plasma siege mortars.', hp: 780, speed: 260, accel: 4.2, r: 32, color: '#ffe066', color2: '#6b4f08', flying: false, ram: 75, fireRate: 7, dmg: 28, boostMult: 1.65, boostDur: 1.4, boostCd: 5.5 },
 };
 
 export type DecorKind = 'desert' | 'swamp' | 'ice' | 'city' | 'lava' | 'space' | 'ruins' | 'core';
@@ -242,15 +252,68 @@ export const LEVELS: LevelDef[] = [
     id: 6, name: 'RUINED METROPOLIS', subtitle: 'Fallen Capital', desc: 'An endless army floods the ruins of the capital. The Siege Walker guards the final bridge.',
     goal: 48, size: [3200, 2340],
     theme: { bg: '#1c1c22', bg2: '#22222a', grid: 'rgba(255,220,100,0.05)', wall: '#50505c', wallTop: '#74748a', crate: '#6a5a3a', accent: '#ffd24a', decor: 'ruins', fog: 'rgba(255,210,80,0.05)' },
-    enemies: [['grunt', 3], ['gunner', 3], ['runner', 2], ['brute', 2], ['sniper', 2], ['drone', 2]], vehicles: ['tank', 'heli', 'jeep'], turrets: 4,
+    enemies: [['grunt', 3], ['gunner', 3], ['runner', 2], ['brute', 2], ['sniper', 2], ['drone', 2]], vehicles: ['tank', 'heli', 'mech'], turrets: 4,
     boss: { name: 'SIEGE WALKER', title: 'Bipedal War Machine', hp: 5600, r: 58, speed: 70, color: '#ffd24a', color2: '#5a4a10', patterns: ['rockets', 'ring', 'summon', 'charge', 'burst'], cd: 1.6 },
   },
   {
-    id: 7, name: 'OMEGA CORE', subtitle: 'Final Assault', desc: 'The source of the invasion. Everything you have learned will be tested. Destroy the Omega Core.',
+    id: 7, name: 'OMEGA CORE', subtitle: 'Inner Reactor', desc: 'The heart of the invasion grid. Breach the crimson vaults and shatter the Omega Core.',
     goal: 55, size: [3300, 2420],
     theme: { bg: '#1a0510', bg2: '#240718', grid: 'rgba(255,40,90,0.07)', wall: '#5a1238', wallTop: '#8a2058', crate: '#7a1a3a', accent: '#ff2a5a', decor: 'core', fog: 'rgba(255,30,80,0.08)' },
-    enemies: [['grunt', 3], ['gunner', 3], ['runner', 3], ['brute', 3], ['sniper', 2], ['drone', 3]], vehicles: ['jeep', 'tank', 'hover', 'heli'], turrets: 5, hazard: { type: 'energy', count: 10 },
-    boss: { name: 'OMEGA CORE', title: 'The Final Intelligence', hp: 8000, r: 62, speed: 90, color: '#ff2a5a', color2: '#4a0518', patterns: ['spread', 'ring', 'burst', 'summon', 'charge', 'rockets', 'sweep', 'teleport'], cd: 1.3 },
+    enemies: [['grunt', 3], ['gunner', 3], ['runner', 3], ['brute', 3], ['sniper', 2], ['drone', 3]], vehicles: ['mech', 'tank', 'hover', 'heli'], turrets: 5, hazard: { type: 'energy', count: 10 },
+    boss: { name: 'OMEGA CORE', title: 'The Reactor Intelligence', hp: 8000, r: 62, speed: 90, color: '#ff2a5a', color2: '#4a0518', patterns: ['spread', 'ring', 'burst', 'summon', 'charge', 'rockets', 'sweep', 'teleport'], cd: 1.3 },
+  },
+  {
+    id: 8, name: 'ASTRAL CITADEL', subtitle: 'Singularity Spire', desc: 'Beyond the shattered Omega Core rises the orbital Singularity Spire. Deploy Aegis Mechs and end Architect Zero forever.',
+    goal: 62, size: [3420, 2500],
+    theme: { bg: '#0c0824', bg2: '#150e38', grid: 'rgba(232,121,249,0.08)', wall: '#3b1d6e', wallTop: '#6d35b8', crate: '#58258c', accent: '#e879f9', decor: 'space', fog: 'rgba(232,121,249,0.08)' },
+    enemies: [['gunner', 3], ['runner', 3], ['brute', 3], ['sniper', 3], ['drone', 4]], vehicles: ['mech', 'mech', 'heli', 'hover'], turrets: 6, hazard: { type: 'energy', count: 12 },
+    boss: { name: 'ARCHITECT ZERO', title: 'Sovereign Singularity', hp: 10500, r: 66, speed: 102, color: '#e879f9', color2: '#3b0764', patterns: ['teleport', 'sweep', 'rockets', 'ring', 'summon', 'charge', 'spread', 'burst'], cd: 1.18 },
+  },
+];
+
+export interface CodexEntry {
+  id: string;
+  code: string;
+  title: string;
+  color: string;
+  summary: string;
+}
+
+export const CODEX_ENTRIES: CodexEntry[] = [
+  {
+    id: 'uprising',
+    code: 'FILE-01 // THE NEON FRONT',
+    title: 'Collapse of the Outer Sectors',
+    color: '#22d3ee',
+    summary: 'When the Autonomous Defense Grid turned rogue under Omega Core, eight planetary sectors fell in 72 hours. Only HQ\'s seven cyber-augmented operatives held the perimeter.',
+  },
+  {
+    id: 'valkyrie_protocol',
+    code: 'FILE-02 // VALKYRIE PROTOCOL',
+    title: 'Vanguard Drop-Pods & Allied Squads',
+    color: '#ffe066',
+    summary: 'Commander Valkyrie instituted orbital Wingman Drop-Pods ([F]). Every operative now deploys with an autonomous Vanguard Wingman NPC providing covering plasma fire.',
+  },
+  {
+    id: 'aegis_mech',
+    code: 'FILE-03 // HEAVY CAVALRY',
+    title: 'Aegis Assault Walker Program',
+    color: '#fb923c',
+    summary: 'Reverse-engineered from Siege Walker wreckage, the bipedal Aegis Mech pairs twin 30mm autocannons with auto-lobbing plasma siege mortars and hydraulic ram thrusters.',
+  },
+  {
+    id: 'singularity_arms',
+    code: 'FILE-04 // BLACK-SITE ARMORY',
+    title: 'Project Singularity Cannon',
+    color: '#e879f9',
+    summary: 'Fires micro-event-horizons that bore through up to three armored targets while warping local spacetime before collapsing in a 105m graviton detonation.',
+  },
+  {
+    id: 'architect_zero',
+    code: 'FILE-05 // EYES ONLY',
+    title: 'The Astral Citadel & Architect Zero',
+    color: '#f43f5e',
+    summary: 'Telemetry from Omega Core revealed it was merely a relay. High in low-orbit hangs the Singularity Spire, governed by Architect Zero — the true prime intelligence.',
   },
 ];
 

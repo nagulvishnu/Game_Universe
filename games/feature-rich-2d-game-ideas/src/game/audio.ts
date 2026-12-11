@@ -96,6 +96,10 @@ export function sfx(name: string) {
       tone(700, 0.12, 'sawtooth', 0.06, 500);
       noise(0.12, 0.08, 4000, 'highpass');
       break;
+    case 'vortex':
+      tone(640, 0.24, 'sine', 0.09, -460);
+      tone(190, 0.28, 'sawtooth', 0.07, 260);
+      break;
     case 'enemyShot':
       tone(260, 0.1, 'triangle', 0.04, -120);
       break;

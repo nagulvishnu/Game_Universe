@@ -21,7 +21,7 @@ function PlayerBar({ g, color, cfg, clock }: { g: GameApi; color: Color; cfg: Ga
   const grouped = g.captured[color];
   return (
     <div className={`ci-player ${active ? "turn" : ""}`}>
-      <div className={`ci-avatar ${color}`}>{isAI ? "🤖" : color === "w" ? "♔" : "♚"}</div>
+      <div className={`ci-avatar ${color}`}>{isAI ? (g.rival?.avatar ?? "🤖") : color === "w" ? "♔" : "♚"}</div>
       <div style={{ minWidth: 0 }}>
         <div className="ci-pname">{cfg.names[color]}{!isAI && cfg.opponent === "ai" ? " (you)" : ""}</div>
         <div className="ci-captured">
@@ -129,6 +129,7 @@ export function GameScreen({ cfg, onExit, onRematch, onNewGame, onStart }: { cfg
       if (e.key === "ArrowLeft") g.goto(cur - 1); else if (e.key === "ArrowRight") g.goto(cur + 1);
       else if (e.key === "ArrowUp") g.goto(0); else if (e.key === "ArrowDown") g.goto(g.moves.length);
       else if (e.key.toLowerCase() === "f") setOrientation((o) => (o === "w" ? "b" : "w"));
+      else if (e.key.toLowerCase() === "h") void g.askCoach();
     };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   });
@@ -188,6 +189,33 @@ export function GameScreen({ cfg, onExit, onRematch, onNewGame, onStart }: { cfg
               <span>{statusText}</span>
               {g.thinking && <span className="ci-thinking" aria-label="Computer is thinking"><i /><i /><i /></span>}
             </div>
+            {/* Live Evaluation Tug-of-War Bar */}
+            <div style={{ marginTop: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".73rem", marginBottom: 4 }}>
+                <span className="ci-muted">Live Eval</span>
+                <b>{g.evalCp >= 0 ? "+" : ""}{(g.evalCp / 100).toFixed(1)}</b>
+              </div>
+              <div style={{ height: 6, borderRadius: 4, background: "#1b1d28", overflow: "hidden", border: "1px solid rgba(255,255,255,.14)" }}>
+                <div
+                  style={{
+                    height: "100%",
+                    width: `${Math.max(6, Math.min(94, 50 + (g.evalCp / 900) * 44))}%`,
+                    background: "linear-gradient(90deg, #f8f9fa, var(--accent))",
+                    transition: "width .35s ease",
+                  }}
+                />
+              </div>
+            </div>
+            {g.rival && g.rivalQuote && (
+              <div style={{ marginTop: 10, padding: "8px 11px", borderLeft: "3px solid var(--accent)", background: "rgba(255,255,255,.04)", fontSize: ".8rem" }}>
+                <b>{g.rival.avatar} {g.rival.name}:</b> <span style={{ fontStyle: "italic" }}>“{g.rivalQuote}”</span>
+              </div>
+            )}
+            {g.coachTip && (
+              <div style={{ marginTop: 10, padding: "8px 11px", borderRadius: 8, background: "rgba(255,215,80,.1)", border: "1px solid rgba(255,215,80,.3)", fontSize: ".8rem" }}>
+                💡 {g.coachTip}
+              </div>
+            )}
             {g.claim.threefold && !g.result && <button className="ci-btn sm" style={{ marginTop: 10 }} onClick={g.claimDraw}>½ Claim draw — threefold repetition</button>}
             {!g.claim.threefold && g.claim.fifty && !g.result && <button className="ci-btn sm" style={{ marginTop: 10 }} onClick={g.claimDraw}>½ Claim draw — fifty-move rule</button>}
             {cfg.blindfold && !g.result && <button className="ci-btn sm" style={{ marginTop: 10 }} onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>👁 Hold to peek</button>}
@@ -217,6 +245,9 @@ export function GameScreen({ cfg, onExit, onRematch, onNewGame, onStart }: { cfg
               <button className="ci-btn" onClick={g.undo} disabled={!g.canUndo} title={g.timed ? "Undo is disabled in timed games" : "Undo"}><span>↶</span><span>Undo</span></button>
               <button className="ci-btn" onClick={g.redo} disabled={!g.canRedo}><span>↷</span><span>Redo</span></button>
               <button className="ci-btn" onClick={() => setOrientation((o) => (o === "w" ? "b" : "w"))}><span>⇅</span><span>Flip</span></button>
+              <button className="ci-btn" disabled={!!g.result || g.thinking || g.coaching || !g.live || (cfg.clock ? g.coachLeft <= 0 : false)} onClick={() => void g.askCoach()} title="Ask Tactical Coach [H]">
+                <span>💡</span><span>{g.coaching ? "Thinking…" : cfg.clock ? `Coach (${g.coachLeft})` : "Coach"}</span>
+              </button>
               <button className="ci-btn" onClick={() => setDialog("position")}><span>⎘</span><span>FEN/PGN</span></button>
               <button className="ci-btn" disabled={!!g.result || g.moves.length === 0} onClick={() => (cfg.opponent === "ai" ? void g.offerDrawToAI() : setDialog("draw"))}><span>½</span><span>Draw</span></button>
               <button className="ci-btn danger" disabled={!!g.result} onClick={() => setDialog("resign")}><span>⚑</span><span>Resign</span></button>

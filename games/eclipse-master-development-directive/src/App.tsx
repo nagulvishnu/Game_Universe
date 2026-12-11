@@ -26,8 +26,12 @@ export default function App() {
       if (e.code === 'Space') { e.preventDefault(); film.toggle(); }
       else if (e.code === 'ArrowRight') film.next();
       else if (e.code === 'ArrowLeft') film.prev();
-      else if (e.key === 'c') setPanel((p) => !p);
-      else if (e.key === 'm') { audio.setMuted(!audio.muted); film.bump(); }
+      else if (e.key === 'q' || e.key === 'Q') film.triggerBearerPower('solar');
+      else if (e.key === 'e' || e.key === 'E') film.triggerBearerPower('aegis');
+      else if (e.key === 'r' || e.key === 'R') film.triggerBearerPower('judgment');
+      else if (e.key === 'w' || e.key === 'W') film.cycleWeather();
+      else if (e.key === 'c' || e.key === 'C' || e.key === 'l' || e.key === 'L') setPanel((p) => !p);
+      else if (e.key === 'm' || e.key === 'M') { audio.setMuted(!audio.muted); film.bump(); }
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, []);
@@ -63,8 +67,8 @@ export default function App() {
           <div className="eclipse-start-sun absolute h-72 w-72 rounded-full bg-black shadow-[0_0_120px_30px_rgba(255,190,100,0.55)] ring-8 ring-amber-200/60" style={{ top: '9%' }} />
           <div className="eclipse-start-content z-10 mt-56 w-full px-4 text-center">
             <div className="eclipse-start-title text-7xl font-extralight tracking-[0.55em] pl-[0.55em]">ECLIPSE</div>
-            <div className="eclipse-start-subtitle mt-3 text-lg tracking-[0.6em] pl-[0.6em] text-amber-200">THE LAST AWAKENING</div>
-            <div className="mx-auto mt-6 max-w-lg text-sm leading-relaxed text-white/60">An autonomous 3D anime film. There is no player: every character is an independent NPC agent, directed by an automatic camera. You are the audience.</div>
+            <div className="eclipse-start-subtitle mt-3 text-lg tracking-[0.6em] pl-[0.6em] text-amber-200">THE LAST AWAKENING · v2.0 DIRECTOR'S CUT</div>
+            <div className="mx-auto mt-6 max-w-lg text-sm leading-relaxed text-white/60">An autonomous 3D anime saga across 4 acts. Watch independent utility-AI heroes clash under an automatic camera — or take the helm with live Bearer powers, lens steering, weather control, and the Astral Codex.</div>
             <div className="mt-8 flex items-center justify-center gap-3">
               <button className="rounded-lg bg-amber-500 px-8 py-3 text-lg font-semibold text-black shadow-lg hover:bg-amber-400" onClick={() => begin(0)}>▶ Play film</button>
               {saved && saved.sceneIdx > 0 && <button className="rounded-lg bg-white/10 px-5 py-3 hover:bg-white/20" onClick={() => begin(saved.sceneIdx)}>Resume · scene {saved.sceneIdx + 1} ({SCENES[saved.sceneIdx]?.title})</button>}
@@ -76,7 +80,7 @@ export default function App() {
               </select>
               <button className="rounded bg-white/10 px-3 py-1 hover:bg-white/20" onClick={() => begin(pick)}>Go</button>
             </div>
-            <div className="mt-6 text-xs text-white/35">Space: pause · ←/→: scene · C: production console · M: mute · Sound on recommended (voices use your browser's speech synthesis)</div>
+            <div className="mt-6 text-xs text-white/35">Space: pause · ←/→: scene · Q/E/R: Bearer powers · W: weather · L/C: Astral Codex & Console · M: mute</div>
           </div>
         </div>
       )}

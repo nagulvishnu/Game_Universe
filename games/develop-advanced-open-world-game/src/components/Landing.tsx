@@ -31,6 +31,7 @@ import { useState, type ComponentType } from "react";
 import { DISTRICTS, MISSIONS, UPGRADES, VEHICLES, WEAPONS, type DistrictId, type VehicleKind } from "../game/data";
 
 const vehicleIcon: Record<VehicleKind, ComponentType<{ className?: string; strokeWidth?: number }>> = {
+  hypercar: Car,
   sports: Car,
   muscle: Car,
   suv: Car,
@@ -44,9 +45,9 @@ const vehicleIcon: Record<VehicleKind, ComponentType<{ className?: string; strok
   tank: Shield,
 };
 
-const featured: VehicleKind[] = ["sports", "sportbike", "plane", "heli", "tank"];
+const featured: VehicleKind[] = ["hypercar", "sports", "sportbike", "plane", "heli", "tank"];
 
-const missionPicks = ["debt", "ironfist", "skyline", "kingpin"];
+const missionPicks = ["blackout", "debt", "ironfist", "kingpin"];
 
 function difficulty(n: number) {
   return Array.from({ length: 5 }, (_, i) => (

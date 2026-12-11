@@ -39,7 +39,7 @@ import {
 } from "../game/data";
 import type { GameApi } from "../game/Game";
 import Minimap from "./Minimap";
-import { GaragePanel, HelpPanel, LoadoutPanel, MapPanel, MissionsPanel, PausePanel, type Overlay } from "./Panels";
+import { DossierPanel, GaragePanel, HelpPanel, LoadoutPanel, MapPanel, MissionsPanel, PausePanel, type Overlay } from "./Panels";
 
 export interface ToastItem {
   id: number;
@@ -58,6 +58,7 @@ export interface Splash {
 type IconType = ComponentType<{ className?: string; style?: React.CSSProperties }>;
 
 const vehicleIcon: Record<VehicleKind, IconType> = {
+  hypercar: Car,
   sports: Car,
   muscle: Car,
   suv: Car,
@@ -78,6 +79,7 @@ const weaponIcon: Record<WeaponId, IconType> = {
   shotgun: Target,
   rifle: Crosshair,
   rocket: Rocket,
+  railgun: Zap,
 };
 
 const toneMap: Record<string, { color: string; bg: string; border: string }> = {
@@ -349,6 +351,7 @@ export default function HUD({
     { id: "map", label: "Map", hotkey: "M", icon: MapIcon },
     { id: "garage", label: "Garage", hotkey: "G", icon: Car },
     { id: "loadout", label: "Loadout", hotkey: "I", icon: Wrench },
+    { id: "dossier", label: "Dossier", hotkey: "L", icon: Sparkles },
     { id: "help", label: "Manual", hotkey: "?", icon: HelpCircle },
   ];
 
@@ -543,7 +546,21 @@ export default function HUD({
                 <Gem className="h-2.5 w-2.5 text-[#c47dff]" />
                 <span className="font-mono-ui text-[8px] font-bold text-zinc-300">{hud?.skillPoints ?? 0} SP</span>
               </button>
-              <span className="ml-auto font-mono-ui text-[7px] uppercase tracking-wider text-zinc-600">Squad {hud?.enemiesRemaining ?? 0}</span>
+              <button
+                onClick={() => api?.triggerEmp()}
+                className={`pointer-events-auto ml-auto flex items-center gap-1 border px-1.5 py-1 transition ${
+                  (hud?.empCooldown ?? 0) > 0
+                    ? "border-white/10 bg-white/[0.03] text-zinc-500"
+                    : "border-[#00f5d4]/50 bg-[#00f5d4]/15 text-[#00f5d4] hover:border-[#00f5d4]"
+                }`}
+                title="Tactical EMP & Overdrive [X]"
+              >
+                <Zap className="h-2.5 w-2.5" />
+                <span className="font-mono-ui text-[8px] font-bold">
+                  {(hud?.empCooldown ?? 0) > 0 ? `${hud?.empCooldown}s` : "EMP"}
+                </span>
+                <span className="border-l border-white/15 pl-1 font-mono-ui text-[7px] opacity-75">X</span>
+              </button>
             </div>
           </div>
         </div>
@@ -616,6 +633,7 @@ export default function HUD({
       {overlay === "map" && <MapPanel hud={hud} api={api} onClose={() => setOverlay(null)} />}
       {overlay === "garage" && <GaragePanel hud={hud} api={api} onClose={() => setOverlay(null)} />}
       {overlay === "loadout" && <LoadoutPanel hud={hud} api={api} onClose={() => setOverlay(null)} />}
+      {overlay === "dossier" && <DossierPanel hud={hud} api={api} onClose={() => setOverlay(null)} />}
       {overlay === "help" && <HelpPanel onClose={() => setOverlay(null)} />}
       {overlay === "pause" && (
         <PausePanel hud={hud} api={api} onClose={() => setOverlay(null)} onHelp={() => setOverlay("help")} onExit={onExit} />

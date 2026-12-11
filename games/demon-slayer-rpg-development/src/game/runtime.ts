@@ -13,7 +13,7 @@ export const newAnim = (): Anim => ({ walk: 0, pose: 'idle', pt: 0, variant: 0, 
 
 export interface RigHandle {
   group: THREE.Group; anim: Anim; update(dt: number, time: number): void; flash(v: number): void; dispose(): void; swordTip: THREE.Object3D;
-  setSwordVisible(v: boolean): void;
+  setSwordVisible(v: boolean): void; setCrimsonBlade?(v: boolean): void;
 }
 
 export interface PlayerRT {
@@ -21,7 +21,7 @@ export interface PlayerRT {
   breath: number; maxBreath: number; ult: number; maxUlt: number;
   state: 'free' | 'attack' | 'heavy' | 'dodge' | 'skill' | 'hurt' | 'guard' | 'dead';
   t: number; dur: number; combo: number; queued: 'light' | 'heavy' | null; hitMask: number; invuln: number; guardT: number; dodgeT: number; perfect: number;
-  cd: Record<string, number>; cdMax: Record<string, number>; buffs: { focus: number; guard: number; regen: number; slow: number };
+  cd: Record<string, number>; cdMax: Record<string, number>; buffs: { focus: number; guard: number; regen: number; slow: number; crimson: number };
   skill: SkillDef | null; skillHit: Set<number>; skillTick: number; skillDir: THREE.Vector3; skillFrom: THREE.Vector3; skillTarget: number | null;
   stagger: number; lockId: number | null; comboT: number; stats: PStats; charId: string; model: RigHandle | null; footT: number;
   sprinting: boolean; regenDelay: number; lastHitT: number; ultActive: number; air: boolean; airAttack: boolean; heavyDir: number; moveDir: THREE.Vector3; kb: THREE.Vector3;

@@ -698,24 +698,26 @@
     {
       "id": "demon-slayer-rpg",
       "title": "Demon Slayer: The Breathing World",
-      "description": "Master the breathing styles in a 3D anime world — sprint, dodge, and unleash precise slashes against the demons that hunt you.",
+      "description": "Crimson Blade Edition v2.0 — Master 14 Breathing Styles across 14 3D Taisho regions including Ubuyashiki Sanctuary, unlock 14 playable Slayers (including Kanao Tsuyuri & Yoriichi Tsugikuni), ignite Crimson Nichirin Blades, and battle the Twelve Kizuki.",
       "genre": "RPG",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Anime",
         "RPG",
         "Swords",
-        "3D"
+        "3D",
+        "Action"
       ],
       "controls": [
         "WASD",
         "Shift",
         "Mouse",
         "Space",
-        "C"
+        "C",
+        "Q / V / E / R"
       ],
       "featured": false,
       "status": "playable",
@@ -731,30 +733,24 @@
     {
       "id": "havoc-city",
       "title": "HAVOC CITY",
-      "description": "A 3D open-world action sandbox. Free-roam a sprawling city district by district, take the wheel of cars and planes, and turn the whole sandbox into your playground.",
-      "genre": "Open World",
-      "category": "3D",
+      "description": "Syndicate Overdrive open-world 3D city sandbox across 6 districts with 12 land & air vehicles (including the Vortex X-1 Hypercar), 7 weapons (including the Aegis Gauss Railgun), Tactical EMP & Overdrive pulse skills, interactive Syndicate Fixer NPCs, 5-star police heat, and 12 multi-stage contracts.",
+      "genre": "Open World / Action",
+      "category": "Open World / Action",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
-        "Open World",
-        "Action",
-        "Sandbox",
-        "3D"
+        "open-world",
+        "3d",
+        "vehicles",
+        "missions",
+        "city",
+        "sandbox",
+        "syndicate"
       ],
-      "controls": [
-        "WASD",
-        "Mouse",
-        "Shift",
-        "Space",
-        "E",
-        "Esc"
-      ],
+      "controls": [],
       "featured": false,
       "status": "playable",
-      "developer": "Game Universe",
-      "releaseDate": "2026-11-02",
       "flagship": false,
       "folder": "develop-advanced-open-world-game",
       "external": false,
@@ -765,21 +761,23 @@
     {
       "id": "chess-infinity",
       "title": "Chess Infinity",
-      "description": "A premium chess experience with AI opponents, puzzles, training modes, opening studies and timed challenges.",
+      "description": "Grandmaster Legends Edition chess suite featuring 6 AI strength tiers up to ~2350 ELO, 6 reactive Grandmaster Rival NPCs, live Tactical Coach hints & evaluation bar, Hall of Legends historical masterpieces, 30 puzzles, 8 interactive lessons, 18 openings, 8 board themes, and 7 SVG piece sets.",
       "genre": "Strategy",
       "category": "2D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Chess",
         "Board",
         "Strategy",
-        "Puzzle"
+        "Puzzle",
+        "Grandmaster"
       ],
       "controls": [
         "Mouse",
-        "Click"
+        "Click",
+        "Keyboard"
       ],
       "featured": false,
       "status": "playable",
@@ -795,21 +793,23 @@
     {
       "id": "eclipse-last-awakening",
       "title": "ECLIPSE: The Last Awakening",
-      "description": "An autonomous 3D anime film experience. Follow the story of the last awakening through cinematic scenes, captions and a dynamic score — or steer it yourself.",
+      "description": "Interactive 3D anime cinematic adventure & Director's Cut across 4 acts. Watch autonomous utility-AI heroes and villains clash — or take the helm with live Bearer combat skills, camera lens steering, weather overrides, speed controls, and the Astral Codex.",
       "genre": "Adventure",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Cinematic",
         "Anime",
         "Story",
-        "3D"
+        "3D",
+        "Interactive"
       ],
       "controls": [
         "Arrow Keys",
         "Space",
+        "Q / E / R",
         "Mouse"
       ],
       "featured": false,
@@ -826,18 +826,19 @@
     {
       "id": "neon-front",
       "title": "Neon Front",
-      "description": "A 2D action shooter. Dash and boost, throw grenades, melee, and spend your charge on an ultimate while the neon front pushes back.",
+      "description": "Top-down 2D cyberpunk action shooter: 9 campaign missions, 7 operatives, 10 weapons, 5 drivable vehicles & mechs, allied Vanguard wingmen, tactical skills, ultimates, and colossal multi-phase bosses.",
       "genre": "Shooter",
       "category": "2D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
         "Action",
         "Shooter",
         "Dash",
         "Grenades",
-        "Vehicles"
+        "Vehicles",
+        "Mechs"
       ],
       "controls": [
         "WASD",
@@ -845,6 +846,7 @@
         "Shift",
         "Q",
         "Space",
+        "F",
         "G",
         "V"
       ],

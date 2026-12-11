@@ -1,6 +1,6 @@
 export type StyleId =
   | 'water' | 'thunder' | 'beast' | 'flame' | 'insect' | 'sound'
-  | 'mist' | 'love' | 'wind' | 'stone' | 'serpent' | 'sun';
+  | 'mist' | 'love' | 'wind' | 'stone' | 'serpent' | 'sun' | 'flower' | 'moon';
 
 export type SkillKind = 'dash' | 'arc' | 'spin' | 'multi' | 'proj' | 'slam' | 'ult';
 export type Status = 'poison' | 'burn' | 'stun' | 'pull' | 'slow' | 'shock';

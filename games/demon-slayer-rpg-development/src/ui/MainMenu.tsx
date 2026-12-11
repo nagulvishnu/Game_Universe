@@ -45,9 +45,9 @@ export function MainMenu() {
     <div className="menu">
       <MenuBackground />
       <div className="menu-left">
-        <p className="title-a">鬼滅の刃 · EXPANDED EDITION</p>
+        <p className="title-a">鬼滅の刃 · CRIMSON BLADE EDITION v2.0</p>
         <h1 className="title-b">DEMON SLAYER<br />THE BREATHING WORLD</h1>
-        <div className="title-c">MASTER THE BREATHING STYLES · BECOME LEGENDARY</div>
+        <div className="title-c">14 BREATHING STYLES · UBUYASHIKI SANCTUARY · CRIMSON NICHIRIN</div>
         <div className="menu-list" role="menu">
           {!confirm ? <button className="btn" onClick={() => { audio.sfx('uiok'); if (s.saveExists) setConfirm(true); else s.newGame(); }}>New Game</button>
             : <div className="card" style={{ maxWidth: 320 }}><div className="small">Starting a new game will overwrite your existing save. Continue?</div><div style={{ display: 'flex', gap: '.5rem', marginTop: '.5rem' }}><button className="btn sm gold" onClick={() => { setConfirm(false); s.newGame(); }}>Overwrite</button><button className="btn sm" onClick={() => setConfirm(false)}>Cancel</button></div></div>}
@@ -77,7 +77,7 @@ export function MainMenu() {
           <p>An unofficial fan-made tribute inspired by <i>Demon Slayer: Kimetsu no Yaiba</i> by Koyoharu Gotouge. Not affiliated with or endorsed by the rights holders. All characters, names and the world belong to their respective owners.</p>
           <p className="dim small">Engineering & design: React, TypeScript, Three.js / React Three Fiber, Zustand, IndexedDB persistence. All 3D models, effects, music and sound effects are generated procedurally in code — no ripped assets, no external audio files. Original dialogue and side-story content written for this edition.</p></div>}
       </div>
-      <div className="ver">v1.0 · Expanded Edition · Best experienced in Chrome, fullscreen, mouse + keyboard</div>
+      <div className="ver">v2.0.0 · Crimson Blade Edition · Best experienced in Chrome, fullscreen, mouse + keyboard</div>
     </div>
   );
 }

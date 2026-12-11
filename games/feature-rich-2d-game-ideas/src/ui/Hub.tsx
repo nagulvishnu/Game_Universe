@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
-  CHARS, CHAR_ORDER, WEAPONS, WEAPON_ORDER, LEVELS, UPGRADES, VEHICLES, ENEMIES, MAX_UPGRADE,
+  CHARS, CHAR_ORDER, WEAPONS, WEAPON_ORDER, LEVELS, UPGRADES, VEHICLES, ENEMIES, MAX_UPGRADE, CODEX_ENTRIES,
   type Save, type CharId, type WeaponId, type UpgradeId,
 } from '../game/data';
 import { sfx } from '../game/audio';
 
-type Tab = 'missions' | 'operatives' | 'armory' | 'upgrades' | 'garage';
+type Tab = 'missions' | 'operatives' | 'armory' | 'upgrades' | 'garage' | 'codex';
 
 interface Props {
   save: Save;
@@ -62,7 +62,8 @@ export default function Hub({ save, setSave, onDeploy, onBack, initialLevel }: P
     { id: 'operatives', label: 'Operatives', icon: '🧑‍🚀' },
     { id: 'armory', label: 'Armory', icon: '🔫' },
     { id: 'upgrades', label: 'Upgrades', icon: '⚙️' },
-    { id: 'garage', label: 'Garage', icon: '🚙' },
+    { id: 'garage', label: 'Garage', icon: '🤖' },
+    { id: 'codex', label: 'Codex', icon: '📜' },
   ];
 
   const lvl = LEVELS[sel];
@@ -304,7 +305,7 @@ export default function Hub({ save, setSave, onDeploy, onBack, initialLevel }: P
           {/* ----------- GARAGE ----------- */}
           {tab === 'garage' && (
             <div>
-              <p className="mb-3 text-sm text-slate-400">Vehicles are found on every battlefield (and dropped in when none remain). Walk up and press <kbd className="rounded bg-slate-700 px-1.5 text-xs">E</kbd> to hop in.</p>
+              <p className="mb-3 text-sm text-slate-400">Vehicles and Aegis Mechs are found on every battlefield (and airdropped when none remain). Walk up and press <kbd className="rounded bg-slate-700 px-1.5 text-xs">E</kbd> to pilot.</p>
               <div className="grid gap-4 md:grid-cols-2">
                 {Object.values(VEHICLES).map(v => (
                   <div key={v.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
@@ -312,18 +313,51 @@ export default function Hub({ save, setSave, onDeploy, onBack, initialLevel }: P
                       <div className="flex h-14 w-14 items-center justify-center rounded-xl text-3xl" style={{ background: v.color2 }}>{v.icon}</div>
                       <div>
                         <div className="text-lg font-black" style={{ color: v.color }}>{v.name}</div>
-                        <div className="text-[11px] uppercase tracking-widest text-slate-500">{v.flying ? 'Aerial' : 'Ground'} vehicle</div>
+                        <div className="text-[11px] uppercase tracking-widest text-slate-500">{v.flying ? 'Aerial' : v.id === 'mech' ? 'Bipedal Walker' : 'Ground'} vehicle</div>
                       </div>
                     </div>
                     <p className="mt-2 text-sm text-slate-300">{v.desc}</p>
                     <div className="mt-3 space-y-1">
                       <Stat label="Armor" value={v.hp} max={900} color="#4aff7a" />
                       <Stat label="Speed" value={v.speed} max={500} color="#4fd2ff" />
-                      <Stat label="Firepower" value={v.dmg * v.fireRate} max={160} color="#ff7a4a" />
+                      <Stat label="Firepower" value={v.dmg * v.fireRate} max={200} color="#ff7a4a" />
                       <Stat label="Ram" value={v.ram} max={90} color="#ffd24a" />
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* ----------- CODEX ----------- */}
+          {tab === 'codex' && (
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-cyan-400/30 bg-cyan-400/10 p-4 text-sm text-cyan-100">
+                <b className="text-cyan-300">NEON FRONT INTELLIGENCE ARCHIVE · v2.0 VALKYRIE PROTOCOL</b> — Classified frontline dossiers, Vanguard drop-pod doctrine, and Prime Boss threat telemetry.
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {CODEX_ENTRIES.map(entry => (
+                  <div key={entry.id} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5" style={{ borderLeft: `4px solid ${entry.color}` }}>
+                    <div className="text-[11px] font-bold tracking-widest" style={{ color: entry.color }}>{entry.code}</div>
+                    <h3 className="mt-1 text-lg font-black text-white">{entry.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">{entry.summary}</p>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <h3 className="mb-3 text-xs font-bold tracking-widest text-slate-400">HIGH-VALUE TARGET REGISTRY (9 SECTOR BOSSES)</h3>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {LEVELS.map((l, idx) => (
+                    <div key={l.id} className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black" style={{ color: l.boss.color }}>SECTOR {idx + 1}</span>
+                        <span className="text-[11px] text-slate-400">HP {l.boss.hp.toLocaleString()}</span>
+                      </div>
+                      <div className="mt-0.5 font-black text-white">{l.boss.name}</div>
+                      <div className="text-xs text-slate-400">{l.boss.title} • {l.name}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}

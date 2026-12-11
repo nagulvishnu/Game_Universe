@@ -153,6 +153,7 @@ function pushHud(realDt: number) {
   const cds: { id: string | null; name: string; cd: number; max: number; ok: boolean; key: string }[] = [];
   cp.equipped.forEach((id, i) => { const sk = id ? ALL_SKILLS[id] : null; cds.push({ id, name: sk?.name ?? 'Empty', cd: sk ? Math.max(0, p.cd[sk.id] ?? 0) : 0, max: sk ? (p.cdMax[sk.id] ?? sk.cd) : 1, ok: !!sk && p.breath >= sk.breath * p.stats.breathMul * (p.buffs.focus > 0 ? 0.5 : 1), key: String(i + 1) }); });
   cds.push({ id: 'focus', name: 'Total Concentration', cd: Math.max(0, p.cd.focus ?? 0), max: p.cdMax.focus ?? 14, ok: true, key: 'Q' });
+  cds.push({ id: 'crimson', name: 'Crimson Blade', cd: Math.max(0, p.cd.crimson ?? 0), max: p.cdMax.crimson ?? 22, ok: true, key: 'V' });
   const sp = resolveSpecial(def, prof.chapter); const ul = resolveUlt(def, prof.chapter);
   cds.push({ id: sp.id, name: sp.name, cd: Math.max(0, p.cd[sp.id] ?? 0), max: p.cdMax[sp.id] ?? sp.cd, ok: specialUnlocked(prof, p.charId, sp) && p.breath >= sp.breath * p.stats.breathMul, key: 'E' });
   cds.push({ id: ul.id, name: ul.name, cd: 0, max: 1, ok: specialUnlocked(prof, p.charId, ul) && p.ult >= p.maxUlt, key: 'R' });
@@ -160,7 +161,7 @@ function pushHud(realDt: number) {
   let lock: { x: number; y: number } | null = null; const lt = p.lockId !== null ? rt.enemies.find((e) => e.id === p.lockId) : null;
   if (lt && lt.state !== 'dead') { T.set(lt.pos.x, lt.pos.y + 1.3 * lt.def.scale, lt.pos.z).project(G.camera!); if (T.z < 1) lock = { x: (T.x * 0.5 + 0.5) * 100, y: (-T.y * 0.5 + 0.5) * 100 }; }
   const hr = Math.floor(rt.clock * 24); const mn = Math.floor((rt.clock * 24 - hr) * 60); const reg = REGION_BY_ID[rt.region];
-  const buffs: string[] = []; if (p.buffs.focus > 0) buffs.push('Focus'); if (p.buffs.guard > 0) buffs.push('Incense'); if (p.buffs.regen > 0) buffs.push('Tonic'); if (p.buffs.slow > 0) buffs.push('Slowed');
+  const buffs: string[] = []; if (p.buffs.focus > 0) buffs.push('Focus'); if (p.buffs.crimson > 0) buffs.push('Crimson Blade'); if (p.buffs.guard > 0) buffs.push('Incense'); if (p.buffs.regen > 0) buffs.push('Tonic'); if (p.buffs.slow > 0) buffs.push('Slowed');
   const dps = rt.enemies.some((e) => e.def.flags.dummy) && rt.dummyDps.t > 0 ? Math.round(rt.dummyDps.dmg / Math.max(1, rt.dummyDps.t)) : null;
   useHud.setState({
     hp: p.hp, maxHp: p.maxHp, sta: p.sta, maxSta: p.maxSta, breath: p.breath, maxBreath: p.maxBreath, ult: p.ult, level: cp.level, xp: cp.xp, xpNeed: xpNeed(cp.level), cds,
@@ -179,7 +180,7 @@ export function updateGame(realDtIn: number, pxScale: number) {
   // overlay keys
   let ov = st.overlay;
   if (wasPressed('Escape')) { if (ov === null) st.setOverlay('pause'); else if (ov === 'pause' || ov === 'menu') st.setOverlay(null); ov = useStore.getState().overlay; }
-  const tabKeys: [string, Parameters<typeof st.openMenu>[0]][] = [['Tab', 'character'], ['KeyI', 'inventory'], ['KeyM', 'map'], ['KeyK', 'skills'], ['KeyJ', 'journal'], ['KeyB', 'smith'], ['KeyN', 'corps']];
+  const tabKeys: [string, Parameters<typeof st.openMenu>[0]][] = [['Tab', 'character'], ['KeyI', 'inventory'], ['KeyM', 'map'], ['KeyK', 'skills'], ['KeyJ', 'journal'], ['KeyB', 'smith'], ['KeyN', 'corps'], ['KeyL', 'chronicles']];
   if (ov === null || ov === 'menu') for (const [code, tab] of tabKeys) if (wasPressed(code)) { if (ov === 'menu' && useStore.getState().menuTab === tab) st.setOverlay(null); else st.openMenu(tab); ov = useStore.getState().overlay; break; }
   if (ov !== null && input.locked) document.exitPointerLock();
   // commands
@@ -189,7 +190,7 @@ export function updateGame(realDtIn: number, pxScale: number) {
     else if (c.type === 'respawn') { const q = rt.qrt; const reg = REGION_BY_ID[rt.region]; p.pos.set(reg.spawnPt[0], rt.hAt(reg.spawnPt[0], reg.spawnPt[1]), reg.spawnPt[1]); p.hp = p.maxHp; p.sta = p.maxSta; p.state = 'free'; p.invuln = 2; p.model!.anim.pose = 'idle'; p.lockId = null; clearProjs(); rt.enemies.filter((e) => e.tag !== 'quest' || !e.boss).forEach((e) => { if (e.tag === 'ambient') e.aggro = false; }); camSnap = true; st.setOverlay(null); if (q) restartStep(); }
     else if (c.type === 'useItem') {
       const it = c.id; if (!st.consume(it)) return; const def = it === 'herb' ? 0.7 : it === 'rice_ball' ? 0.35 : 0;
-      if (def) healPlayer(p.maxHp * def); else if (it === 'tonic') { p.sta = p.maxSta; p.buffs.regen = 30; audio.sfx('heal'); } else if (it === 'elixir') { p.breath = p.maxBreath; audio.sfx('heal'); } else if (it === 'incense') { p.buffs.guard = 60; audio.sfx('heal'); } else if (it === 'charm_ult') { p.ult = Math.min(p.maxUlt, p.ult + 50); audio.sfx('heal'); }
+      if (def) healPlayer(p.maxHp * def); else if (it === 'crimson_elixir') { healPlayer(p.maxHp * 0.55); p.ult = Math.min(p.maxUlt, p.ult + 50); audio.sfx('heal'); } else if (it === 'tonic') { p.sta = p.maxSta; p.buffs.regen = 30; audio.sfx('heal'); } else if (it === 'elixir') { p.breath = p.maxBreath; audio.sfx('heal'); } else if (it === 'incense') { p.buffs.guard = 60; audio.sfx('heal'); } else if (it === 'charm_ult') { p.ult = Math.min(p.maxUlt, p.ult + 50); audio.sfx('heal'); }
       st.toast('Used item.', 'good');
     }
   });

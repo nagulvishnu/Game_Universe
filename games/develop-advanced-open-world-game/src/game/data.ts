@@ -20,7 +20,7 @@ export const blockCenter = (i: number) => -208 + i * 52;
 /** centre coordinate of a road grid line k (0..9) on both axes */
 export const roadCenter = (k: number) => -234 + k * 52;
 
-export type DistrictId = "downtown" | "neon" | "harbor" | "industrial" | "suburb";
+export type DistrictId = "downtown" | "neon" | "harbor" | "industrial" | "suburb" | "skyport";
 
 export interface District {
   id: DistrictId;
@@ -107,6 +107,20 @@ export const DISTRICTS: District[] = [
     tags: ["Homes", "Golf", "Witness protection"],
     danger: 1,
   },
+  {
+    id: "skyport",
+    name: "Aegis Skyport",
+    short: "Skyport",
+    tagline: "High-altitude prototypes. Black-budget brokers.",
+    description:
+      "Private maglev terminals, Aegis research pads and encrypted Syndicate dead-drops overlooking the northeastern bay. Hypercars and prototype railguns change hands here.",
+    color: "#00f5d4",
+    glow: "#7affef",
+    center: [182, -182],
+    blocks: [6, 8, 0, 1],
+    tags: ["Skyport", "Black-ops", "Hypercars"],
+    danger: 5,
+  },
 ];
 
 export const districtById = (id: DistrictId) => DISTRICTS.find((d) => d.id === id)!;
@@ -131,6 +145,7 @@ export function districtAt(x: number, z: number): DistrictId {
 
 export type VehicleKind =
   | "sports"
+  | "hypercar"
   | "muscle"
   | "suv"
   | "taxi"
@@ -162,6 +177,22 @@ export interface VehicleSpec {
 }
 
 export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
+  hypercar: {
+    kind: "hypercar",
+    name: "Vortex X-1",
+    brand: "Aegis",
+    cls: "Car",
+    maxSpeed: 74,
+    accel: 33,
+    handling: 2.85,
+    health: 225,
+    mass: 1.08,
+    color: "#00f5d4",
+    accent: "#c8ff3d",
+    price: 68000,
+    cameraDist: 7.4,
+    desc: "Active-aero quad-motor prototype stolen off an Aegis Skyport maglev pad. Corners on rails at 260 km/h.",
+  },
   sports: {
     kind: "sports",
     name: "Banshee GT",
@@ -346,7 +377,7 @@ export const VEHICLE_LIST = Object.values(VEHICLES);
 // WEAPONS
 // ---------------------------------------------------------------------------
 
-export type WeaponId = "fists" | "pistol" | "smg" | "shotgun" | "rifle" | "rocket";
+export type WeaponId = "fists" | "pistol" | "smg" | "shotgun" | "rifle" | "rocket" | "railgun";
 
 export interface WeaponSpec {
   id: WeaponId;
@@ -457,9 +488,24 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     desc: "The ultimate problem solver. Please aim upward.",
     color: "#ff3d5a",
   },
+  railgun: {
+    id: "railgun",
+    name: "Gauss Railgun",
+    slot: 7,
+    damage: 165,
+    fireRate: 0.72,
+    auto: false,
+    pellets: 1,
+    spread: 0.003,
+    range: 195,
+    mag: 6,
+    reserve: 42,
+    desc: "Aegis magnetic coil rifle firing hyper-velocity ionized tungsten slugs.",
+    color: "#00f5d4",
+  },
 };
 
-export const WEAPON_ORDER: WeaponId[] = ["fists", "pistol", "smg", "shotgun", "rifle", "rocket"];
+export const WEAPON_ORDER: WeaponId[] = ["fists", "pistol", "smg", "shotgun", "rifle", "rocket", "railgun"];
 
 // ---------------------------------------------------------------------------
 // MISSIONS + QUESTS
@@ -666,6 +712,42 @@ export const MISSIONS: Mission[] = [
       { kind: "survive", text: "Survive the final lockdown", target: [18, -58], seconds: 50 },
     ],
   },
+  {
+    id: "blackout",
+    title: "Operation Blackout",
+    giver: "Cipher",
+    district: "skyport",
+    difficulty: 4,
+    category: "Heist",
+    icon: "car",
+    brief:
+      "Aegis Dynamics parked a prototype Vortex X-1 Hypercar on the Skyport terminal pad. Boost it, clear their black-ops escort, and drop it in Neon Mile.",
+    reward: 14500,
+    xp: 1150,
+    steps: [
+      { kind: "reach", text: "Infiltrate the Aegis Skyport pad", target: [182, -182], radius: 10 },
+      { kind: "eliminate", text: "Neutralize the Aegis black-ops detail", target: [196, -162], count: 5 },
+      { kind: "vehicle", vehicleKind: "hypercar", text: "Deliver the Vortex X-1 to Neon Mile", target: [150, -48], radius: 12 },
+    ],
+  },
+  {
+    id: "railstorm",
+    title: "Railgun Protocol",
+    giver: "Kowalski",
+    district: "industrial",
+    difficulty: 5,
+    category: "Mission",
+    icon: "skull",
+    brief:
+      "Kowalski located three stolen Gauss coil cores in the Foundry rail yard. Secure them, survive the tactical response, and bring the tech downtown.",
+    reward: 18500,
+    xp: 1450,
+    steps: [
+      { kind: "collect", text: "Secure the three Gauss coil cores", target: [148, 168], count: 3 },
+      { kind: "survive", text: "Hold the yard against tactical units", target: [148, 168], seconds: 40 },
+      { kind: "reach", text: "Deliver the cores to Obsidian Plaza", target: [14, 28], radius: 10 },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -677,10 +759,12 @@ export type UpgradeId =
   | "gunslinger"
   | "wheelman"
   | "scavenger"
+  | "empCapacitor"
   | "extendedMag"
   | "armorPlating"
   | "nitroKit"
-  | "scope";
+  | "scope"
+  | "stealthTransponder";
 
 export interface Upgrade {
   id: UpgradeId;
@@ -740,6 +824,17 @@ export const UPGRADES: Upgrade[] = [
     icon: "coins",
   },
   {
+    id: "empCapacitor",
+    name: "EMP Capacitor",
+    category: "Combat",
+    desc: "Overclock your [X] Tactical EMP pulse: faster recharge and wider shock radius.",
+    cost: 1,
+    currency: "skill",
+    max: 3,
+    effect: "-20% EMP cooldown & +4m radius",
+    icon: "zap",
+  },
+  {
     id: "extendedMag",
     name: "Extended Mags",
     category: "Gear",
@@ -783,9 +878,21 @@ export const UPGRADES: Upgrade[] = [
     effect: "-25% weapon spread",
     icon: "scope",
   },
+  {
+    id: "stealthTransponder",
+    name: "Ghost Transponder",
+    category: "Gear",
+    desc: "Scrambles HCPD dispatch scanners so heat cools faster, plus +15 starting armor.",
+    cost: 8800,
+    currency: "cash",
+    max: 3,
+    effect: "-22% heat duration & +15 armor",
+    icon: "shield",
+  },
 ];
 
 export const GARAGE_KINDS: VehicleKind[] = [
+  "hypercar",
   "sports",
   "muscle",
   "suv",
@@ -800,10 +907,164 @@ export const GARAGE_KINDS: VehicleKind[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// SYNDICATE FIXERS & FACTION DOSSIERS
+// ---------------------------------------------------------------------------
+
+export interface FixerSpec {
+  id: string;
+  name: string;
+  role: string;
+  district: DistrictId;
+  pos: Vec2;
+  color: string;
+  jacket: string;
+  missionId: string;
+  quote: string;
+}
+
+export const FIXERS: FixerSpec[] = [
+  {
+    id: "rue",
+    name: "Rue",
+    role: "Spire Architect",
+    district: "downtown",
+    pos: [20, -20],
+    color: "#c8ff3d",
+    jacket: "#1d2b1a",
+    missionId: "welcome",
+    quote: "Every elevator in Obsidian Heights answers to my keycard. Patch up your vest — the Spire has work.",
+  },
+  {
+    id: "mako",
+    name: "Mako",
+    role: "Street Syndicate Broker",
+    district: "neon",
+    pos: [148, -44],
+    color: "#ff3d8b",
+    jacket: "#3a1026",
+    missionId: "repo",
+    quote: "Neon Mile runs on nitrous and bad credit. Hit [X] for Tactical EMP if cruisers box you in.",
+  },
+  {
+    id: "kira",
+    name: "Kira",
+    role: "Harbor Smuggler",
+    district: "harbor",
+    pos: [-98, 148],
+    color: "#3dd6ff",
+    jacket: "#102838",
+    missionId: "heist",
+    quote: "Ships drop ghost manifests every midnight at Pier 9. Take spare plates and watch the cranes.",
+  },
+  {
+    id: "kowalski",
+    name: "Kowalski",
+    role: "Foundry Quartermaster",
+    district: "industrial",
+    pos: [144, 148],
+    color: "#ffb03d",
+    jacket: "#362510",
+    missionId: "railstorm",
+    quote: "Aegis hid Gauss Railgun cores inside the Foundry rail yard. Crack them open and slot 7 sings.",
+  },
+  {
+    id: "cipher",
+    name: "Cipher",
+    role: "Skyport Ghost Broker",
+    district: "skyport",
+    pos: [174, -174],
+    color: "#00f5d4",
+    jacket: "#0b2d2b",
+    missionId: "blackout",
+    quote: "Welcome to Aegis Skyport. Their Vortex X-1 hypercar is fueled on Pad 4 — steal it before dawn.",
+  },
+];
+
+export interface FactionDossier {
+  id: string;
+  name: string;
+  turf: DistrictId;
+  color: string;
+  leader: string;
+  threat: string;
+  summary: string;
+  signatureAsset: string;
+}
+
+export const SYNDICATE_DOSSIER: FactionDossier[] = [
+  {
+    id: "crew",
+    name: "The Havoc Syndicate",
+    turf: "downtown",
+    color: "#c8ff3d",
+    leader: "Rue & Independent Fixers",
+    threat: "Allied Network",
+    summary:
+      "A decentralized cell of wheelmen, ex-architects, and black-market brokers operating beneath Havoc Spire to dismantle the old cartel monopoly.",
+    signatureAsset: "Tactical EMP & Overdrive Rig [X]",
+  },
+  {
+    id: "aegis",
+    name: "Aegis Dynamics",
+    turf: "skyport",
+    color: "#00f5d4",
+    leader: "Director Vance",
+    threat: "Extreme · Black-Ops",
+    summary:
+      "Defense conglomerate controlling the northeastern Skyport terminals, orbital telemetry arrays, and experimental magnetic weaponry.",
+    signatureAsset: "Vortex X-1 Hypercar & Gauss Railgun",
+  },
+  {
+    id: "vipers",
+    name: "Pink Vipers",
+    turf: "neon",
+    color: "#ff3d8b",
+    leader: "Lady Chrome",
+    threat: "High · Street Syndicate",
+    summary:
+      "High-speed casino enforcers and illegal street-racing bookmakers who rule Neon Mile's midnight circuits with modified Banshee GTs.",
+    signatureAsset: "Twin-Turbo Banshee GT Fleet",
+  },
+  {
+    id: "ironworks",
+    name: "Foundry Ironworks Cartel",
+    turf: "industrial",
+    color: "#ffb03d",
+    leader: "Foreman Krag",
+    threat: "Severe · Heavy Armor",
+    summary:
+      "Smuggling syndicate running decommissioned military hardware, Dodo cargo planes, and Rhino MK II tanks through the southern refineries.",
+    signatureAsset: "Rhino MK II Main Battle Tank",
+  },
+  {
+    id: "krill",
+    name: "Pier 9 Tidewatch",
+    turf: "harbor",
+    color: "#3dd6ff",
+    leader: "Harbormaster Thorne",
+    threat: "High · Maritime",
+    summary:
+      "Corrupt dockyard union and off-ledger shipping cartel guarding unmarked containers arriving at Killick Harbor.",
+    signatureAsset: "Armored Hauler & Granger Convoys",
+  },
+  {
+    id: "hcpd",
+    name: "HCPD Tactical Response",
+    turf: "suburb",
+    color: "#4da3ff",
+    leader: "Sergeant Hale",
+    threat: "Escalating 1–5 Stars",
+    summary:
+      "Havoc City's rapid-pursuit interceptor force. Escalates from beat patrols to roadblocks and 5-star tactical assault teams.",
+    signatureAsset: "Interceptor V8 Pursuit Units",
+  },
+];
+
+// ---------------------------------------------------------------------------
 // HUD SNAPSHOTS (game -> react)
 // ---------------------------------------------------------------------------
 
-export type BlipKind = "mission" | "enemy" | "police" | "vehicle" | "pickup" | "player" | "garage" | "hospital";
+export type BlipKind = "mission" | "enemy" | "police" | "vehicle" | "pickup" | "player" | "garage" | "hospital" | "fixer";
 
 export interface Blip {
   x: number;
@@ -870,4 +1131,7 @@ export interface HudState {
   speedOnFoot: number;
   boosts: { name: string; seconds: number }[];
   quickTravelLocked: boolean;
+  empCooldown: number;
+  empMaxCooldown: number;
+  overdriveSeconds: number;
 }

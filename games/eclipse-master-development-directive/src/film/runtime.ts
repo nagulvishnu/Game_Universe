@@ -46,6 +46,10 @@ class FilmRuntime {
   combat: CombatSim | null = null;
   combatCount = 0;
   timeScale = 1;
+  userSpeed = 1;
+  cameraMode: 'auto' | 'establish' | 'close' | 'two' | 'low' = 'auto';
+  powerCd = 0;
+  interventions = 0;
   log: string[] = [];
   report: Record<string, SceneReport> = {};
   version = 0;
@@ -197,7 +201,96 @@ class FilmRuntime {
   allHeads = (): [number, number, number][] => [...this.agents.values()].filter((a) => a.active).map((a) => this.headOf(a.id)!);
   present() { return [...this.agents.values()].filter((a) => a.active).map((a) => a.id); }
 
-  private setShot(s: ShotHint) { this.shot = s; this.shotT = 0; this.shotCuts++; }
+  private setShot(s: ShotHint) {
+    if (this.cameraMode !== 'auto') {
+      const present = this.present();
+      const focus = this.ctx.speakerId ?? present[0];
+      this.shot = this.cameraMode === 'establish'
+        ? { k: 'establish', move: 'orbit' }
+        : this.cameraMode === 'close'
+        ? { k: 'close', on: focus ? [focus] : undefined, move: 'push' }
+        : this.cameraMode === 'two'
+        ? { k: 'two', on: present.slice(0, 2) }
+        : { k: 'low', on: focus ? [focus] : undefined, move: 'push' };
+      this.shotT = 0;
+      return;
+    }
+    this.shot = s; this.shotT = 0; this.shotCuts++;
+  }
+
+  setSpeed(mult: number) {
+    this.userSpeed = Math.max(0.5, Math.min(2, mult));
+    this.note(`Playback speed set to ${this.userSpeed}x`);
+    this.bump();
+  }
+
+  setCameraMode(mode: 'auto' | 'establish' | 'close' | 'two' | 'low') {
+    this.cameraMode = mode;
+    if (mode === 'auto') this.shot = { k: 'medium', on: this.present().slice(0, 1) };
+    else this.setShot(this.shot);
+    this.note(`Camera director mode: ${mode}`);
+    this.bump();
+  }
+
+  cycleWeather() {
+    const order: Weather[] = ['clear', 'mist', 'rain', 'storm', 'ash'];
+    const next = order[(order.indexOf(this.env.weather) + 1) % order.length];
+    this.env.weather = next;
+    this.setAmbience();
+    this.note(`Weather steered to ${next}`);
+    this.bump();
+  }
+
+  triggerBearerPower(power: 'solar' | 'aegis' | 'judgment') {
+    if (this.status !== 'playing' || this.powerCd > 0) return;
+    this.powerCd = power === 'judgment' ? 6 : 3.5;
+    this.interventions++;
+    const kael = this.agents.get('kael');
+    const hero = (kael?.active ? kael : [...this.agents.values()].find((a) => a.active)) ?? null;
+    const x = hero?.x ?? 0;
+    const z = hero?.z ?? 0;
+
+    if (power === 'solar') {
+      audio.sfx('burst');
+      this.addFx({ kind: 'ring', x, z, y: 0.2, color: '#ffd27a', dur: 1.2, size: 4.4 });
+      this.addFx({ kind: 'burst', x, z, color: '#ffcf5a', dur: 0.9, size: 2.3 });
+      this.spark(x, 1.3, z, '#ffd27a', 85, 6);
+      this.env.flash = Math.max(this.env.flash, 0.35);
+      if (hero) {
+        hero.aura = { color: '#ffd27a', level: 1.7 };
+        hero.markGlow = 1.4;
+        hero.feel('resolve', 0.9);
+      }
+      this.note('Bearer Intervention: Solar Resonance unleashed');
+    } else if (power === 'aegis') {
+      audio.sfx('crystal');
+      for (const a of this.agents.values()) {
+        if (!a.active || a.id === 'malachar' || a.id.startsWith('soldier')) continue;
+        a.hp = Math.min(1, a.hp + 0.25);
+        a.aura = { color: '#5ef2e4', level: 1.4 };
+        a.feel('resolve', 0.8);
+        this.addFx({ kind: 'ring', x: a.x, z: a.z, y: 0.18, color: '#5ef2e4', dur: 1.3, size: 2.6 });
+      }
+      this.spark(x, 1.4, z, '#5ef2e4', 70, 4.5);
+      this.note('Bearer Intervention: Veil Aegis restored allies');
+    } else {
+      audio.sfx('eclipse');
+      this.slowT = 1.1;
+      this.env.flash = 0.75;
+      this.env.shake = Math.max(this.env.shake, 0.95);
+      this.addFx({ kind: 'pillar', x: 0, z: 0, y: 0, color: '#d58bff', dur: 1.9, size: 2.2 });
+      this.addFx({ kind: 'ring', x: 0, z: 0, y: 0.2, color: '#ffd27a', dur: 1.6, size: 6.5 });
+      this.spark(0, 1.6, 0, '#d58bff', 120, 7.5);
+      this.destroyAt([0, 0], 11);
+      if (this.combat) {
+        this.combat.fighters.forEach((f) => {
+          if (f.side === 0) f.fhp = Math.min(1, f.fhp + 0.18);
+        });
+      }
+      this.note('Bearer Intervention: Eclipse Judgment pillar struck stage');
+    }
+    this.bump();
+  }
   private later(delay: number, fn: () => void) { this.timers.push({ at: this.clock + delay, fn }); }
 
   // ---- fx -------------------------------------------------------------------
@@ -531,7 +624,8 @@ class FilmRuntime {
     if (this.status !== 'playing') return;
     const rawDt = Math.min(raw, 0.1);
     if (this.slowT > 0) this.slowT -= rawDt;
-    this.timeScale = this.slowT > 0 ? 0.35 : 1;
+    if (this.powerCd > 0) this.powerCd = Math.max(0, this.powerCd - rawDt);
+    this.timeScale = (this.slowT > 0 ? 0.35 : 1) * this.userSpeed;
     const dt = rawDt * this.timeScale;
     this.clock += dt; this.totalT += rawDt; this.sceneT += rawDt;
     const rep = this.report[this.scene!.id]; if (rep) rep.actual += rawDt;

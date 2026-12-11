@@ -1,10 +1,10 @@
 {
   "id": "chess-infinity",
   "title": "Chess Infinity",
-  "description": "A premium chess experience with AI opponents, puzzles, training modes, opening studies and timed challenges.",
+  "description": "Grandmaster Legends Edition chess suite featuring 6 AI strength tiers up to ~2350 ELO, 6 reactive Grandmaster Rival NPCs, live Tactical Coach hints & evaluation bar, Hall of Legends historical masterpieces, 30 puzzles, 8 interactive lessons, 18 openings, 8 board themes, and 7 SVG piece sets.",
   "genre": "Strategy",
   "category": "2D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,
@@ -12,11 +12,13 @@
     "Chess",
     "Board",
     "Strategy",
-    "Puzzle"
+    "Puzzle",
+    "Grandmaster"
   ],
   "controls": [
     "Mouse",
-    "Click"
+    "Click",
+    "Keyboard"
   ],
   "status": "playable",
   "developer": "Game Universe",

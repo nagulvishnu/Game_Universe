@@ -159,6 +159,8 @@ export default function App() {
         setOverlay((current) => (current === "garage" ? null : "garage"));
       } else if (e.code === "KeyI") {
         setOverlay((current) => (current === "loadout" ? null : "loadout"));
+      } else if (e.code === "KeyL") {
+        setOverlay((current) => (current === "dossier" ? null : "dossier"));
       } else if (e.code === "Slash" || e.code === "F1") {
         e.preventDefault();
         setOverlay((current) => (current === "help" ? null : "help"));
@@ -268,7 +270,7 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-3 font-mono-ui text-[9px] uppercase tracking-[0.18em] text-zinc-600">
               <span className="flex items-center gap-2"><Check className="h-3 w-3 text-emerald-400" /> Renderer ready · WebGL</span>
               <span className="flex items-center gap-2"><TriangleAlert className="h-3 w-3 text-amber-400" /> Fictional city. Fictional crimes.</span>
-              <span>Build 1.0.4</span>
+              <span>Build 2.0.0 · Syndicate Edition</span>
             </div>
           </div>
         </div>

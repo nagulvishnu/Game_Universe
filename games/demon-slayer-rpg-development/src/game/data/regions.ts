@@ -29,7 +29,7 @@ export const REGIONS: RegionDef[] = [
     id: 'sagiri', name: 'Mount Sagiri', jp: '狭霧山', sub: 'Snowy home of the Kamado family', desc: 'A quiet, snow-dusted mountain where Tanjiro sells charcoal and where Urokodaki trains his pupils.',
     map: [62, 38], unlock: 0, level: 1, hx: 70, hz: 70, hill: 4.5, ground: [0xe8f0f8, 0xb8c8d8], kind: 'snow', sky: { day: [0x6aa0d8, 0xe8f2ff], night: N }, fog: 0.012, weather: 'snow',
     props: [['pine', 90, 14, 68], ['cedar', 26, 22, 68], ['rock', 20, 10, 68], ['house', 1, 0, -26, 0, -26], ['lantern', 3, -4, -20, 4, -20], ['torii', 1, 0, 55, 0, 55]],
-    spawn: { types: ['grunt', 'grunt', 'fast'], night: ['fast', 'brute', 'ambush'], max: 5 }, music: 'calm', amb: 'wind', gates: ['village', 'selection', 'hashira'],
+    spawn: { types: ['grunt', 'grunt', 'fast'], night: ['fast', 'brute', 'ambush'], max: 5 }, music: 'calm', amb: 'wind', gates: ['village', 'selection', 'ubuyashiki', 'hashira'],
     npcs: [{ id: 'urokodaki', name: 'Sakonji Urokodaki', look: 'urokodaki', at: [8, -20], lines: [{ who: 'Urokodaki', text: 'Mount Sagiri teaches patience. Breathe, let the water flow, then strike.' }, { who: 'Urokodaki', text: 'Do not hurry to the next battle. Even a river takes time to carve stone.' }] }],
     collect: { kind: 'feather', n: 4 }, poi: { id: 'poi_sagiri', name: 'Kamado Memorial', at: [-18, -32], text: 'A small grave marker dusted with snow. Someone has left fresh flowers.' }, spawnPt: [0, 20],
   },
@@ -85,9 +85,10 @@ export const REGIONS: RegionDef[] = [
     id: 'butterfly', name: 'Butterfly Mansion', jp: '蝶屋敷', sub: 'Recovery and training', desc: 'A tranquil estate filled with wisteria, medicine and the legendary Insect Hashira.',
     map: [40, 70], unlock: 5, level: 12, hx: 52, hz: 52, hill: 1.2, ground: [0x7ab05a, 0x6a9a4a], kind: 'grass', sky: { day: D, night: N }, fog: 0.007, weather: 'petals',
     props: [['mansion', 1, 0, -20, 0, -20], ['house', 2, -26, -12, 26, -12], ['wisteria', 22, 14, 48], ['sakura', 24, 10, 48], ['lantern', 10, 6, 30], ['bamboo', 40, 28, 50], ['lotus', 1, 0, 0]],
-    spawn: { types: ['grunt', 'fast'], night: ['brute', 'caster'], max: 3 }, music: 'sacred', amb: 'river', gates: ['natagumo', 'train'], pond: { x: 22, z: 18, r: 9 },
+    spawn: { types: ['grunt', 'fast'], night: ['brute', 'caster'], max: 3 }, music: 'sacred', amb: 'river', gates: ['natagumo', 'train', 'ubuyashiki'], pond: { x: 22, z: 18, r: 9 },
     npcs: [
       { id: 'shinobu_npc', name: 'Shinobu Kocho', look: 'shinobu', at: [-6, -2], lines: [{ who: 'Shinobu', text: 'Ara, ara. You are healing quickly. Full-body conditioning is next - I promise it will be gentle.' }] },
+      { id: 'kanao_npc', name: 'Kanao Tsuyuri', look: 'kanao', at: [-14, 8], lines: [{ who: 'Kanao', text: 'Watch my coin toss... No, Tanjiro taught me to listen to my own heart. Spar with me in the Hashira Trials when you are ready.' }] },
       { id: 'aoi', name: 'Aoi Kanzaki', look: 'villager', at: [10, 4], shop: true, lines: [{ who: 'Aoi', text: 'Do not push yourself! Take some medicine, or I will tie you to the bed.' }] },
     ],
     collect: { kind: 'wisteria', n: 5 }, poi: { id: 'poi_but', name: 'Medicinal Garden', at: [-30, 20], text: 'Rows of herbs, each labeled in careful handwriting.' }, spawnPt: [0, 24],
@@ -142,6 +143,18 @@ export const REGIONS: RegionDef[] = [
     spawn: { types: ['brute', 'regen', 'guard', 'caster', 'obi'], night: ['brute', 'regen', 'guard'], max: 6 }, music: 'void', amb: 'wind', gates: ['infinity'],
     npcs: [{ id: 'last', name: 'Corps Survivor', look: 'villager', at: [-8, 12], lines: [{ who: 'Survivor', text: 'Dawn is close. Hold on until the sun reaches him.' }] }],
     collect: { kind: 'scroll', n: 3 }, poi: { id: 'poi_fin', name: 'Memorial Cairn', at: [0, -40], text: 'Stones stacked by those who fought and will not return.' }, spawnPt: [0, 36],
+  },
+  {
+    id: 'ubuyashiki', name: 'Ubuyashiki Sanctuary', jp: '産屋敷邸', sub: 'Sacred Demon Slayer Corps Headquarters', desc: 'A hidden wisteria-cloaked estate where Oyakata-sama presides over the Hashira, Corps archives, and ancestral Nichirin shrines.',
+    map: [44, 52], unlock: 1, level: 5, hx: 58, hz: 58, hill: 1.0, ground: [0x82a866, 0x6a9050], kind: 'grass', sky: { day: [0x5898dc, 0xe8e0ff], night: [0x0e0a24, 0x362052] }, fog: 0.008, weather: 'petals',
+    props: [['mansion', 1, 0, -24, 0, -24], ['shrine', 2, -24, -10, 24, -10], ['shop', 2, -16, 12, 16, 12], ['forge', 1, 22, 4, 22, 4], ['wisteria', 34, 14, 54], ['sakura', 22, 18, 52], ['lantern', 14, -8, -32, 8, 32], ['torii', 2, 0, 44, 0, -44], ['lotus', 1, 0, 0]],
+    spawn: { types: ['grunt', 'fast'], night: ['ambush', 'caster', 'guard'], max: 3 }, music: 'sacred', amb: 'river', gates: ['sagiri', 'butterfly', 'hashira'], pond: { x: -20, z: 16, r: 9 },
+    npcs: [
+      { id: 'oyakata', name: 'Kagaya Ubuyashiki', look: 'ubuyashiki', at: [0, -8], lines: [{ who: 'Kagaya Ubuyashiki', text: 'Welcome home, my dear child. Even if blades shatter, human will is eternal and indestructible.' }, { who: 'Kagaya Ubuyashiki', text: 'Press [V] in battle to awaken the Crimson Nichirin Blade, and consult the Corps Chronicles [L] to study Yoriichi\'s legacy.' }] },
+      { id: 'kotetsu_smith', name: 'Master Kotetsu', look: 'kotetsu', at: [18, 6], smith: true, lines: [{ who: 'Kotetsu', text: 'Our ancestral mechanical doll Yoriichi Type Zero holds six arms and centuries of swordplay! Bring Scarlet Iron Sand and I\'ll temper your Nichirin blade!' }] },
+      { id: 'corps_qm', name: 'Hashira Quartermaster', look: 'merchant', at: [-14, 10], shop: true, lines: [{ who: 'Quartermaster', text: 'Official Corps Headquarters supply depot! Ancestral Crimson Nichirin blades, Demon Slayer Mark amulets, and Tamayo\'s tonics are in stock.' }] },
+    ],
+    collect: { kind: 'wisteria', n: 6 }, poi: { id: 'poi_ubu', name: 'Hashira Garden Stone', at: [0, -16], text: 'Smooth white gravel where the Nine Hashira kneel before Oyakata-sama.' }, spawnPt: [0, 30],
   },
 ];
 

@@ -1,14 +1,14 @@
 {
   "id": "neon-front",
   "title": "Neon Front",
-  "description": "A 2D action shooter. Dash and boost, throw grenades, melee, and spend your charge on an ultimate while the neon front pushes back.",
+  "description": "Top-down 2D cyberpunk action shooter: 9 campaign missions, 7 operatives, 10 weapons, 5 drivable vehicles & mechs, allied Vanguard wingmen, tactical skills, ultimates, and colossal multi-phase bosses.",
   "genre": "Shooter",
   "category": "2D",
   "entry": "dist/index.html",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "developer": "Game Universe",
-  "tags": ["Action", "Shooter", "Dash", "Grenades", "Vehicles"],
-  "controls": ["WASD", "Mouse", "Shift", "Q", "Space", "G", "V"],
+  "tags": ["Action", "Shooter", "Dash", "Grenades", "Vehicles", "Mechs"],
+  "controls": ["WASD", "Mouse", "Shift", "Q", "Space", "F", "G", "V"],
   "featured": true,
   "status": "playable"
 }

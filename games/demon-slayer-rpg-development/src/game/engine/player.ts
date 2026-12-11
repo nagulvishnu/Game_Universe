@@ -29,7 +29,7 @@ export function createPlayer(pos: THREE.Vector3): PlayerRT {
   model.group.position.copy(pos); G.ents.add(model.group);
   const p: PlayerRT = {
     pos: pos.clone(), yaw: 0, vy: 0, onGround: true, hp: stats.maxHp, maxHp: stats.maxHp, sta: stats.maxSta, maxSta: stats.maxSta, breath: stats.maxBreath, maxBreath: stats.maxBreath,
-    ult: 0, maxUlt: 100, state: 'free', t: 0, dur: 0, combo: 0, queued: null, hitMask: 0, invuln: 0, guardT: 0, dodgeT: 0, perfect: 0, cd: {}, cdMax: {}, buffs: { focus: 0, guard: 0, regen: 0, slow: 0 },
+    ult: 0, maxUlt: 100, state: 'free', t: 0, dur: 0, combo: 0, queued: null, hitMask: 0, invuln: 0, guardT: 0, dodgeT: 0, perfect: 0, cd: {}, cdMax: {}, buffs: { focus: 0, guard: 0, regen: 0, slow: 0, crimson: 0 },
     skill: null, skillHit: new Set(), skillTick: 0, skillDir: new THREE.Vector3(0, 0, 1), skillFrom: new THREE.Vector3(), skillTarget: null, stagger: 0, lockId: null, comboT: 0, stats,
     charId: def.id, model, footT: 0, sprinting: false, regenDelay: 0, lastHitT: 99, ultActive: 0, air: false, airAttack: false, heavyDir: 0, moveDir: new THREE.Vector3(), kb: new THREE.Vector3(),
   };
@@ -63,8 +63,8 @@ function findTarget(maxD: number, dir: THREE.Vector3 | null, coneDeg: number): E
 }
 
 function power(mult: number): { dmg: number; crit: boolean } {
-  const p = rt.player!; const prof = useStore.getState().profile; const crit = Math.random() < p.stats.crit + (p.buffs.focus > 0 ? 0.08 : 0);
-  let d = p.stats.atk * mult * mastery(prof, p.charId) * (p.buffs.focus > 0 ? 1.15 : 1) * (0.93 + Math.random() * 0.14); if (crit) d *= p.stats.critDmg; return { dmg: d, crit };
+  const p = rt.player!; const prof = useStore.getState().profile; const crit = Math.random() < p.stats.crit + (p.buffs.focus > 0 ? 0.08 : 0) + (p.buffs.crimson > 0 ? 0.1 : 0);
+  let d = p.stats.atk * mult * mastery(prof, p.charId) * (p.buffs.focus > 0 ? 1.15 : 1) * (p.buffs.crimson > 0 ? 1.28 : 1) * (0.93 + Math.random() * 0.14); if (crit) d *= p.stats.critDmg; return { dmg: d, crit };
 }
 
 function vfxSlash(st: StyleDef, pos: THREE.Vector3, yaw: number, radius: number, arc: number, tilt: number, dir: 1 | -1, y = 1.05) {
@@ -302,6 +302,7 @@ export function updatePlayer(dt: number, realDt: number) {
   // skills
   const tryKey = (codes: string[], fn: () => void) => { if (wasPressed(...codes) && (canAct || p.state === 'attack' || p.state === 'heavy' || p.state === 'skill' && p.t > p.dur * 0.6)) fn(); };
   tryKey(['KeyQ'], () => { if (p.cd.focus > 0) { audio.sfx('deny'); return; } p.buffs.focus = 8; p.cd.focus = 14; p.cdMax.focus = 14; const st = styleOf(); G.fx!.ring(p.pos, 3.5, st.color, 0.7); G.fx!.helix(p.pos.clone(), 1.2, 2.4, st.color, st.core, { turns: 2, life: 0.8, spin: 6 }); audio.sfx('magic'); useStore.getState().toast('Total Concentration Breathing!', 'good'); p.breath = Math.min(p.maxBreath, p.breath + 20); });
+  tryKey(['KeyV'], () => { if (p.cd.crimson > 0) { audio.sfx('deny'); return; } p.buffs.crimson = 10; p.cd.crimson = 22; p.cdMax.crimson = 22; G.fx!.ring(p.pos, 4.2, 0xff2218, 0.8); G.fx!.column(p.pos, 0xff2218, 1.1, 6, 0.7); G.fx!.sparks(T.set(p.pos.x, p.pos.y + 1.1, p.pos.z), 22, 0xff4a22, 7); audio.sfx('fire'); useStore.getState().toast('Crimson Nichirin Blade Awakened! (+28% ATK & Searing Burn)', 'good'); p.ult = Math.min(p.maxUlt, p.ult + 12); });
   tryKey(['KeyE'], () => { const sp = resolveSpecial(def, prof.chapter); if (specialUnlocked(prof, p.charId, sp)) useSkill(sp); else useStore.getState().toast(`Special unlocks at Lv.4`, 'warn'); });
   tryKey(['KeyR'], () => { const ul = resolveUlt(def, prof.chapter); if (specialUnlocked(prof, p.charId, ul)) useSkill(ul); else useStore.getState().toast('Ultimate unlocks at Lv.3', 'warn'); });
   ['Digit1', 'Digit2', 'Digit3', 'Digit4'].forEach((c, i) => tryKey([c], () => { const id = cp.equipped[i]; if (id && cp.unlocked.includes(id)) useSkill(ALL_SKILLS[id]); else useStore.getState().toast('No skill equipped in this slot - open the Skills tab (K).', 'warn'); }));
@@ -333,6 +334,8 @@ export function updatePlayer(dt: number, realDt: number) {
   if (p.state === 'free' && p.regenDelay <= 0) p.breath = Math.min(p.maxBreath, p.breath + (p.stats.breathRegen + (p.buffs.focus > 0 ? 6 : 0)) * dt);
   if (p.sta < 0) p.sta = 0;
   if (p.buffs.focus > 0 && Math.random() < 0.3) { const st = styleOf(); G.fx!.style(st, T.set(p.pos.x + rand(-0.5, 0.5), p.pos.y + rand(0.2, 1.6), p.pos.z + rand(-0.5, 0.5)), 1, 0.4); }
+  if (p.buffs.crimson > 0 && Math.random() < 0.45) { G.fx!.sparks(T.set(p.pos.x + rand(-0.4, 0.4), p.pos.y + rand(0.5, 1.5), p.pos.z + rand(-0.4, 0.4)), 1, 0xff2a1a, 2.5); }
+  p.model?.setCrimsonBlade?.(p.buffs.crimson > 0);
   // air attack plunge
   if (!p.onGround && p.airAttack) { am.pose = 'heavy'; am.pt = 0.7; }
   // physics

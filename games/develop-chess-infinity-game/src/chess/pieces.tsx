@@ -23,6 +23,9 @@ export const PIECE_STYLES: PieceStyle[] = [
   { id: "stone", name: "Ancient Stone", blurb: "Weathered carved granite.", sw: 1.3, tex: true,
     w: { fill: "#d9d5cb", grad: ["#efece4", "#c4bfb2", "#8f897b"], stroke: "#3d3a33", detail: "#4a463e" },
     b: { fill: "#55524d", grad: ["#7a7771", "#4b4843", "#201e1b"], stroke: "#0f0e0c", detail: "#cfc9bb" }, css: "drop-shadow(0 2px 2px rgba(0,0,0,.5))" },
+  { id: "ruby", name: "Imperial Ruby", blurb: "Obsidian & alabaster regalia set with crimson rubies.", sw: 1.4, gem: ["#ff3355", "#ffb703"],
+    w: { fill: "#f7ece1", grad: ["#ffffff", "#f3dede", "#c9a2a8"], stroke: "#4a1220", detail: "#7a1c30" },
+    b: { fill: "#1d1118", grad: ["#562334", "#24111a", "#0b0508"], stroke: "#ff4d6d", detail: "#ffd6df" }, css: "drop-shadow(0 2px 2.5px rgba(0,0,0,.6))" },
 ];
 export const pieceStyleById = (id: string) => PIECE_STYLES.find((s) => s.id === id) ?? PIECE_STYLES[0];
 

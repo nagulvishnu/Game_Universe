@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useStore, type MenuTab } from '../game/store';
 import { CharacterPanel, InventoryPanel, SkillsPanel, SmithPanel } from './panels';
-import { CorpsPanel, JournalPanel, MapPanel } from './panels2';
+import { ChroniclesPanel, CorpsPanel, JournalPanel, MapPanel } from './panels2';
 import { ControlsList, Portrait, SettingsPanel, speakerLook } from './common';
 import { audio } from '../game/audio';
 
-const TABS: [MenuTab, string, string][] = [['character', 'Character', 'Tab'], ['skills', 'Skills', 'K'], ['inventory', 'Inventory', 'I'], ['smith', 'Smith & Shop', 'B'], ['journal', 'Journal', 'J'], ['corps', 'Corps', 'N'], ['map', 'World Map', 'M']];
+const TABS: [MenuTab, string, string][] = [['character', 'Character', 'Tab'], ['skills', 'Skills', 'K'], ['inventory', 'Inventory', 'I'], ['smith', 'Smith & Shop', 'B'], ['journal', 'Journal', 'J'], ['corps', 'Corps', 'N'], ['chronicles', 'Chronicles', 'L'], ['map', 'World Map', 'M']];
 
 export function GameMenu() {
   const tab = useStore((s) => s.menuTab); const setTab = useStore((s) => s.setTab); const close = useStore((s) => s.closeOverlay);
@@ -13,7 +13,7 @@ export function GameMenu() {
     <div className="gm">
       <div className="gm-tabs">{TABS.map(([k, n, key]) => <button key={k} className={`gm-tab ${tab === k ? 'on' : ''}`} onClick={() => { audio.sfx('ui'); setTab(k); }}>{n} <span className="dim small">[{key}]</span></button>)}<button className="btn sm" style={{ marginLeft: 'auto' }} onClick={close}>Close [Esc]</button></div>
       <div className="gm-body">
-        {tab === 'character' && <CharacterPanel />}{tab === 'skills' && <SkillsPanel />}{tab === 'inventory' && <InventoryPanel />}{tab === 'smith' && <SmithPanel />}{tab === 'journal' && <JournalPanel />}{tab === 'corps' && <CorpsPanel />}{tab === 'map' && <MapPanel />}
+        {tab === 'character' && <CharacterPanel />}{tab === 'skills' && <SkillsPanel />}{tab === 'inventory' && <InventoryPanel />}{tab === 'smith' && <SmithPanel />}{tab === 'journal' && <JournalPanel />}{tab === 'corps' && <CorpsPanel />}{tab === 'chronicles' && <ChroniclesPanel />}{tab === 'map' && <MapPanel />}
       </div>
     </div>
   );

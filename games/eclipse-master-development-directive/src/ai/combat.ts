@@ -20,6 +20,9 @@ export const ABILITIES: Record<string, Ability> = {
   gravity_crush: { id: 'gravity_crush', name: 'Gravity Crush', kind: 'aoe', anim: 'cast', dmg: 0.22, cd: 12, color: '#8a2be2', sfx: 'rumble', ult: true },
   spear_thrust: { id: 'spear_thrust', name: 'Spear Thrust', kind: 'melee', anim: 'thrust', dmg: 0.08, cd: 2, color: '#dddddd', sfx: 'slash' },
   soldier_slash: { id: 'soldier_slash', name: 'Slash', kind: 'melee', anim: 'slash_h', dmg: 0.08, cd: 2, color: '#dddddd', sfx: 'slash' },
+  astral_lance: { id: 'astral_lance', name: 'Astral Lance', kind: 'ranged', anim: 'thrust', dmg: 0.14, cd: 2.6, color: '#5ef2e4', sfx: 'magic' },
+  veil_aegis: { id: 'veil_aegis', name: 'Veil Aegis', kind: 'aoe', anim: 'cast', dmg: 0.13, cd: 5.5, color: '#d58bff', sfx: 'crystal' },
+  eclipse_judgment: { id: 'eclipse_judgment', name: 'Eclipse Judgment', kind: 'aoe', anim: 'raise', dmg: 0.25, cd: 11, color: '#ffd27a', sfx: 'burst', ult: true },
 };
 
 export type CombatEvent =

@@ -63,6 +63,7 @@ interface Pickup { x: number; y: number; type: 'coin' | 'hp' | 'ammo' | 'weapon'
 interface Hazard { x: number; y: number; r: number; dps: number; type: 'toxic' | 'lava' | 'energy'; phase: number }
 interface Grenade { x: number; y: number; vx: number; vy: number; t: number; z: number }
 interface Turret { x: number; y: number; life: number; cd: number; ang: number }
+interface Wingman { callsign: string; x: number; y: number; vx: number; vy: number; r: number; ang: number; hp: number; maxHp: number; cd: number; slot: number; elite: boolean; flash: number }
 interface Delayed { t: number; x: number; y: number; r: number; color: string; fn: () => void }
 
 interface BossRt {
@@ -122,6 +123,8 @@ export class Game {
   hazards: Hazard[] = [];
   grenades: Grenade[] = [];
   turrets: Turret[] = [];
+  wingmen: Wingman[] = [];
+  wingmanCd = 0;
   vehicles: Vehicle[] = [];
   delayed: Delayed[] = [];
   ground!: HTMLCanvasElement;
@@ -422,6 +425,33 @@ export class Game {
       hitFlash: 0, vehicle: null, dead: false, footT: 0,
     };
     this.cam.x = this.p.x; this.cam.y = this.p.y;
+    this.spawnWingman(this.char.id === 'valkyrie');
+  }
+
+  spawnWingman(elite = false) {
+    if (this.wingmen.length >= 3) {
+      for (const w of this.wingmen) { w.hp = w.maxHp; w.elite = w.elite || elite; }
+      return;
+    }
+    const slot = this.wingmen.length;
+    const a = (slot * Math.PI * 2) / 3 - 0.8;
+    const x = clamp(this.p.x + Math.cos(a) * 65, 80, this.W - 80);
+    const y = clamp(this.p.y + Math.sin(a) * 65, 80, this.H - 80);
+    const maxHp = elite ? 240 : 165;
+    this.wingmen.push({
+      callsign: elite ? `VALK-${slot + 1}` : `WING-${slot + 1}`,
+      x, y, vx: 0, vy: 0, r: 13, ang: 0, hp: maxHp, maxHp, cd: 0.25, slot, elite, flash: 0,
+    });
+    this.booms.push({ x, y, r: 95, t: 0, max: 0.35, color: elite ? '#ffe066' : '#22d3ee' });
+    this.burst(x, y, 22, 240, 0.45, 4, elite ? '#ffe066' : '#22d3ee');
+  }
+
+  callWingman() {
+    if (this.wingmanCd > 0 || this.p.dead) return;
+    this.wingmanCd = 26 * this.cdMult();
+    this.spawnWingman(this.char.id === 'valkyrie');
+    sfx('skill');
+    this.texts.push({ x: this.p.x, y: this.p.y - 26, s: 'SQUAD REINFORCED!', color: '#22d3ee', size: 15, t: 1.2 });
   }
 
   setBanner(text: string, sub: string, t: number, color = '#fff') {
@@ -901,6 +931,23 @@ export class Game {
         }
         break;
       }
+      case 'mech': {
+        for (const s of [-1, 1]) {
+          const { d: dm, crit } = this.pdmg(d.dmg);
+          const px = -Math.sin(a) * 16 * s, py = Math.cos(a) * 16 * s;
+          const ang = a + rand(-0.035, 0.035);
+          this.mkBullet({ x: ox + px, y: oy + py, vx: Math.cos(ang) * 960, vy: Math.sin(ang) * 960, friendly: true, dmg: dm, crit, life: 0.95, color: '#ffe066', r: 4.5, pierce: 2 });
+        }
+        v.shots++;
+        sfx('rifle');
+        this.shake = Math.max(this.shake, 3);
+        if (v.shots % 9 === 0) {
+          const { d: dm2 } = this.pdmg(78);
+          this.mkBullet({ x: ox, y: oy, vx: Math.cos(a) * 680, vy: Math.sin(a) * 680, friendly: true, dmg: dm2, life: 1.4, color: '#e879f9', r: 7, explode: 105, kind: 'plasma', slow: 1.5 });
+          sfx('vortex');
+        }
+        break;
+      }
     }
   }
 
@@ -989,6 +1036,20 @@ export class Game {
         this.burst(p.x, p.y, 50, 500, 0.7, 7, '#ff7a2a');
         break;
       }
+      case 'valkyrie': {
+        p.hp = Math.min(p.maxHp, p.hp + 35);
+        p.buffs.shield = Math.max(p.buffs.shield, 3.5);
+        p.buffs.adren = Math.max(p.buffs.adren, 4.5);
+        for (const w of this.wingmen) w.hp = Math.min(w.maxHp, w.hp + 60);
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < 260) this.hurtEnemy(e, this.pdmg(58).d, { shock: 0.8, kx: ((e.x - p.x) / (d || 1)) * 520, ky: ((e.y - p.y) / (d || 1)) * 520 });
+        }
+        this.booms.push({ x: p.x, y: p.y, r: 260, t: 0, max: 0.45, color: '#ffe066' });
+        this.burst(p.x, p.y, 36, 360, 0.6, 5, '#ffe066');
+        break;
+      }
     }
     p.skillCd = cd;
     sfx('skill');
@@ -1043,6 +1104,16 @@ export class Game {
             },
           });
         }
+        break;
+      }
+      case 'valkyrie': {
+        this.spawnWingman(true);
+        const baseA = Math.atan2(this.mouseW.y - p.y, this.mouseW.x - p.x);
+        for (const off of [-0.22, 0, 0.22]) {
+          this.fireRail(p.x, p.y, baseA + off, 210);
+        }
+        sfx('rail');
+        this.shake = Math.max(this.shake, 12);
         break;
       }
     }
@@ -1108,6 +1179,7 @@ export class Game {
     p.meleeCd = Math.max(0, p.meleeCd - dt);
     p.meleeT = Math.max(0, p.meleeT - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt);
+    this.wingmanCd = Math.max(0, this.wingmanCd - dt);
     for (const k of Object.keys(p.buffs) as (keyof Player['buffs'])[]) p.buffs[k] = Math.max(0, p.buffs[k] - dt);
     if (p.grenades < 3) { p.grenT += dt; if (p.grenT > 14) { p.grenT = 0; p.grenades++; } }
     this.comboT -= dt;
@@ -1215,6 +1287,7 @@ export class Game {
 
     if (pr.has('Space')) this.useUlt();
     if (pr.has('KeyG')) this.throwGrenade();
+    if (pr.has('KeyF')) this.callWingman();
 
     // enter / exit vehicle
     if (pr.has('KeyE')) {
@@ -1237,6 +1310,7 @@ export class Game {
     if (pr.has('KeyR')) this.startReload();
     if (pr.has('ShiftLeft') || pr.has('ShiftRight')) this.doDash(ix, iy);
     for (let i = 1; i <= 9; i++) if (pr.has('Digit' + i)) this.selectWeapon(i - 1);
+    if (pr.has('Digit0')) this.selectWeapon(9);
 
     const up = this.save.upgrades;
     let sp = this.char.speed * (1 + 0.05 * up.speed) * (p.buffs.adren > 0 ? 1.35 : 1) * (p.buffs.rage > 0 ? 1.2 : 1) * (p.buffs.haz > 0 ? 0.6 : 1);
@@ -1797,7 +1871,42 @@ export class Game {
         }
       }
     }
-    // melee-range shield aura nothing
+    // allied Vanguard wingmen AI
+    for (let i = this.wingmen.length - 1; i >= 0; i--) {
+      const w = this.wingmen[i];
+      w.cd -= dt;
+      w.flash = Math.max(0, w.flash - dt);
+      w.hp = Math.min(w.maxHp, w.hp + 2.5 * dt);
+      const formAng = this.time * 0.55 + (w.slot * Math.PI * 2) / 3;
+      const gx = clamp(p.x + Math.cos(formAng) * 84, 60, this.W - 60);
+      const gy = clamp(p.y + Math.sin(formAng) * 84, 60, this.H - 60);
+      const dx = gx - w.x, dy = gy - w.y, dist = Math.hypot(dx, dy);
+      const sp = dist > 260 ? 340 : dist > 24 ? 225 : 0;
+      const tvx = dist > 1 ? (dx / dist) * sp : 0;
+      const tvy = dist > 1 ? (dy / dist) * sp : 0;
+      w.vx += (tvx - w.vx) * Math.min(1, 9 * dt);
+      w.vy += (tvy - w.vy) * Math.min(1, 9 * dt);
+      this.moveCircle(w, w.vx * dt, w.vy * dt);
+
+      const tgt = this.nearestEnemy(w.x, w.y, 560);
+      if (tgt) {
+        w.ang = Math.atan2(tgt.y - w.y, tgt.x - w.x);
+        if (w.cd <= 0) {
+          w.cd = w.elite ? 0.22 : 0.32;
+          const mult = this.char.id === 'valkyrie' ? 1.3 : 1;
+          const { d, crit } = this.pdmg((w.elite ? 22 : 15) * mult);
+          const a = w.ang + rand(-0.04, 0.04);
+          this.mkBullet({
+            x: w.x + Math.cos(a) * 18, y: w.y + Math.sin(a) * 18,
+            vx: Math.cos(a) * 920, vy: Math.sin(a) * 920,
+            friendly: true, dmg: d, crit, life: 0.75,
+            color: w.elite ? '#ffe066' : '#22d3ee', r: w.elite ? 4 : 3.2, pierce: w.elite ? 2 : 1,
+          });
+        }
+      } else if (Math.hypot(w.vx, w.vy) > 20) {
+        w.ang = Math.atan2(w.vy, w.vx);
+      }
+    }
   }
 
   updatePickups(dt: number) {
@@ -1931,7 +2040,8 @@ export class Game {
     // boss telegraphs
     if (this.boss && !this.boss.dead && this.boss.boss) this.drawBossTelegraph(g, this.boss);
 
-    // player (on foot)
+    // player (on foot) & Vanguard wingmen
+    for (const w of this.wingmen) if (vis(w.x, w.y, 50)) this.drawWingman(g, w);
     if (!this.p.vehicle) this.drawPlayer(g);
 
     // flying vehicles
@@ -2174,6 +2284,24 @@ export class Game {
     }
   }
 
+  drawWingman(g: CanvasRenderingContext2D, w: Wingman) {
+    const col = w.elite ? '#ffe066' : '#22d3ee';
+    const body = w.elite ? '#6b4f08' : '#0e4f66';
+    g.save(); g.translate(w.x, w.y);
+    g.fillStyle = 'rgba(0,0,0,0.32)'; g.beginPath(); g.ellipse(3, 5, 14, 10, 0, 0, 7); g.fill();
+    g.strokeStyle = w.elite ? 'rgba(255,224,102,0.45)' : 'rgba(34,211,238,0.4)';
+    g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, 18, 0, 7); g.stroke();
+    g.rotate(w.ang);
+    g.fillStyle = '#1e293b'; g.fillRect(6, -3, 20, 6);
+    g.fillStyle = col; g.fillRect(22, -2, 5, 4);
+    g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, 9.5, 14, 0, 0, 7); g.fill();
+    g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    g.fillStyle = w.flash > 0 ? '#fff' : col; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill();
+    g.fillStyle = '#0f172a'; g.beginPath(); g.ellipse(3.5, 0, 3.2, 5, 0, 0, 7); g.fill();
+    g.restore();
+    this.txt(g, w.callsign, w.x, w.y - 20, 9, col, 'center');
+  }
+
   drawAllyTurret(g: CanvasRenderingContext2D, t: Turret) {
     g.save(); g.translate(t.x, t.y);
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(3, 4, 18, 14, 0, 0, 7); g.fill();
@@ -2225,6 +2353,17 @@ export class Game {
         g.fillStyle = c2; g.fillRect(-42, -8, 4, 16);
         g.fillStyle = '#333'; g.fillRect(8, -20, 14, 4); g.fillRect(8, 16, 14, 4);
         break;
+      case 'mech': {
+        const stride = Math.sin(this.time * 10) * (Math.hypot(v.vx, v.vy) > 25 ? 6 : 0);
+        g.fillStyle = '#222';
+        g.fillRect(-10 + stride, -26, 20, 10);
+        g.fillRect(-10 - stride, 16, 20, 10);
+        g.fillStyle = c2; g.beginPath(); g.roundRect(-22, -20, 44, 40, 9); g.fill();
+        g.fillStyle = c1; g.beginPath(); g.roundRect(-18, -16, 36, 32, 7); g.fill();
+        g.fillStyle = '#0f172a'; g.beginPath(); g.roundRect(-4, -9, 16, 18, 4); g.fill();
+        g.fillStyle = '#e879f9'; g.fillRect(6, -6, 4, 12);
+        break;
+      }
     }
     g.rotate(-v.angle);
     // turret
@@ -2239,6 +2378,9 @@ export class Game {
       g.fillStyle = '#222'; g.fillRect(8, -11, 18, 4); g.fillRect(8, 7, 18, 4);
     } else if (d.id === 'heli') {
       g.fillStyle = '#222'; g.fillRect(10, -3, 24, 6);
+    } else if (d.id === 'mech') {
+      g.fillStyle = '#1e293b'; g.fillRect(4, -20, 26, 7); g.fillRect(4, 13, 26, 7);
+      g.fillStyle = '#ffe066'; g.fillRect(26, -19, 5, 5); g.fillRect(26, 14, 5, 5);
     }
     g.rotate(-v.aim);
     if (d.id === 'heli') {
@@ -2520,6 +2662,7 @@ export class Game {
       if (e.type === 'boss') { g.fillStyle = '#ff2a2a'; g.beginPath(); g.arc(mx + e.x * k, my + e.y * k, 5, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); }
       else { g.fillStyle = e.elite ? '#ffd24a' : '#ff5a5a'; g.fillRect(mx + e.x * k - 1.5, my + e.y * k - 1.5, 3, 3); }
     }
+    for (const w of this.wingmen) { g.fillStyle = '#34d399'; g.beginPath(); g.arc(mx + w.x * k, my + w.y * k, 2.6, 0, 7); g.fill(); }
     g.fillStyle = '#fff'; g.beginPath(); g.arc(mx + p.x * k, my + p.y * k, 3.5, 0, 7); g.fill();
     g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1;
     g.strokeRect(mx + (this.cam.x - sw / this.zoom / 2) * k, my + (this.cam.y - sh / this.zoom / 2) * k, (sw / this.zoom) * k, (sh / this.zoom) * k);
@@ -2536,6 +2679,7 @@ export class Game {
       { key: 'SPACE', label: 'ULT', icon: '⭐', cd: p.ult >= 100 ? 0 : (100 - p.ult) / 100 * 10, max: 10, color: '#d98cff' },
       { key: 'G', label: 'Grenade', icon: '💣', cd: p.grenades > 0 ? 0 : 1, max: 1, color: '#ffb347', extra: 'x' + p.grenades },
       { key: 'V', label: 'Melee', icon: '🗡️', cd: p.vehicle ? 99 : p.meleeCd, max: 0.5, color: '#fff' },
+      { key: 'F', label: 'Squad', icon: '🦅', cd: this.wingmanCd, max: 26 * this.cdMult(), color: '#34d399', extra: 'x' + this.wingmen.length },
     ];
     slots.forEach((s, i) => {
       const x = bx + i * (sz + 8);
@@ -2557,8 +2701,8 @@ export class Game {
     if (!p.vehicle) {
       const n = p.weapons.length, ws = 54, gap = 6;
       const totalW = n * ws + (n - 1) * gap;
-      let wx = sw / 2 - totalW / 2 + 70;
-      if (wx < bx + 5 * (sz + 8) + 6) wx = bx + 5 * (sz + 8) + 6;
+      let wx = sw / 2 - totalW / 2 + 100;
+      if (wx < bx + 6 * (sz + 8) + 6) wx = bx + 6 * (sz + 8) + 6;
       const wy = sh - 70;
       p.weapons.forEach((s, i) => {
         const w = WEAPONS[s.id];

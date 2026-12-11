@@ -1,12 +1,14 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "eclipse-last-awakening",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "./node_modules/.bin/esbuild src/__tests__/eclipse.test.ts --bundle --platform=node --format=esm --outfile=/tmp/eclipse.test.mjs && node --test /tmp/eclipse.test.mjs",
+    "check": "npm run test && npx tsc --noEmit"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

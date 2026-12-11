@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { Chess } from "chess.js";
-import { PUZZLES, LESSONS, OPENINGS, OPERA_GAME } from "../data";
+import { PUZZLES, LESSONS, OPENINGS, OPERA_GAME, MASTERPIECES } from "../data";
+import { AI_LEVELS, GM_RIVALS, rivalById } from "../levels";
+import { BOARD_THEMES, themeById } from "../themes";
+import { PIECE_STYLES, pieceStyleById } from "../pieces";
+import { moveForLevel } from "../engine/handler";
 import { Position, mateMoves, mateDistance, rootScores, moveToUci } from "../engine/core";
 
 describe("puzzles", () => {
@@ -62,4 +66,27 @@ describe("training lessons", () => {
 describe("openings", () => {
   for (const o of OPENINGS) it(`${o.name} line is legal`, () => { const c = new Chess(); for (const m of o.moves) c.move(m); expect(c.history().length).toBe(o.moves.length); });
   it("Opera game is legal and ends in mate", () => { const c = new Chess(); OPERA_GAME.forEach((m) => c.move(m)); expect(c.isCheckmate()).toBe(true); });
+});
+
+describe("v2.0.0 Grandmaster Rivals, Masterpieces & Cosmetics", () => {
+  it("verifies all 3 Immortal Masterpieces end in legal checkmate", () => {
+    expect(MASTERPIECES.length).toBe(3);
+    for (const mp of MASTERPIECES) {
+      const c = new Chess();
+      for (const m of mp.moves) c.move(m);
+      expect(c.isCheckmate()).toBe(true);
+    }
+  });
+
+  it("verifies Level 6 Grandmaster engine search, 6 Rival personas, 8 board themes, and 7 piece sets", () => {
+    expect(AI_LEVELS.length).toBe(6);
+    expect(GM_RIVALS.length).toBe(6);
+    expect(rivalById("kasparov")?.aiLevel).toBe(6);
+    const res = moveForLevel("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", 6, 300);
+    expect(res.uci).toBe("a1a8");
+    expect(BOARD_THEMES.length).toBe(8);
+    expect(themeById("obsidian").name).toBe("Obsidian Crimson");
+    expect(PIECE_STYLES.length).toBe(7);
+    expect(pieceStyleById("ruby").name).toBe("Imperial Ruby");
+  });
 });

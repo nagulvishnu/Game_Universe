@@ -83,7 +83,7 @@ export function Portrait({ look, color = 0x4ab4ff, size = 120, name }: { look: L
 export function speakerLook(name: string): { look: Look; color: number } | null {
   const n = name.toLowerCase(); if (n === 'narrator') return null;
   for (const c of CHARACTERS) if (n.includes(c.name.split(' ')[0].toLowerCase()) || n.includes(c.name.split(' ')[1]?.toLowerCase() ?? '@@')) return { look: c.look, color: STYLES[c.style].color };
-  const map: [string, string][] = [['urokodaki', 'urokodaki'], ['sakonji', 'urokodaki'], ['hanako', 'child'], ['tamayo', 'tamayo'], ['muzan', 'muzan'], ['stranger', 'muzan'], ['haganezuka', 'smith'], ['hotaru', 'smith'], ['merchant', 'merchant'], ['vendor', 'merchant'], ['nezuko', 'nezuko']];
+  const map: [string, string][] = [['urokodaki', 'urokodaki'], ['sakonji', 'urokodaki'], ['hanako', 'child'], ['tamayo', 'tamayo'], ['muzan', 'muzan'], ['stranger', 'muzan'], ['haganezuka', 'smith'], ['hotaru', 'smith'], ['kotetsu', 'kotetsu'], ['ubuyashiki', 'ubuyashiki'], ['kagaya', 'ubuyashiki'], ['oyakata', 'ubuyashiki'], ['merchant', 'merchant'], ['quartermaster', 'merchant'], ['vendor', 'merchant'], ['nezuko', 'nezuko']];
   for (const [k, v] of map) if (n.includes(k)) return { look: NPC_LOOKS[v], color: 0xc0c0d0 };
   for (const b of Object.values(BOSSES)) if (n.includes(b.name.split(' ')[0].toLowerCase())) return { look: b.look, color: b.color };
   return { look: NPC_LOOKS.villager, color: 0xc0c0d0 };
@@ -94,8 +94,8 @@ export function Bar({ v, max, color, h = 10 }: { v: number; max: number; color: 
 }
 
 export const CONTROLS: [string, string][] = [['W A S D', 'Move'], ['Mouse / Arrows', 'Camera'], ['Left Click', 'Light attack combo'], ['Right Click', 'Heavy attack'], ['Space', 'Dodge (perfect dodge = slow-mo)'], ['Shift', 'Sprint (running attack)'],
-  ['X', 'Jump (attack midair to plunge)'], ['C (hold)', 'Guard — tap just before impact to Parry'], ['Q', 'Total Concentration Breathing'], ['E', 'Special technique'], ['R', 'Ultimate (needs full gauge)'], ['1 – 4', 'Equipped breathing forms'],
-  ['F', 'Target lock'], ['G', 'Interact / Talk / Travel'], ['H', 'Quick-heal'], ['Tab', 'Character'], ['K', 'Skills'], ['I', 'Inventory'], ['B', 'Swordsmith & Shop'], ['J', 'Journal'], ['M', 'World Map'], ['N', 'Corps Rank'], ['Esc', 'Pause']];
+  ['X', 'Jump (attack midair to plunge)'], ['C (hold)', 'Guard — tap just before impact to Parry'], ['Q', 'Total Concentration Breathing'], ['V', 'Crimson Nichirin Blade (+28% ATK & Burn)'], ['E', 'Special technique'], ['R', 'Ultimate (needs full gauge)'], ['1 – 4', 'Equipped breathing forms'],
+  ['F', 'Target lock'], ['G', 'Interact / Talk / Travel'], ['H', 'Quick-heal'], ['Tab', 'Character'], ['K', 'Skills'], ['I', 'Inventory'], ['B', 'Swordsmith & Shop'], ['J', 'Journal'], ['L', 'Corps Chronicles'], ['M', 'World Map'], ['N', 'Corps Rank'], ['Esc', 'Pause']];
 
 export function SettingsPanel() {
   const s = useStore((x) => x.profile.settings); const set = useStore((x) => x.setSettings);

@@ -70,8 +70,9 @@ export default function GameView({ charId, levelIdx, save, onEnd, onQuit, onRest
                 ['Space', 'Ultimate (when charged)'],
                 ['G', 'Throw grenade'],
                 ['V', 'Melee (deflects bullets)'],
-                ['E', 'Enter / exit vehicle'],
-                ['1-9 / Wheel', 'Switch weapon'],
+                ['F', 'Call Vanguard Wingman'],
+                ['E', 'Enter / exit vehicle or mech'],
+                ['1-0 / Wheel', 'Switch weapon'],
                 ['Esc', 'Pause'],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center gap-2">

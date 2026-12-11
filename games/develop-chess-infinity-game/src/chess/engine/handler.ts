@@ -11,7 +11,7 @@ const clampCp = (s: number) => Math.max(-1500, Math.min(1500, s));
 export const isMateScore = (s: number) => Math.abs(s) > MATE - 200;
 
 export function moveForLevel(fen: string, levelId: number, timeCap?: number): EvalResult {
-  const lvl = AI_LEVELS[Math.max(0, Math.min(4, levelId - 1))];
+  const lvl = AI_LEVELS[Math.max(0, Math.min(AI_LEVELS.length - 1, levelId - 1))];
   const pos = Position.fromFen(fen);
   const legal = pos.legal();
   if (legal.length === 0) return { uci: null, score: 0, depth: 0 };

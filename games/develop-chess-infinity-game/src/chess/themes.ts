@@ -38,6 +38,10 @@ export const BOARD_THEMES: BoardTheme[] = [
   { id: "minimal", name: "Minimal Tournament", blurb: "Clean, high-contrast and distraction-free.", light: "#eeeed2", dark: "#769656",
     frame: "#2d2b28", page: "radial-gradient(1000px 600px at 50% 0%, #3a3835 0%, #1f1e1c 70%, #151413 100%)",
     accent: "#bacb44", accent2: "#769656", lastMove: "rgba(255,255,0,.4)", select: "rgba(20,85,30,.5)", coordLight: "#769656", coordDark: "#eeeed2", pieces: "minimal", fx: "fx-minimal" },
+  { id: "obsidian", name: "Obsidian Crimson", blurb: "Volcanic slate squares with imperial ruby trim.", light: "#3a353b", dark: "#161218",
+    lightBg: "linear-gradient(135deg,#433d45,#302b32)", darkBg: "linear-gradient(135deg,#1d1720,#110d13)",
+    frame: "#d63b52", page: "radial-gradient(1000px 650px at 20% 0%, #441624 0%, #16090e 65%, #090407 100%)",
+    accent: "#ff4d6d", accent2: "#ffb703", lastMove: "rgba(255,77,109,.38)", select: "rgba(255,183,3,.58)", coordLight: "#161218", coordDark: "#ff758f", pieces: "ruby", fx: "fx-gold" },
 ];
 
 export const themeById = (id: string) => BOARD_THEMES.find((t) => t.id === id) ?? BOARD_THEMES[0];

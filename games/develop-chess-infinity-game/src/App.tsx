@@ -11,6 +11,7 @@ import { GameScreen } from "./screens/GameScreen";
 import { Puzzles } from "./screens/Puzzles";
 import { Training } from "./screens/Training";
 import { Openings } from "./screens/Openings";
+import { Legends } from "./screens/Legends";
 import { Stats } from "./screens/Stats";
 import { Settings } from "./screens/Settings";
 import "./chess/board.css";
@@ -21,7 +22,7 @@ export type Route =
   | { name: "setup"; kind: "local" | "ai" | "time"; blindfold?: boolean }
   | { name: "game"; cfg: GameConfig; n: number }
   | { name: "puzzles"; mode: "library" | "daily" | "rush" | "survival" }
-  | { name: "training" } | { name: "openings" } | { name: "stats" } | { name: "settings" };
+  | { name: "training" } | { name: "openings" } | { name: "legends" } | { name: "stats" } | { name: "settings" };
 
 export default function App() {
   const settings = useStore((s) => s.settings);
@@ -59,6 +60,7 @@ export default function App() {
       {route.name === "puzzles" && <Puzzles key={route.mode} mode={route.mode} back={menu} />}
       {route.name === "training" && <Training back={menu} />}
       {route.name === "openings" && <Openings back={menu} />}
+      {route.name === "legends" && <Legends back={menu} start={newGame} />}
       {route.name === "stats" && <Stats back={menu} />}
       {route.name === "settings" && <Settings back={menu} />}
     </div>

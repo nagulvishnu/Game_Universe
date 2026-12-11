@@ -14,10 +14,16 @@ const G = {
   cap: new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
 };
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
-const texCache = new Map<string, THREE.CanvasTexture>();
+const texCache = new Map<string, THREE.Texture>();
 
-function patternTex(kind: string, c1: number, c2: number) {
+function patternTex(kind: string, c1: number, c2: number): THREE.Texture {
   const key = `${kind}-${c1}-${c2}`; const hit = texCache.get(key); if (hit) return hit;
+  if (typeof document === 'undefined') {
+    const dt = new THREE.DataTexture(Uint8Array.from([(c1 >> 16) & 255, (c1 >> 8) & 255, c1 & 255, 255]), 1, 1);
+    dt.needsUpdate = true;
+    texCache.set(key, dt);
+    return dt;
+  }
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d')!;
   g.fillStyle = hex(c1); g.fillRect(0, 0, 64, 64); g.fillStyle = hex(c2);
   if (kind === 'checker') { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if ((x + y) % 2) g.fillRect(x * 16, y * 16, 16, 16); }
@@ -192,16 +198,23 @@ export function buildRig(look: Look, o: RigOpts = {}): RigHandle {
 
   // ---- sword(s)
   const swordTip = new THREE.Object3D(); let swordGroup: THREE.Group | null = null; let sword2: THREE.Group | null = null;
+  const crimsonMeshes: THREE.Object3D[] = [];
   const bladeCol = o.blade ?? 0x9aa4b0; const glow = o.glow ?? bladeCol; const wk = o.weapon ?? 'sword';
   const mkSword = (arm: THREE.Group, withTip: boolean) => {
     const g = grp(arm, [0, -0.64, 0.03]); g.rotation.x = 2.0;
     const len = wk === 'whip' ? 1.5 : wk === 'cleaver' ? 0.8 : 1.0; const wd = wk === 'cleaver' ? 0.12 : wk === 'whip' ? 0.025 : 0.045;
     P(g, G.cyl, 0x1a1418, [0, 0.07, 0], [0.022, 0.1, 0.022], undefined, { noOut: true });
-    P(g, G.cyl, wk === 'whip' ? 0xd0a040 : 0xc8a850, [0, 0.18, 0], [0.065, 0.014, 0.065], undefined, { noOut: true });
+    P(g, G.cyl, wk === 'whip' ? 0xd0a040 : 0xc8a850, [0, 0.18, 0], [0.068, 0.015, 0.068], undefined, { noOut: true });
+    P(g, G.torus, 0xffd268, [0, 0.182, 0], [0.055, 0.055, 0.055], [Math.PI / 2, 0, 0], { noOut: true });
     const blade = P(g, G.box, bladeCol, [0, 0.2 + len / 2, 0], [wd, len, 0.014], undefined, { noOut: true });
     if (wk === 'serrated') for (let i = 0; i < 5; i++) P(g, G.cone, bladeCol, [0.03, 0.4 + i * 0.16, 0], [0.03, 0.07, 0.014], [0, 0, -Math.PI / 2], { noOut: true });
     const em = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
     em.scale.set(wd * 1.8, len * 1.02, 0.03); em.position.set(0, 0.2 + len / 2, 0); g.add(em); mats.push(em.material as THREE.Material);
+    const crimCore = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: 0xff2218, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false }));
+    crimCore.scale.set(wd * 2.3, len * 1.05, 0.045); crimCore.position.set(0, 0.2 + len / 2, 0); crimCore.visible = false; g.add(crimCore); mats.push(crimCore.material as THREE.Material);
+    const crimRing = new THREE.Mesh(G.torus, new THREE.MeshBasicMaterial({ color: 0xff5a22, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    crimRing.scale.set(0.09, 0.09, 0.09); crimRing.rotation.x = Math.PI / 2; crimRing.position.set(0, 0.24, 0); crimRing.visible = false; g.add(crimRing); mats.push(crimRing.material as THREE.Material);
+    crimsonMeshes.push(crimCore, crimRing);
     void blade;
     if (wk === 'flail') { P(g, G.sphere, 0x666670, [0, 0.4 + len, 0], [0.16, 0.16, 0.16]); }
     if (withTip) { swordTip.position.set(0, 0.2 + len, 0); g.add(swordTip); }
@@ -224,6 +237,7 @@ export function buildRig(look: Look, o: RigOpts = {}): RigHandle {
   const handle: RigHandle = {
     group: root, anim, swordTip,
     setSwordVisible(v) { if (swordGroup) swordGroup.visible = v; if (sword2) sword2.visible = v; },
+    setCrimsonBlade(v) { crimsonMeshes.forEach((cm) => { cm.visible = v; }); },
     flash(v) { flashTarget = v; },
     update(dt, time) {
       const a = anim; const pt = a.pt;
@@ -280,6 +294,7 @@ export function buildRig(look: Look, o: RigOpts = {}): RigHandle {
       // cloth
       const sw = 0.08 + w * 0.5 + Math.sin(time * 2 + phase * 0.3) * 0.03 + (a.pose === 'attack' || a.pose === 'skill' ? 0.4 : 0);
       if (haoriBack) haoriBack.rotation.x = sw; if (haoriL) haoriL.rotation.x = -sw * 0.25; if (haoriR) haoriR.rotation.x = -sw * 0.25;
+      crimsonMeshes.forEach((cm, idx) => { if (cm.visible && idx % 2 === 1) cm.rotation.z = time * 6; });
       const hd = (root.userData as { hands?: THREE.Group }).hands; if (hd) { hd.rotation.y += dt * 0.8; hd.position.y = 1.3 + Math.sin(time * 2) * 0.1; }
       // face
       blinkT -= dt; if (blinkT < 0) { blink = 0.12; blinkT = 2 + Math.random() * 3.5; } blink = Math.max(0, blink - dt);

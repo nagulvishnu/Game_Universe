@@ -90,13 +90,14 @@ function cone(parent: THREE.Object3D, material: THREE.Material, r: number, h: nu
 
 const FACADES: Record<string, THREE.MeshStandardMaterial> = {};
 
-function facade(style: "downtown" | "neon" | "harbor" | "industrial") {
+function facade(style: "downtown" | "neon" | "harbor" | "industrial" | "skyport") {
   if (FACADES[style]) return FACADES[style];
   const config = {
     downtown: { base: "#111c2b", lit: "#ffdca8", density: 0.44, metal: 0.55, rough: 0.4 },
     neon: { base: "#1b1124", lit: "#ff69cf", density: 0.5, metal: 0.45, rough: 0.45 },
     harbor: { base: "#1d262b", lit: "#ffcf8e", density: 0.3, metal: 0.3, rough: 0.65 },
     industrial: { base: "#24241f", lit: "#ffc46b", density: 0.22, metal: 0.25, rough: 0.75 },
+    skyport: { base: "#0b1e29", lit: "#00f5d4", density: 0.48, metal: 0.72, rough: 0.26 },
   }[style];
   const tex = makeWindowTexture(config.base, config.lit, config.density).clone();
   tex.needsUpdate = true;
@@ -115,10 +116,20 @@ function facade(style: "downtown" | "neon" | "harbor" | "industrial") {
 }
 
 function signTexture(text: string, color: string, sub?: string, bg = "#080a10") {
+  if (typeof document === "undefined") {
+    const tex = new THREE.DataTexture(new Uint8Array([16, 28, 36, 255]), 1, 1);
+    tex.needsUpdate = true;
+    return tex;
+  }
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 256;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) {
+    const tex = new THREE.DataTexture(new Uint8Array([16, 28, 36, 255]), 1, 1);
+    tex.needsUpdate = true;
+    return tex;
+  }
   const grad = ctx.createLinearGradient(0, 0, 512, 256);
   grad.addColorStop(0, bg);
   grad.addColorStop(1, "#111624");
@@ -649,6 +660,36 @@ export function buildCity(scene: THREE.Scene): CityWorld {
         addStreetLight(cx + 15, cz - 15);
         if (RND() < 0.4) {
           box(group, mat("#8a929b", { metalness: 0.8 }), 1.4, 0.5, 0.5, cx - 14, 1.2, cz + 15);
+        }
+      }
+
+      // ------------------------- skyport -------------------------
+      if (district === "skyport") {
+        const cyanRing = mat("#00f5d4", { emissive: "#00f5d4", emissiveIntensity: 1.5 });
+        if (bx === 8 && bz === 0) {
+          // Aegis Skyport Terminal + Prototype Pad
+          box(group, facade("skyport"), 28, 16, 16, cx, 8.3, cz - 8, true);
+          box(group, cyanRing, 28.6, 0.25, 16.6, cx, 16.5, cz - 8);
+          addCollider(cx, cz - 8, 28, 16, 16);
+          cylinder(group, mat("#16222c", { metalness: 0.7, roughness: 0.35 }), 9.5, 0.26, cx, 0.2, cz + 9);
+          cylinder(group, cyanRing, 8.6, 0.08, cx, 0.36, cz + 9);
+          const stex = signTexture("AEGIS SKYPORT", "#00f5d4", "PAD 4 · PROTOTYPE OPS", "#06131a");
+          const ssign = new THREE.Mesh(
+            new THREE.PlaneGeometry(15, 7),
+            new THREE.MeshStandardMaterial({ map: stex, emissiveMap: stex, emissive: "#ffffff", emissiveIntensity: 1.2, side: THREE.DoubleSide })
+          );
+          ssign.position.set(cx, 12.2, cz + 0.2);
+          group.add(ssign);
+        } else {
+          const H = rand(34, 68);
+          const tw = rand(18, 24);
+          const td = rand(18, 24);
+          box(group, facade("skyport"), tw, H, td, cx, H / 2 + 0.3, cz, true);
+          box(group, cyanRing, tw + 0.5, 0.28, td + 0.5, cx, H + 0.45, cz);
+          cylinder(group, mat("#243746", { metalness: 0.8 }), 0.35, 9, cx, H + 4.8, cz);
+          box(group, cyanRing, 0.8, 0.8, 0.8, cx, H + 9.4, cz);
+          addCollider(cx, cz, tw, td, H);
+          addStreetLight(cx + 16, cz - 16);
         }
       }
     }

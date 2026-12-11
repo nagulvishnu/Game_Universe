@@ -104,6 +104,7 @@ export function damageEnemy(e: EnemyRT, dmgIn: number, o: DmgOpts = {}): number 
   // resource gain
   p.breath = Math.min(p.maxBreath, p.breath + (o.skill ? 2 : 6)); p.ult = Math.min(p.maxUlt, p.ult + (o.skill ? 1.5 : 4) + (e.boss ? 1 : 0)); p.regenDelay = 1.2;
   if (p.stats.steal > 0) p.hp = Math.min(p.maxHp, p.hp + dmg * p.stats.steal);
+  if (p.buffs.crimson > 0) { addStatus(e, 'burn'); e.posture += 10; fxm.sparks(top, 8, 0xff2218, 7); }
   if (p.stats.burn && Math.random() < 0.35) addStatus(e, 'burn'); if (p.stats.poison && Math.random() < 0.35) addStatus(e, 'poison');
   addStatus(e, o.status);
   // knockback

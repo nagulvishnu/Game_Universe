@@ -12,6 +12,9 @@ const SEED_REL: [string, string, number, number][] = [
   ['lyra', 'orrin', 0.7, 0.55], ['orrin', 'lyra', 0.8, 0.6], ['seren', 'kael', 0.1, 0.0], ['kael', 'seren', 0.1, 0.0],
   ['seren', 'orrin', 0.2, 0.1], ['orrin', 'seren', 0.6, 0.3], ['malachar', 'kael', 0.0, 0.1], ['kael', 'malachar', 0.0, 0.0],
   ['malachar', 'orrin', 0.4, 0.4], ['orrin', 'malachar', 0.3, 0.7],
+  ['astrid', 'kael', 0.85, 0.7], ['kael', 'astrid', 0.8, 0.65],
+  ['astrid', 'lyra', 0.95, 0.85], ['lyra', 'astrid', 0.9, 0.85],
+  ['astrid', 'seren', 0.7, 0.5], ['seren', 'astrid', 0.7, 0.5],
 ];
 
 export function newWorld(): WorldState {

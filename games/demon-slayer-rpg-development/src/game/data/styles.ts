@@ -137,6 +137,26 @@ export const STYLES: Record<StyleId, StyleDef> = {
     ['Dance of the Fire God', 'Hinokami Kagura', 'multi', 1.3, 8, 0, 8, 1.4, 0, 30, 12, 1, 3, 'A flowing continuous 12-dance sequence.', 'burn'],
     ['Sun Halo Dragon Head Dance', 'Ultimate', 'ult', 2.0, 10, 360, 9, 3.2, 0, 0, 0, 1, 0, 'The blazing dragon of the sun.', 'burn'],
   ]),
+  flower: mkStyle('flower', 'Flower Breathing', '花の呼吸', 0xff8ec8, 0xfff4fb, '#ff8ec8', 0.28, 'petal', [
+    ['Honorable Shadow Plum', 'Second Form', 'spin', 0.95, 3.8, 360, 4, 0.8, 0, 11, 2.8, 1, 0, 'Deflecting petal slashes whirl around your body.'],
+    ['Crimson Hanagoromo', 'Fourth Form', 'arc', 1.85, 3.8, 165, 2, 0.6, 0, 13, 3.6, 1, 1, 'Graceful twin-curved blossom cuts.'],
+    ['Peonies of Futility', 'Fifth Form', 'multi', 0.95, 7, 0, 5, 0.88, 0, 17, 5.2, 3, 1, 'A flowing nine-petal barrage that overwhelms defenses.'],
+    ['Whirling Peach', 'Sixth Form', 'dash', 2.45, 3.2, 0, 2, 0.55, 9, 18, 6, 5, 2, 'Twisting mid-step dash using body momentum.', 'slow'],
+    ['Scattering Camellia', 'Seventh Form', 'proj', 1.7, 12, 0, 3, 0.6, 0, 20, 7, 8, 2, 'Launch razor-sharp camellia wind blades.', 'slow'],
+    ['Blossom Storm Leap', 'Eighth Form', 'slam', 3.3, 4.4, 360, 1, 0.9, 4.5, 23, 8.5, 10, 3, 'Descend in a vortex of crimson petals.', 'stun'],
+    ['Equinoctial Vermilion Eye', 'Final Form', 'multi', 1.25, 9, 0, 7, 1.2, 0, 28, 12, 4, 3, 'Heighten kinetic vision until the world stands still, striking every opening.', 'stun'],
+    ['Scarlet Blossom Equinox', 'Ultimate', 'ult', 1.75, 10, 360, 8, 2.9, 0, 0, 0, 1, 0, 'Unleash an all-encompassing tempest of scarlet blossoms.', 'stun'],
+  ]),
+  moon: mkStyle('moon', 'Moon Breathing', '月の呼吸', 0xb878ff, 0xf6ecff, '#b878ff', 0.25, 'mist', [
+    ['Dark Moon, Evening Palace', 'First Form', 'dash', 2.1, 3.2, 0, 2, 0.48, 10, 12, 2.8, 1, 0, 'Instantaneous iaido draw leaving erratic crescent blades.', 'slow'],
+    ['Pearl Flower Moongazing', 'Second Form', 'arc', 1.75, 4.2, 180, 3, 0.68, 0, 15, 4.2, 1, 1, 'Three defensive sweeps scattering crescent moonlit blades.'],
+    ['Loathsome Moon, Chains', 'Third Form', 'spin', 1.15, 4.6, 360, 4, 0.88, 0, 19, 6, 3, 2, 'Two colossal crescent arcs shred everything in range.', 'pull'],
+    ['Moon-Spirit Calamitous Eddy', 'Fifth Form', 'multi', 1.1, 8, 0, 5, 0.95, 0, 22, 7, 5, 2, 'Layered vortex slashes rise without swinging the blade.', 'slow'],
+    ['Perpetual Night, Lonely Moon', 'Sixth Form', 'proj', 2.1, 14, 0, 3, 0.62, 0, 22, 7.5, 8, 3, 'Unleash a wild storm of multi-directional crescent waves.', 'slow'],
+    ['Mirror of Misfortune, Moonlit', 'Seventh Form', 'slam', 3.5, 5.0, 360, 1, 0.95, 5, 26, 9.5, 10, 3, 'Frontal crescent cleave gouging the earth.', 'stun'],
+    ['Moon-Dragon Ringtail', 'Fourteenth Form', 'multi', 1.3, 9, 0, 7, 1.3, 0, 30, 12, 4, 3, 'Cataclysmic storm of giant crescent slashes.', 'slow'],
+    ['Tenman Crescent Catastrophe', 'Ultimate', 'ult', 1.9, 10, 360, 9, 3.0, 0, 0, 0, 1, 0, 'Rain endless crescent moons across the entire battlefield.', 'slow'],
+  ]),
 };
 
 export const ALL_SKILLS: Record<string, SkillDef> = {};

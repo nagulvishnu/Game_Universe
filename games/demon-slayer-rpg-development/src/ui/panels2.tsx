@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../game/store';
 import { ALL_QUESTS, SIDE, STORY, TRIALS, QUEST_BY_ID } from '../game/data/quests';
 import { REGIONS, REGION_BY_ID } from '../game/data/regions';
-import { RANKS, rankIndex, CHAR_BY_ID } from '../game/data/characters';
+import { RANKS, rankIndex, CHARACTERS, CHAR_BY_ID, CORPS_CHRONICLES } from '../game/data/characters';
 import { BOSSES } from '../game/data/enemies';
 import { ITEMS } from '../game/data/items';
 import { Bar } from './common';
@@ -71,9 +71,36 @@ export function CorpsPanel() {
       </div>
       <div className="card">
         <div className="gold small" style={{ letterSpacing: '.15em' }}>SERVICE RECORD</div>
-        {[['Story progress', `Chapter ${prof.chapter} / 12`], ['Demons slain', String(prof.kills)], ['Bosses defeated', String(prof.bosses.length)], ['Missions completed', String(prof.questsDone.length)], ['World discoveries', String(prof.discoveries.length)], ['Collectibles found', String(prof.collectibles.length)], ['Characters unlocked', `${prof.unlockedChars.length} / 12`], ['Play time', `${mins} min`], ['Sen', String(prof.sen)]].map(([k, v]) => <div className="stat" key={k}><span className="dim">{k}</span><b>{v}</b></div>)}
+        {[['Story progress', `Chapter ${prof.chapter} / 12`], ['Demons slain', String(prof.kills)], ['Bosses defeated', String(prof.bosses.length)], ['Missions completed', String(prof.questsDone.length)], ['World discoveries', String(prof.discoveries.length)], ['Collectibles found', String(prof.collectibles.length)], ['Characters unlocked', `${prof.unlockedChars.length} / ${CHARACTERS.length}`], ['Play time', `${mins} min`], ['Sen', String(prof.sen)]].map(([k, v]) => <div className="stat" key={k}><span className="dim">{k}</span><b>{v}</b></div>)}
         <div className="small dim" style={{ margin: '.6rem 0 .2rem' }}>Bosses: {prof.bosses.map((b) => BOSSES[b]?.name).filter(Boolean).join(', ') || '—'}</div>
         <button className="btn gold" onClick={() => save(true)}>Save game</button><span className="small dim"> Autosaves every 45 seconds and on mission completion.</span>
+      </div>
+    </div>
+  );
+}
+
+export function ChroniclesPanel() {
+  const [sel, setSel] = useState(CORPS_CHRONICLES[0].id);
+  const cur = CORPS_CHRONICLES.find((c) => c.id === sel) ?? CORPS_CHRONICLES[0];
+  return (
+    <div className="split" style={{ gridTemplateColumns: '300px 1fr' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '.45rem' }}>
+        <div className="gold small" style={{ letterSpacing: '.15em' }}>UBUYASHIKI ARCHIVES</div>
+        {CORPS_CHRONICLES.map((c) => (
+          <button key={c.id} className={`card ${c.id === cur.id ? 'sel' : ''}`} style={{ textAlign: 'left', color: 'inherit', font: 'inherit', cursor: 'pointer' }} onClick={() => { setSel(c.id); audio.sfx('ui'); }}>
+            <div className="small gold">{c.era} · {c.jp}</div>
+            <div style={{ fontFamily: 'var(--font)' }}>{c.title}</div>
+          </button>
+        ))}
+      </div>
+      <div className="card" style={{ padding: '1.3rem' }}>
+        <div className="gold small" style={{ letterSpacing: '.2em' }}>{cur.era.toUpperCase()} · {cur.jp}</div>
+        <h2 style={{ fontFamily: 'var(--font)', fontSize: '1.6rem', margin: '.3rem 0 .8rem' }}>{cur.title}</h2>
+        <p style={{ lineHeight: 1.75, fontSize: '.98rem' }}>{cur.body}</p>
+        <div className="card" style={{ marginTop: '1rem', background: 'rgba(255,60,40,0.08)', borderColor: 'rgba(255,80,50,0.35)' }}>
+          <div className="gold small" style={{ letterSpacing: '.12em' }}>SLAYER FIELD TECHNIQUE</div>
+          <div className="small" style={{ marginTop: '.25rem' }}>Press <b>[V]</b> in battle to ignite your <b>Crimson Nichirin Blade</b> (+28% Attack, +10% Crit, searing Burn & +10 bonus Posture break per strike). Travel to <b>Ubuyashiki Sanctuary</b> via the World Map <b>[M]</b> after Chapter 1 to speak with Oyakata-sama, forge ancestral blades with Master Kotetsu, or attempt the <b>Trial of Yoriichi Tsugikuni</b>.</div>
+        </div>
       </div>
     </div>
   );

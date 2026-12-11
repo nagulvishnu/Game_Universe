@@ -9,7 +9,7 @@ import { xpNeed } from './engine/stats';
 import type { DialogueLine, Profile, Quest, Settings } from './types';
 
 export type Overlay = null | 'pause' | 'menu' | 'dialogue' | 'death' | 'result' | 'loading';
-export type MenuTab = 'character' | 'skills' | 'inventory' | 'smith' | 'journal' | 'corps' | 'map';
+export type MenuTab = 'character' | 'skills' | 'inventory' | 'smith' | 'journal' | 'corps' | 'chronicles' | 'map';
 export type Cmd =
   | { type: 'travel'; region: string }
   | { type: 'quest'; id: string }

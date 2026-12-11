@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { film } from '../film/runtime';
 import { useFilm } from './Overlays';
-import { CHARACTERS, CHAR_MAP } from '../story/characters';
+import { CHARACTERS, CHAR_MAP, ASTRAL_LORE } from '../story/characters';
 import { buildRegistry, registrySummary } from '../production/registry';
 import { renderScene, renderScreenplay, renderSpec } from '../production/screenplay';
 import { FEATURES } from '../production/status';
@@ -9,7 +9,7 @@ import { estimateFilm, estimateScene } from '../story/orchestrator';
 import { llmStats } from '../ai/llm';
 import { audio } from '../audio/audio';
 
-const TABS = ['Runtime', 'Minds', 'Screenplay', 'Scene spec', 'Assets', 'Status', 'Log'] as const;
+const TABS = ['Codex', 'Runtime', 'Minds', 'Screenplay', 'Scene spec', 'Assets', 'Status', 'Log'] as const;
 type Tab = (typeof TABS)[number];
 const mm = (s: number) => `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, '0')}s`;
 const Bar = ({ v, c = '#f5b73b' }: { v: number; c?: string }) => (<div className="h-1.5 w-full rounded bg-white/10"><div className="h-full rounded" style={{ width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`, background: c }} /></div>);
@@ -85,15 +85,58 @@ function StatusTab() {
   </div>);
 }
 
+function CodexTab() {
+  const principals = CHARACTERS.filter((c) => c.tier === 'principal');
+  return (
+    <div className="space-y-3 text-xs">
+      <div className="rounded bg-amber-500/10 p-2.5 text-amber-200 ring-1 ring-amber-400/25">
+        <b>Astral Codex · v2.0 Director's Cut</b> — Explore the mythos of the Nine-Century Cycle and the six principal souls shaping the Last Awakening.
+      </div>
+      <div className="space-y-2">
+        {ASTRAL_LORE.map((entry) => (
+          <div key={entry.id} className="rounded bg-white/5 p-2.5" style={{ borderLeft: `3px solid ${entry.color}` }}>
+            <div className="flex items-center justify-between">
+              <b style={{ color: entry.color }}>{entry.title}</b>
+              <span className="text-[10px] text-white/45">{entry.era}</span>
+            </div>
+            <p className="mt-1 leading-relaxed text-white/80">{entry.summary}</p>
+          </div>
+        ))}
+      </div>
+      <div className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-amber-300">Principal Dramatis Personae</div>
+      <div className="space-y-2">
+        {principals.map((c) => (
+          <div key={c.id} className="rounded bg-white/5 p-2.5">
+            <div className="flex items-center justify-between">
+              <b className="text-white">{c.name}</b>
+              <span className="text-[10px] text-amber-300/80">{c.weapon !== 'none' ? c.weapon.toUpperCase() : 'VEIL KEEPER'}</span>
+            </div>
+            <div className="text-[11px] text-white/55">{c.role}</div>
+            <p className="mt-1 text-white/75">{c.backstory}</p>
+            {c.abilities.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {c.abilities.map((ab) => (
+                  <span key={ab} className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-amber-200">{ab.replace('_', ' ')}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Console({ onClose }: { onClose: () => void }) {
   useFilm();
-  const [tab, setTab] = useState<Tab>('Runtime');
+  const [tab, setTab] = useState<Tab>('Codex');
   const s = film.scene;
   return (
-    <div className="eclipse-console absolute bottom-24 right-4 top-16 z-50 flex w-[440px] flex-col rounded-xl bg-neutral-950/92 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-md">
-      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2"><div className="text-sm font-semibold tracking-widest text-amber-300">PRODUCTION CONSOLE</div><button onClick={onClose} className="px-2 text-white/60 hover:text-white">✕</button></div>
+    <div className="eclipse-console absolute bottom-28 right-4 top-14 z-50 flex w-[450px] flex-col rounded-xl bg-neutral-950/92 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-md">
+      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2"><div className="text-sm font-semibold tracking-widest text-amber-300">ASTRAL CODEX & CONSOLE</div><button onClick={onClose} className="px-2 text-white/60 hover:text-white">✕</button></div>
       <div className="flex flex-wrap gap-1 border-b border-white/10 p-2">{TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`rounded px-2 py-1 text-xs ${tab === t ? 'bg-amber-500 text-black' : 'bg-white/10 hover:bg-white/20'}`}>{t}</button>)}</div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        {tab === 'Codex' && <CodexTab />}
         {tab === 'Runtime' && <RuntimeTab />}
         {tab === 'Minds' && <MindsTab />}
         {tab === 'Screenplay' && (<div className="space-y-2"><button className="rounded bg-amber-500 px-3 py-1 text-xs font-semibold text-black" onClick={() => download('eclipse-screenplay.txt', renderScreenplay())}>Download full screenplay (.txt)</button>{s && <Pre text={renderScene(s, film.sceneIdx)} />}</div>)}

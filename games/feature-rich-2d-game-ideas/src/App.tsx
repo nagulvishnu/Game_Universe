@@ -101,7 +101,7 @@ export default function App() {
               <b className="text-lg text-amber-300">+💰 {o.reward}</b>
             </div>
           </div>
-          {final && <p className="mt-4 text-sm text-fuchsia-300">You destroyed the Omega Core and saved the world! Keep upgrading and replay missions for high scores.</p>}
+          {final && <p className="mt-4 text-sm text-fuchsia-300">You shattered Architect Zero atop the Astral Citadel and liberated every sector! Keep upgrading and replay missions for high scores.</p>}
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {o.win && o.levelIdx < LEVELS.length - 1 ? (
               <button onClick={() => { sfx('ult'); deploy(o.levelIdx + 1); }} className="rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-4 py-3 font-black text-slate-950 hover:scale-105">NEXT MISSION ▶</button>
@@ -130,12 +130,12 @@ export default function App() {
         <div key={i} className="nf-streak pointer-events-none absolute h-0.5 rounded-full" style={{ top: `${(i * 37) % 100}%`, left: '-20%', width: `${120 + (i % 4) * 60}px`, animationDelay: `${(i * 0.7) % 5}s`, animationDuration: `${2.2 + (i % 5) * 0.6}s`, background: i % 3 === 0 ? 'linear-gradient(90deg,transparent,#22d3ee)' : i % 3 === 1 ? 'linear-gradient(90deg,transparent,#e879f9)' : 'linear-gradient(90deg,transparent,#fbbf24)' }} />
       ))}
       <div className="relative mx-auto flex min-h-full max-w-5xl flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="text-xs font-bold tracking-[0.6em] text-cyan-300/80">TOP-DOWN ACTION SHOOTER</div>
+        <div className="text-xs font-bold tracking-[0.6em] text-cyan-300/80">TOP-DOWN ACTION SHOOTER · v2.0 VALKYRIE PROTOCOL</div>
         <h1 className="nf-title mt-3 text-4xl font-black leading-none tracking-wider sm:text-8xl">
           <span className="text-cyan-300">NEON</span> <span className="text-fuchsia-400">FRONT</span>
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-300">
-          Fight through <b className="text-white">8 campaigns</b> with <b className="text-white">6 operatives</b>, <b className="text-white">9 weapons</b>, <b className="text-white">4 drivable vehicles</b>, unique skills &amp; ultimates — and take down colossal bosses.
+          Fight through <b className="text-white">9 campaigns</b> with <b className="text-white">7 operatives</b>, <b className="text-white">10 weapons</b>, <b className="text-white">5 drivable vehicles &amp; mechs</b>, allied <b className="text-white">Vanguard wingmen</b>, skills &amp; ultimates — and crush colossal bosses.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <button
@@ -156,10 +156,10 @@ export default function App() {
 
         <div className="mt-12 grid w-full max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ['🧑‍🚀', 'Operatives', 'Ninja, Heavy, Engineer, Sniper, Pyro and more — each with a skill and ultimate.'],
-            ['🔫', 'Arsenal', 'Shotguns, plasma, tesla arc, flamethrower, rockets and a piercing railgun.'],
-            ['🚙', 'Vehicles', 'Jeep, Tank, Hoverbike & Gunship. Run enemies over or rain fire from above.'],
-            ['👾', 'Bosses', 'Every mission ends with a huge multi-phase boss fight.'],
+            ['🧑‍🚀', '7 Operatives', 'Commander Valkyrie, Cyber Ninja, Heavy, Engineer, Chrono Sniper & Pyro — plus allied Vanguard wingmen.'],
+            ['🔫', '10-Gun Arsenal', 'Shotguns, plasma, tesla arc, flamethrower, railgun, and the imploding Singularity Cannon.'],
+            ['🤖', 'Vehicles & Mechs', 'Pilot the bipedal Aegis Assault Mech, Tank, Hoverbike, Raptor Jeep & Hornet Gunship.'],
+            ['👾', '9 Sector Bosses', 'Conquer every stronghold up to the Astral Citadel and face Architect Zero.'],
           ].map(([i, t, d]) => (
             <div key={t} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 backdrop-blur">
               <div className="text-3xl">{i}</div>
@@ -169,7 +169,7 @@ export default function App() {
           ))}
         </div>
         <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900/60 px-5 py-3 text-xs text-slate-400">
-          <b className="text-slate-200">Controls:</b> WASD move • Mouse aim/shoot • R reload • Shift dash • Q skill • Space ultimate • G grenade • V melee • E vehicle • 1-9 / wheel weapons • Esc pause
+          <b className="text-slate-200">Controls:</b> WASD move • Mouse aim/shoot • R reload • Shift dash • Q skill • Space ultimate • F squad wingman • G grenade • V melee • E vehicle/mech • 1-0 / wheel weapons • Esc pause
         </div>
       </div>
     </div>

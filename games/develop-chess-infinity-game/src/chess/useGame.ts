@@ -4,6 +4,7 @@ import type { Move } from "chess.js";
 import { START_FEN, capturedBy, claimable, colorName, gameStatus, kingSquare, materialOf, timeoutResult, trackPieces, repetitionCount, safeChess } from "./rules";
 import type { Color, GameResult, PType } from "./rules";
 import { aiMove, cancelAI, evalPosition } from "./engine/ai";
+import { rivalById } from "./levels";
 import { sfx } from "./audio";
 import type { BoardFx } from "./Board";
 
@@ -11,6 +12,7 @@ export interface GameConfig {
   kind: "local" | "ai" | "time";
   opponent: "human" | "ai";
   aiLevel: number;
+  rivalId?: string;
   humanColor: Color;
   clock: { base: number; inc: number } | null; // seconds
   startFen?: string;
@@ -45,6 +47,12 @@ export function useGame(cfg: GameConfig, opts: { autoQueen: boolean; animations:
   const [thinking, setThinking] = useState(false);
   const [fx, setFx] = useState<BoardFx | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const rival = useMemo(() => rivalById(cfg.rivalId), [cfg.rivalId]);
+  const [rivalQuote, setRivalQuote] = useState<string | null>(() => rival?.quotes.greeting ?? null);
+  const [evalCp, setEvalCp] = useState(0);
+  const [coachTip, setCoachTip] = useState<string | null>(null);
+  const [coachLeft, setCoachLeft] = useState<number>(cfg.clock ? 3 : 99);
+  const [coaching, setCoaching] = useState(false);
   const lock = useRef(0);
   const startedAt = useRef(Date.now());
   const optsRef = useRef(opts); optsRef.current = opts;
@@ -84,6 +92,9 @@ export function useGame(cfg: GameConfig, opts: { autoQueen: boolean; animations:
     else if (r.winner === null) sfx.draw();
     else if (cfg.opponent === "ai" && r.winner !== cfg.humanColor) sfx.lose();
     else sfx.win();
+    if (rival && r.winner !== null) {
+      setRivalQuote(r.winner === cfg.humanColor ? rival.quotes.onLose : rival.quotes.onWin);
+    }
     cancelAI();
     optsRef.current.onFinish(r, { moves: chess.history({ verbose: true }), pgn: getPgn(r), duration });
   }, [chess, cfg.opponent, cfg.humanColor, getPgn]);
@@ -109,6 +120,12 @@ export function useGame(cfg: GameConfig, opts: { autoQueen: boolean; animations:
     else if (mv.captured) { sfx.capture(); setFx({ key: `${chess.history().length}c`, square: mv.to, kind: "capture" }); }
     else if (!mv.flags.includes("k") && !mv.flags.includes("q")) sfx.move();
     if (mv.san.endsWith("#")) { /* mate sound is played by finish() */ } else if (mv.san.endsWith("+")) setTimeout(() => sfx.check(), 120);
+    setCoachTip(null);
+    if (rival && !status) {
+      if (mv.san.endsWith("+")) setRivalQuote(rival.quotes.onCheck);
+      else if (mv.flags.includes("k") || mv.flags.includes("q")) setRivalQuote(rival.quotes.onCastle);
+      else if (mv.captured) setRivalQuote(rival.quotes.onCapture);
+    }
     bump();
     if (status) finish(status);
     return true;
@@ -224,9 +241,65 @@ export function useGame(cfg: GameConfig, opts: { autoQueen: boolean; animations:
     else if (cl.fifty) finish({ kind: "fifty", winner: null, text: "Draw claimed — fifty-move rule" });
   }, [chess, startFen, finish]);
 
+  // Lightweight background evaluation bar update when human is to move
+  useEffect(() => {
+    if (result || thinking) return;
+    let cancelled = false;
+    const curFen = chess.fen();
+    const side = chess.turn();
+    evalPosition(curFen, 3, 220)
+      .then((res) => {
+        if (cancelled) return;
+        const whiteScore = side === "w" ? res.score : -res.score;
+        setEvalCp(whiteScore);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [fen, result, thinking, chess]);
+
+  const askCoach = useCallback(async () => {
+    if (result || thinking || coaching || !live) return;
+    if (cfg.clock && coachLeft <= 0) {
+      setNotice("No Tactical Coach charges remaining in this timed match.");
+      return;
+    }
+    setCoaching(true);
+    try {
+      const curFen = chess.fen();
+      const side = chess.turn();
+      const res = await evalPosition(curFen, 5, 700);
+      if (cfg.clock) setCoachLeft((n) => Math.max(0, n - 1));
+      const whiteCp = side === "w" ? res.score : -res.score;
+      setEvalCp(whiteCp);
+      if (res.uci) {
+        const probe = new Chess(curFen);
+        const mv = probe.move({ from: res.uci.slice(0, 2), to: res.uci.slice(2, 4), promotion: res.uci[4] });
+        setSelected(res.uci.slice(0, 2));
+        const pawnStr = `${whiteCp >= 0 ? "+" : ""}${(whiteCp / 100).toFixed(1)}`;
+        const reason = mv.san.endsWith("#")
+          ? "delivers immediate checkmate!"
+          : mv.san.endsWith("+")
+          ? "seizes the initiative with check."
+          : mv.captured
+          ? "wins tactical material or clears a key defender."
+          : mv.flags.includes("k") || mv.flags.includes("q")
+          ? "secures king safety and activates a rook."
+          : "improves piece coordination and central control.";
+        setCoachTip(`Coach recommends ${mv.san} (Eval ${pawnStr}) — ${reason}`);
+      }
+    } catch {
+      /* cancelled */
+    } finally {
+      setCoaching(false);
+    }
+  }, [result, thinking, coaching, live, cfg.clock, coachLeft, chess]);
+
   return {
     chess, startFen, moves, shown, tick, turn, live, view, pieces, lastShown, captured, material, checkSquare, mateSquare,
     result, selected, targets, pending, thinking, fx, notice, clocks, interactiveColor, aiColor,
+    rival, rivalQuote, evalCp, coachTip, coachLeft, coaching, askCoach,
     claim, canUndo, canRedo, timed, redoCount: redo.current.length,
     select, tryMove, promote, cancelPromotion: () => setPending(null), undo, redo: redoMove, goto, resign, agreeDraw, offerDrawToAI, claimDraw, getPgn,
     setNotice, inCheck: chess.inCheck(), hasStarted: moves.length > 0,

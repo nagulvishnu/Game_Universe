@@ -27,7 +27,7 @@ export const CHARACTERS: CharDef[] = [
     personality: { bravery: 0.7, warmth: 0.75, aggression: 0.45, expressiveness: 0.85, curiosity: 0.8, loyalty: 0.95 },
     goals: ['Protect Hollow\'s End', 'Understand the mark on his hand', 'Avenge and honour Orrin (Act III)', 'Break the cycle (Act IV)'],
     backstory: 'Orphan raised by Master Orrin in the Hollow\'s End observatory. Born under the last total eclipse; carries the Eclipse mark.',
-    abilities: ['eclipse_slash', 'umbral_dash', 'solar_burst'], bearer: true,
+    abilities: ['eclipse_slash', 'umbral_dash', 'solar_burst', 'eclipse_judgment'], bearer: true,
   },
   {
     id: 'lyra', name: 'Lyra Ashenvale', role: 'Deuteragonist — cartographer, keeper of the Veil Key', tier: 'principal',
@@ -38,7 +38,7 @@ export const CHARACTERS: CharDef[] = [
     personality: { bravery: 0.55, warmth: 0.9, aggression: 0.15, expressiveness: 0.9, curiosity: 0.95, loyalty: 0.85 },
     goals: ['Decode the Veil Key', 'Atone for her father\'s secret', 'Keep Kael human'],
     backstory: 'Daughter of the Umbral Order\'s late archivist. Fled with the Veil Key; hides it from everyone.',
-    abilities: ['star_bolt'],
+    abilities: ['star_bolt', 'veil_aegis'],
   },
   {
     id: 'orrin', name: 'Master Orrin', role: 'Mentor — astronomer and former Order sentinel', tier: 'principal',
@@ -72,6 +72,17 @@ export const CHARACTERS: CharDef[] = [
     goals: ['Remain the sun\'s keeper forever', 'Consume the new Bearer', 'Never repeat the Sacrifice'],
     backstory: 'The last Bearer. Refused the sacrifice that renews the sun 900 years ago and has lived off stolen light since.',
     abilities: ['void_spear', 'shadow_wave', 'gravity_crush'], bearer: true,
+  },
+  {
+    id: 'astrid', name: 'Astrid Solis', role: 'Ally — Star-Forger & warden of the Sunken Archive', tier: 'principal',
+    age: 24, height: 1.76, build: 0.95, skin: '#f1ccb0', eyes: '#5ef2e4',
+    hair: { style: 'long', color: '#dff7ff', accent: '#5ef2e4' },
+    outfit: { style: 'armor', primary: '#1e3c47', secondary: '#e8dcc0', accent: '#5ef2e4' },
+    weapon: 'spear', voice: { pitch: 1.08, rate: 1.02, gender: 'f' },
+    personality: { bravery: 0.92, warmth: 0.72, aggression: 0.55, expressiveness: 0.7, curiosity: 0.88, loyalty: 0.95 },
+    goals: ['Guard Elias Ashenvale\'s hidden prism', 'Temper Kael\'s blade before the Temple ascent', 'Hold the Cavern breach with Seren'],
+    backstory: 'Apprentice to Lyra\'s late father Elias; swore an oath in the Crystal Caverns to preserve the Third Path until the new Bearer arrived.',
+    abilities: ['astral_lance', 'veil_aegis', 'solar_burst'],
   },
   {
     id: 'soldier_a', name: 'Umbral Soldier', role: 'Extra — Order infantry', tier: 'extra',
@@ -130,3 +141,50 @@ export const CHARACTERS: CharDef[] = [
 ];
 
 export const CHAR_MAP: Record<string, CharDef> = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
+
+export interface CodexEntry {
+  id: string;
+  title: string;
+  era: string;
+  color: string;
+  summary: string;
+}
+
+export const ASTRAL_LORE: CodexEntry[] = [
+  {
+    id: 'cycle',
+    title: 'The Nine-Century Solar Cycle',
+    era: 'First Age Mythos',
+    color: '#f5b73b',
+    summary: 'Every nine hundred years the sun dims into ash. Tradition demanded a single Eclipse Bearer burn their life upon the Temple altar to rekindle the corona — until Malachar refused.',
+  },
+  {
+    id: 'veil_key',
+    title: 'The Veil Key & Third Path',
+    era: 'Archivist Elias Ashenvale',
+    color: '#d58bff',
+    summary: 'Carved from moon-glass, the Veil Key refracts the Bearer\'s burden across every living heart instead of consuming one youth. Malachar burned the High Archive to erase this discovery.',
+  },
+  {
+    id: 'sunken_archive',
+    title: 'The Sunken Archive of Crystal Caverns',
+    era: 'Warden Astrid Solis',
+    color: '#5ef2e4',
+    summary: 'Beneath the weeping crystals, Elias\'s surviving apprentice Astrid Solis preserved the harmonic tuning spears needed to stabilize the Veil Key before the Temple ascent.',
+  },
+  {
+    id: 'umbral_order',
+    title: 'The Umbral Order',
+    era: 'Sky Citadel Regency',
+    color: '#ff5d73',
+    summary: 'Founded by Sentinels Orrin and Malachar to guard the realm, later corrupted into an inquisitorial army harvesting stolen twilight to prolong Regent Malachar\'s reign.',
+  },
+  {
+    id: 'hollows_end',
+    title: 'Hollow\'s End & The Observatory',
+    era: 'Outer Rim Sanctuary',
+    color: '#8fd0ff',
+    summary: 'A quiet lantern-lit valley where Master Orrin raised Kael beneath brass astrolabes and Maren\'s warm bakery hearth — reminding the Bearer what the sun is actually for.',
+  },
+];
+

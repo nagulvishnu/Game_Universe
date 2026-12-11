@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   DISTRICTS,
+  FIXERS,
   GARAGE_KINDS,
   MISSIONS,
   UPGRADES,
@@ -12,6 +13,7 @@ import {
   roadCenter,
   type Blip,
   type DistrictId,
+  type FixerSpec,
   type HudState,
   type Mission,
   type UpgradeId,
@@ -214,6 +216,7 @@ export interface GameApi {
   setVirtualInput: (code: string, down: boolean) => void;
   setMoveAxis: (x: number, y: number) => void;
   selectWeapon: (weapon: WeaponId) => void;
+  triggerEmp: () => void;
   interact: () => void;
   requestPointerLock: () => void;
   dispose: () => void;
@@ -263,6 +266,7 @@ export class Game {
   private playerRig: BuiltPed;
   private weaponMesh: THREE.Group | null = null;
   private peds: Ped[] = [];
+  private fixers: { spec: FixerSpec; group: THREE.Group; ring: THREE.Mesh; pos: THREE.Vector3; rig: BuiltPed }[] = [];
   private vehicles: Vehicle[] = [];
   private pickups: Pickup[] = [];
   private projectiles: Projectile[] = [];
@@ -271,6 +275,7 @@ export class Game {
   private marker: THREE.Group;
   private markerBeam: THREE.Mesh;
   private mission: MissionState | null = null;
+  private empCd = 0;
   private copSpawnT = 0;
   private copCarT = 0;
   private hudT = 0;
@@ -411,6 +416,7 @@ export class Game {
       out[id] = { mag: w.mag, reserve: w.reserve === Infinity ? Infinity : Math.floor(w.reserve * 0.45) };
     }
     out.rocket.reserve = 3;
+    out.railgun.reserve = 18;
     return out;
   }
 
@@ -454,7 +460,13 @@ export class Game {
     return 100 + (this.player.owned.ironSkin ?? 0) * 25;
   }
   private maxArmor() {
-    return 50 + (this.player.owned.armorPlating ?? 0) * 25;
+    return 50 + (this.player.owned.armorPlating ?? 0) * 25 + (this.player.owned.stealthTransponder ?? 0) * 15;
+  }
+  private empMaxCooldown() {
+    return Math.max(7, Math.round(18 * (1 - (this.player.owned.empCapacitor ?? 0) * 0.2)));
+  }
+  private empRadius() {
+    return 18 + (this.player.owned.empCapacitor ?? 0) * 4;
   }
   private magSize(w: WeaponId) {
     const base = WEAPONS[w].mag;
@@ -567,10 +579,11 @@ export class Game {
     if (code === "KeyR") this.startReload();
     if (code === "KeyH") this.useMedkit();
     if (code === "KeyQ") this.cycleWeapon();
+    if (code === "KeyX") this.triggerEmpPulse();
     if (code === "KeyF" && this.player.inVehicle?.kind === "tank") this.fireTankShell();
-    if (/^Digit[1-6]$/.test(code)) {
+    if (/^Digit[1-7]$/.test(code)) {
       const idx = parseInt(code.slice(5), 10);
-      this.setWeapon(WEAPON_ORDER[idx - 1]);
+      if (WEAPON_ORDER[idx - 1]) this.setWeapon(WEAPON_ORDER[idx - 1]);
     }
   };
   private onKeyUp = (e: KeyboardEvent) => {
@@ -592,6 +605,8 @@ export class Game {
 
   private populateWorld() {
     const parked: [VehicleKind, number, number, number][] = [
+      ["hypercar", 14, -24, 2.2],
+      ["hypercar", 182, -172, Math.PI],
       ["sports", 21, -21, 2.4],
       ["muscle", 26, -6, 0],
       ["suv", -26, 10, Math.PI / 2],
@@ -631,6 +646,46 @@ export class Game {
     for (let i = 0; i < 58; i++) {
       const p = this.randomSidewalk();
       this.createPed("civ", p.x, p.z);
+    }
+    // syndicate fixers
+    for (const spec of FIXERS) {
+      const spot = this.findOpenSpot(spec.pos[0], spec.pos[1], 4);
+      const rig = buildPed({
+        shirt: spec.jacket,
+        pants: "#161a20",
+        skin: "#d19b72",
+        hair: spec.color,
+        bandana: spec.color,
+        vest: "#10151c",
+      });
+      const wMesh = buildWeaponMesh(spec.id === "kowalski" ? "railgun" : "rifle");
+      if (wMesh) rig.hand.add(wMesh);
+      const holder = new THREE.Group();
+      holder.add(rig.group);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.45, 0.055, 8, 28),
+        mat(spec.color, { emissive: spec.color, emissiveIntensity: 1.8 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.08;
+      holder.add(ring);
+      const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: getGlowTexture(),
+          color: spec.color,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      halo.scale.set(2.6, 2.6, 1);
+      halo.position.y = 2.35;
+      holder.add(halo);
+      const pos = new THREE.Vector3(spot.x, 0.12, spot.z);
+      holder.position.copy(pos);
+      this.scene.add(holder);
+      this.fixers.push({ spec, group: holder, ring, pos, rig });
     }
     // world pickups
     const kinds: PickupKind[] = ["health", "armor", "cash", "ammo", "nitro", "skill"];
@@ -823,7 +878,9 @@ export class Game {
   private update(dt: number) {
     if (this.hitMarkerT > 0) this.hitMarkerT -= dt;
     if (this.respawnCooldown > 0) this.respawnCooldown -= dt;
+    if (this.empCd > 0) this.empCd = Math.max(0, this.empCd - dt);
     this.updateBuffs(dt);
+    this.updateFixers(dt);
     if (!this.player.dead) this.updatePlayer(dt);
     this.updateVehicles(dt);
     this.updatePeds(dt);
@@ -845,6 +902,81 @@ export class Game {
   private updateBuffs(dt: number) {
     this.buffs = this.buffs.filter((b) => b.seconds > 0);
     for (const b of this.buffs) b.seconds -= dt;
+  }
+
+  private updateFixers(dt: number) {
+    const p = this.player.inVehicle ? this.player.inVehicle.pos : this.player.pos;
+    for (const fx of this.fixers) {
+      fx.ring.rotation.z += dt * 1.1;
+      const pulse = 1 + Math.sin(this.elapsed * 3.2) * 0.08;
+      fx.ring.scale.set(pulse, pulse, 1);
+      const d = fx.pos.distanceTo(p);
+      if (d < 16) {
+        const desired = Math.atan2(p.x - fx.pos.x, p.z - fx.pos.z);
+        fx.rig.group.rotation.y = lerpAngle(fx.rig.group.rotation.y, desired, dt * 4);
+      }
+      fx.rig.armL.rotation.x = Math.sin(this.elapsed * 1.8) * 0.06;
+      fx.rig.armR.rotation.x = -0.35 + Math.cos(this.elapsed * 1.8) * 0.05;
+    }
+  }
+
+  private triggerEmpPulse() {
+    if (this.player.dead) return;
+    if (this.empCd > 0) {
+      this.cb.onToast({
+        title: "EMP recharging",
+        body: `Ready in ${Math.ceil(this.empCd)}s · upgrade EMP Capacitor for faster cycle`,
+        tone: "info",
+      });
+      return;
+    }
+    this.empCd = this.empMaxCooldown();
+    const origin = (this.player.inVehicle ? this.player.inVehicle.pos : this.player.pos).clone();
+    const radius = this.empRadius();
+    this.audio.emp();
+    this.shake = Math.max(this.shake, 0.38);
+
+    // Expanding 3D cyan electromagnetic dome + shock ring
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 20, 14),
+      new THREE.MeshBasicMaterial({ color: "#00f5d4", transparent: true, opacity: 0.42, wireframe: true })
+    );
+    dome.position.set(origin.x, origin.y + 0.8, origin.z);
+    this.scene.add(dome);
+    this.effects.push({ obj: dome, life: 0.55, max: 0.55, grow: radius * 1.9 });
+
+    let stunned = 0;
+    const shockDmg = 95 * this.damageMult();
+    for (const p of this.peds) {
+      if (p.state === "dead") continue;
+      if (p.kind === "civ") continue;
+      if (p.pos.distanceTo(origin) <= radius) {
+        this.hurtPed(p, shockDmg, false);
+        stunned++;
+      }
+    }
+    for (const v of this.vehicles) {
+      if (v.destroyed || v === this.player.inVehicle) continue;
+      if (v.pos.distanceTo(origin) <= radius + 6 && (v.ai === "chase" || v.kind === "police")) {
+        v.speed *= 0.12;
+        this.damageVehicle(v, 55);
+        stunned++;
+      }
+    }
+    if (this.player.wanted > 0) {
+      this.player.wanted = Math.max(0, this.player.wanted - 1);
+      if (this.player.wanted === 0) this.player.wantedReason = "";
+    }
+    const existing = this.buffs.find((b) => b.name === "Overdrive");
+    if (existing) existing.seconds = Math.max(existing.seconds, 7);
+    else this.buffs.push({ name: "Overdrive", seconds: 7 });
+
+    this.cb.onToast({
+      title: "Tactical EMP · Overdrive",
+      body: `${stunned > 0 ? `${stunned} hostiles shocked · ` : ""}+50% damage & +20% speed for 7s`,
+      tone: "reward",
+    });
+    this.emitHud();
   }
 
   // -------------------------------------------------------------------------
@@ -1642,8 +1774,9 @@ export class Game {
     const prev = this.player.wanted;
     this.player.wanted = Math.min(5, this.player.wanted + n);
     this.player.wantedReason = reason;
-    this.player.heatTimer = 26;
-    this.player.starTimer = 9;
+    const heatScale = Math.max(0.34, 1 - (this.player.owned.stealthTransponder ?? 0) * 0.22);
+    this.player.heatTimer = 26 * heatScale;
+    this.player.starTimer = 9 * heatScale;
     if (this.player.wanted > prev) {
       this.cb.onEvent({ type: "wanted", title: "WANTED", body: reason.toUpperCase() });
       this.audio.wanted();
@@ -2154,6 +2287,7 @@ export class Game {
       this.exitVehicle();
       return;
     }
+    const fixer = this.nearestFixer();
     let best: Vehicle | null = null;
     let bestD = 9;
     for (const v of this.vehicles) {
@@ -2164,7 +2298,49 @@ export class Game {
         best = v;
       }
     }
+    if (fixer && (!best || fixer.pos.distanceTo(this.player.pos) <= bestD)) {
+      this.talkToFixer(fixer.spec);
+      return;
+    }
     if (best) this.enterVehicle(best);
+  }
+
+  private nearestFixer() {
+    if (this.player.inVehicle || this.player.dead) return null;
+    let best: (typeof this.fixers)[number] | null = null;
+    let bestD = 5.5;
+    for (const fx of this.fixers) {
+      const d = fx.pos.distanceTo(this.player.pos);
+      if (d < bestD) {
+        bestD = d;
+        best = fx;
+      }
+    }
+    return best;
+  }
+
+  private talkToFixer(spec: FixerSpec) {
+    this.audio.pickup();
+    this.player.armor = Math.min(this.maxArmor(), this.player.armor + 25);
+    if (this.player.weapon !== "fists") {
+      const w = WEAPONS[this.player.weapon];
+      this.player.ammo[this.player.weapon].reserve = Math.min(
+        w.reserve,
+        this.player.ammo[this.player.weapon].reserve + Math.max(2, Math.floor(w.mag * 1.5))
+      );
+    }
+    this.cb.onToast({
+      title: `${spec.name} · ${spec.role}`,
+      body: spec.quote,
+      tone: "mission",
+    });
+    if (!this.mission) {
+      const m = MISSIONS.find((x) => x.id === spec.missionId);
+      if (m && !this.player.completed.includes(m.id)) {
+        this.startMission(m.id);
+      }
+    }
+    this.emitHud();
   }
 
   private enterVehicle(v: Vehicle) {
@@ -2275,6 +2451,7 @@ export class Game {
     const inV = pl.inVehicle;
     const ammo = pl.weapon === "fists" ? { mag: Infinity, reserve: Infinity } : pl.ammo[pl.weapon];
     const nearbyVehicle = this.nearestVehicleToEnter();
+    const nearbyFixer = this.nearestFixer();
     const blips: Blip[] = [];
     if (this.mission) {
       const step = this.mission.mission.steps[this.mission.step];
@@ -2293,6 +2470,7 @@ export class Game {
       if (v.pos.distanceTo(pos) < 90) blips.push({ x: v.pos.x, z: v.pos.z, kind: "vehicle" });
     }
     for (const p of this.pickups) if (p.active && p.pos.distanceTo(pos) < 70) blips.push({ x: p.pos.x, z: p.pos.z, kind: "pickup" });
+    for (const fx of this.fixers) blips.push({ x: fx.pos.x, z: fx.pos.z, kind: "fixer" });
     blips.push({ x: this.city.garage.x, z: this.city.garage.z, kind: "garage" });
     blips.push({ x: this.city.hospital.x, z: this.city.hospital.z, kind: "hospital" });
 
@@ -2361,7 +2539,13 @@ export class Game {
       ownedUpgrades: pl.owned,
       medkits: pl.medkits,
       nearby: nearbyVehicle ? { kind: nearbyVehicle.kind, name: nearbyVehicle.spec.name } : null,
-      interaction: inV ? "E — Exit vehicle" : nearbyVehicle ? `E — Drive ${nearbyVehicle.spec.name}` : null,
+      interaction: inV
+        ? "E — Exit vehicle"
+        : nearbyFixer && (!nearbyVehicle || nearbyFixer.pos.distanceTo(pl.pos) <= nearbyVehicle.pos.distanceTo(pl.pos))
+        ? `E — Talk to ${nearbyFixer.spec.name} (${nearbyFixer.spec.role})`
+        : nearbyVehicle
+        ? `E — Drive ${nearbyVehicle.spec.name}`
+        : null,
       blips,
       clock: this.clockString,
       dead: pl.dead,
@@ -2376,6 +2560,9 @@ export class Game {
       speedOnFoot: 0,
       boosts: this.buffs.map((b) => ({ name: b.name, seconds: Math.ceil(b.seconds) })),
       quickTravelLocked: !!this.mission,
+      empCooldown: Math.ceil(this.empCd),
+      empMaxCooldown: this.empMaxCooldown(),
+      overdriveSeconds: Math.ceil(this.buffs.find((b) => b.name === "Overdrive")?.seconds ?? 0),
     };
     this.cb.onHud(hud);
   }
@@ -2542,6 +2729,7 @@ export class Game {
         this.player.owned[id] = owned + 1;
         if (id === "ironSkin") this.player.health = Math.min(this.maxHealth(), this.player.health + 25);
         if (id === "armorPlating") this.player.armor = Math.min(this.maxArmor(), this.player.armor + 25);
+        if (id === "stealthTransponder") this.player.armor = Math.min(this.maxArmor(), this.player.armor + 15);
         this.audio.pickup();
         this.cb.onToast({ title: `${up.name} · Rank ${owned + 1}`, body: up.effect, tone: "reward" });
         this.save();
@@ -2630,12 +2818,14 @@ export class Game {
         if (down) this.keys.add(code);
         else this.keys.delete(code);
         if (code === "KeyE" && down) this.interact();
+        if (code === "KeyX" && down) this.triggerEmpPulse();
       },
       setMoveAxis: (x, y) => {
         this.virtualMove.x = clamp(x, -1, 1);
         this.virtualMove.y = clamp(y, -1, 1);
       },
       selectWeapon: (w) => this.setWeapon(w),
+      triggerEmp: () => this.triggerEmpPulse(),
       interact: () => this.interact(),
       requestPointerLock: () => this.requestLock(),
       dispose: () => this.dispose(),

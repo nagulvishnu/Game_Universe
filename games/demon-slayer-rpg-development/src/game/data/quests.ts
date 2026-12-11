@@ -194,12 +194,15 @@ export const SIDE: Quest[] = [
   side('s_explore', 'Exploration Discovery', 'Lanterns of Asakusa', 'asakusa', 6, 1, { chapter: 3 }, 'Collect four scrolls scattered around the city.', [{ t: 'collect', n: 4, label: 'Corps Scroll', kind: 'scroll' }], 300, 350, 30, { elixir: 1 }),
   side('s_echo', 'Optional Boss', 'The Drum Demon\'s Echo', 'tsuzumi', 8, 4, { chapter: 4 }, 'An echo of Kyogai\'s drums still plays. Silence it once more.', [{ t: 'boss', boss: 'kyogai', obj: 'Defeat the echo of Kyogai' }], 900, 900, 90, { scarlet_ore: 1 }),
   side('s_district', 'Elite Demon Hunting', 'Elite Hunt: Obi Dancers', 'district', 16, 4, { chapter: 8 }, 'Dancing obi demons are slashing through the district.', [{ t: 'kill', n: 5, types: ['obi'], obj: 'Slay the Obi Dancers' }], 850, 900, 85, { whetstone: 2 }),
+  side('s_sanctuary', 'Corps Headquarters Defense', 'Wisteria Ward of Ubuyashiki', 'ubuyashiki', 6, 3, { chapter: 1 }, 'Scouts detected Muzan\'s reconnaissance demons near Ubuyashiki Sanctuary. Purge them before they breach the wisteria perimeter.', [{ t: 'talk', npc: 'ubuyashiki', at: [0, -8], lines: [d('Kagaya Ubuyashiki', 'My children... night scouts approach our wisteria boundary. Protect the Corps archives.', 'npc'), d('Tanjiro', 'Leave it to us, Oyakata-sama! Not a single demon will cross the courtyard!', 'player')], obj: 'Receive orders from Kagaya Ubuyashiki' }, { t: 'survive', sec: 50, types: ['ambush', 'caster', 'guard'], obj: 'Defend the Ubuyashiki Sanctuary courtyard' }, { t: 'kill', n: 4, types: ['guard', 'brute'], obj: 'Eliminate the demon vanguard' }], 680, 750, 85, { crimson_elixir: 2, scarlet_ore: 1 }),
   side('s_final', 'Nighttime Survival', 'Last Night Before Dawn', 'final', 24, 5, { chapter: 11 }, 'Hold the line against Muzan\'s remnants.', [{ t: 'survive', sec: 100, types: ['brute', 'regen', 'guard', 'caster'], obj: 'Hold the line until dawn' }], 1600, 1500, 150, { scarlet_ore: 2 }),
 ];
 
 export const TRIALS: Quest[] = [
+  trial('trial_yoriichi', 'yoriichi', 'Yoriichi Tsugikuni', 'ubuyashiki', 1, 6, 'Through inherited memory and Yoriichi Type Zero, show me the weight of a blade swung solely to protect life.'),
   trial('trial_giyu', 'giyu', 'Giyu Tomioka', 'village', 2, 5, 'Do not hesitate. Show me you can keep your heart calm under pressure.'),
   trial('trial_shinobu', 'shinobu', 'Shinobu Kocho', 'asakusa', 4, 8, 'Smile, breathe, and show me how you handle poison and precision.'),
+  trial('trial_kanao', 'kanao', 'Kanao Tsuyuri', 'butterfly', 5, 11, 'Follow the voice of your heart. Strike faster than the eye can blink!'),
   trial('trial_obanai', 'obanai', 'Obanai Iguro', 'butterfly', 6, 12, 'Weakness is a stain on the Corps. Wipe it clean.'),
   trial('trial_sanemi', 'sanemi', 'Sanemi Shinazugawa', 'train', 7, 14, 'Come at me with everything. If you break, I do not care.'),
   trial('trial_gyomei', 'gyomei', 'Gyomei Himejima', 'district', 8, 16, 'Namu Amida Butsu. Show me the endurance of a mountain.'),

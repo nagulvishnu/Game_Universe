@@ -58,6 +58,9 @@ export const PUZZLES: Puzzle[] = [
 
   { id: "df-scholar-queen", title: "Parry the threat", theme: "defense", fen: "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3", accept: ["d8e7", "g7g6", "d8f6", "g8h6", "d7d5", "e8e7"], difficulty: 2, hint: "White threatens Qxf7#. How can f7 be protected?", explain: "Qe7, Qf6, g6, Nh6 (or even d5) stop the mate — every other move allows Qxf7#." },
   { id: "df-scholar-f3", title: "Defend f7", theme: "defense", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 3 3", accept: ["d8f6", "g8f6", "d8e7", "g8h6", "f7f6", "d7d5", "f7f5", "e8e7"], difficulty: 2, hint: "The f7 pawn is attacked twice and defended once.", explain: "Nf6 or Qf6 guard f7 (or move the pawn) — every other move allows Qxf7#." },
+  { id: "m1-arabian", title: "Arabian mate", theme: "mate1", fen: "7k/1R6/5N2/8/8/8/8/6K1 w - - 0 1", mateIn: 1, difficulty: 2, hint: "Rook and knight work together in the corner.", explain: "Rh7# — the knight guards h7 and covers g8 while the rook seals g7." },
+  { id: "m2-opera", title: "Morphy's Opera finish", theme: "mate2", fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16", mateIn: 2, difficulty: 3, hint: "Deflect the knight guarding d8 with a stunning queen sacrifice!", explain: "Qb8+ Nxb8 Rd8# — Morphy's immortal 1858 finale." },
+  { id: "f-royal", title: "Royal knight fork", theme: "fork", fen: "8/2k3q1/8/8/3N4/8/8/4K3 w - - 0 1", accept: ["d4e6"], difficulty: 2, hint: "Jump to the square that checks the king and attacks the queen.", explain: "Ne6+ forks the king on c7 and the undefended queen on g7." },
 ];
 
 /* ------------------------- Training ------------------------- */
@@ -151,6 +154,15 @@ export const LESSONS: Lesson[] = [
       { text: "Opposition: when kings face each other with one square between them, the side NOT to move holds the opposition. It decides many pawn endgames. Also remember: put rooks behind passed pawns." },
     ],
   },
+  {
+    id: "sacrifices", title: "The art of sacrifice", subtitle: "Deflection, attraction and Morphy's Opera finish", icon: "🔥",
+    steps: [
+      { text: "A tactical sacrifice gives up material to force checkmate. Start by deflecting Black's defending rook on c8: play Re8+!", fen: "2r3k1/5ppp/8/8/Q7/8/5PPP/4R1K1 w - - 0 1", accept: ["e1e8"], reply: "c8e8", success: "Black had to capture the rook, leaving the queen an open path." },
+      { text: "Now finish on the back rank!", accept: "mate", success: "Qxe8# — deflection complete." },
+      { text: "In Paris 1858, Paul Morphy sacrificed his queen on b8 to deflect Black's knight from d8. Play Qb8+!", fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16", accept: ["b3b8"], reply: "d7b8", success: "Nxb8 was forced because the bishop on g5 covers e7 and d8." },
+      { text: "Deliver Morphy's immortal checkmate!", accept: "mate", success: "Rd8# — rook and bishop harmonise for checkmate." },
+    ],
+  },
 ];
 
 /* ------------------------- Openings ------------------------- */
@@ -172,10 +184,69 @@ export const OPENINGS: Opening[] = [
   { id: "london", name: "London System", eco: "D02", moves: ["d4", "d5", "Bf4", "Nf6", "e3", "e6", "Nf3", "Bd6"], ideas: ["A solid, easy-to-learn setup for White", "Develop the bishop before e3", "Same plan against many replies"], style: "Solid" },
   { id: "english", name: "English Opening", eco: "A20", moves: ["c4", "e5", "Nc3", "Nf6", "Nf3", "Nc6"], ideas: ["Control d5 from the flank", "A reversed Sicilian", "Flexible transpositions"], style: "Flexible" },
   { id: "dutch", name: "Dutch Defence", eco: "A80", moves: ["d4", "f5", "g3", "Nf6", "Bg2", "e6"], ideas: ["Control e4 immediately", "Aggressive kingside play", "Weakens the king a little"], style: "Aggressive" },
+  { id: "vienna", name: "Vienna Game", eco: "C25", moves: ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "fxe5", "Nxe4"], ideas: ["Prepare an aggressive f4 pawn break", "Open the f-file after castling", "Sharp tactical pressure on f7"], style: "Aggressive" },
+  { id: "catalan", name: "Catalan Opening", eco: "E00", moves: ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "Be7", "Nf3", "O-O"], ideas: ["Combine Queen's Gambit space with a g2 fianchetto", "Long-term pressure along h1–a8", "Favoured by World Champions"], style: "Positional" },
+  { id: "grunfeld", name: "Grünfeld Defence", eco: "D80", moves: ["d4", "Nf6", "c4", "g6", "Nc3", "d5", "cxd5", "Nxd5", "e4", "Nxc3", "bxc3", "Bg7"], ideas: ["Invite a huge White pawn centre, then bombard d4", "Fianchetto bishop rakes the long diagonal", "Kasparov's sharpest weapon"], style: "Dynamic" },
 ];
+
+export interface Masterpiece {
+  id: string;
+  title: string;
+  players: string;
+  venue: string;
+  year: number;
+  eco: string;
+  story: string;
+  keyPly: number;
+  keyNote: string;
+  moves: string[];
+}
 
 /** Morphy's Opera Game (1858) — the animated main-menu board plays this masterpiece. */
 export const OPERA_GAME = "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#".split(" ");
+
+export const IMMORTAL_GAME = "e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5 Bxb5 Nf6 Nf3 Qh6 d3 Nh5 Nh4 Qg5 Nf5 c6 g4 Nf6 Rg1 cxb5 h4 Qg6 h5 Qg5 Qf3 Ng8 Bxf4 Qf6 Nc3 Bc5 Nd5 Qxb2 Bd6 Bxg1 e5 Qxa1+ Ke2 Na6 Nxg7+ Kd8 Qf6+ Nxf6 Be7#".split(" ");
+
+export const EVERGREEN_GAME = "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O d3 Qb3 Qf6 e5 Qg6 Re1 Nge7 Ba3 b5 Qxb5 Rb8 Qa4 Bb6 Nbd2 Bb7 Ne4 Qf5 Bxd3 Qh5 Nf6+ gxf6 exf6 Rg8 Rad1 Qxf3 Rxe7+ Nxe7 Qxd7+ Kxd7 Bf5+ Ke8 Bd7+ Kf8 Bxe7#".split(" ");
+
+export const MASTERPIECES: Masterpiece[] = [
+  {
+    id: "opera-1858",
+    title: "The Opera Game",
+    players: "Paul Morphy vs. Duke of Brunswick & Count Isouard",
+    venue: "Paris Opera House",
+    year: 1858,
+    eco: "C41 Philidor Defence",
+    story: "Played in a private box during Bellini's Norma, Morphy sacrifices a knight, an exchange, and finally his queen on b8 to deliver chess history's purest lesson in rapid development.",
+    keyPly: 31,
+    keyNote: "16.Qb8+!! deflects the knight from d8 so 17.Rd8# seals the mate.",
+    moves: OPERA_GAME,
+  },
+  {
+    id: "immortal-1851",
+    title: "The Immortal Game",
+    players: "Adolf Anderssen vs. Lionel Kieseritzky",
+    venue: "Simpson's-in-the-Strand, London",
+    year: 1851,
+    eco: "C33 King's Gambit",
+    story: "Anderssen sacrifices a bishop, both rooks, and his queen so three remaining minor pieces weave an inescapable checkmate on e7.",
+    keyPly: 43,
+    keyNote: "22.Qf6+!! sacrifices the queen to pull the knight off e7 for 23.Be7#.",
+    moves: IMMORTAL_GAME,
+  },
+  {
+    id: "evergreen-1852",
+    title: "The Evergreen Game",
+    players: "Adolf Anderssen vs. Jean Dufresne",
+    venue: "Berlin",
+    year: 1852,
+    eco: "C52 Evans Gambit",
+    story: "Facing a looming checkmate on g2, Anderssen unleashes a breathtaking rook and queen sacrifice cascade that drives Black's king across the board.",
+    keyPly: 37,
+    keyNote: "19.Rad1!! ignores the attack on f3 and sets up Rxe7+ and Qxd7+!!",
+    moves: EVERGREEN_GAME,
+  },
+];
 
 export function dailyPuzzle(date = new Date()): Puzzle {
   const key = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();

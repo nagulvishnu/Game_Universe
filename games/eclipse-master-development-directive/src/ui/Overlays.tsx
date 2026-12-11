@@ -57,8 +57,8 @@ export function TitleCard() {
 }
 
 const CREDITS: [string, string[]][] = [
-  ['CAST (autonomous NPC agents)', ['Kael Vireon', 'Lyra Ashenvale', 'Master Orrin', 'Seren Vael', 'Regent Malachar', 'Umbral Soldiers', 'The people of Hollow\'s End']],
-  ['SYSTEMS', ['Story Orchestrator & Continuity Engine', 'Utility-AI Character Agents', 'A* Navigation', 'Choreographed Combat Controller', 'Cinematic Camera Director', 'Procedural Animation & Lip-Sync', 'Generative Score & Sound Synthesis']],
+  ['CAST (autonomous NPC agents)', ['Kael Vireon', 'Lyra Ashenvale', 'Master Orrin', 'Seren Vael', 'Astrid Solis', 'Regent Malachar', 'Umbral Soldiers', 'The people of Hollow\'s End']],
+  ['SYSTEMS', ['Story Orchestrator & Continuity Engine', 'Utility-AI Character Agents', 'A* Navigation', 'Choreographed Combat & Bearer Interventions', 'Interactive Camera & Weather Director', 'Procedural Animation & Lip-Sync', 'Generative Score & Sound Synthesis']],
   ['TECHNOLOGY', ['React · TypeScript · Vite', 'Three.js · React Three Fiber · Drei', 'Postprocessing', 'Web Audio · Web Speech · IndexedDB · MediaRecorder']],
   ['', ['ECLIPSE: THE LAST AWAKENING']],
 ];
@@ -99,10 +99,73 @@ export function Controls({ visible, onConsole, subs, setSubs, quality, setQualit
   const playing = film.status === 'playing';
   const est = estimateFilm();
   const rec = recorder.recording;
+  const cd = film.powerCd > 0;
   const btn = 'rounded-md px-3 py-1.5 text-sm text-white/90 hover:bg-white/15 transition';
+  const chip = 'rounded px-2 py-1 text-[11px] font-medium transition ';
   return (
     <div className={`absolute inset-x-0 bottom-0 z-40 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}>
-      <div className="mx-auto max-w-5xl rounded-xl bg-black/70 px-2 py-2 backdrop-blur-md sm:px-4">
+      <div className="mx-auto max-w-5xl rounded-xl bg-black/75 px-2 py-2 backdrop-blur-md ring-1 ring-white/10 sm:px-4">
+        {/* Interactive Bearer Powers & Live Director Deck */}
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 border-b border-white/10 pb-2">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="mr-1 text-[10px] uppercase tracking-widest text-amber-300/80">Bearer</span>
+            <button
+              disabled={cd || !playing}
+              onClick={() => film.triggerBearerPower('solar')}
+              className={chip + (cd ? 'bg-white/5 text-white/30' : 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-500/35')}
+              title="Ignite Kael's Solar Resonance [Q]"
+            >
+              ☀ [Q] Solar
+            </button>
+            <button
+              disabled={cd || !playing}
+              onClick={() => film.triggerBearerPower('aegis')}
+              className={chip + (cd ? 'bg-white/5 text-white/30' : 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40 hover:bg-cyan-500/35')}
+              title="Cast Veil Aegis on Allies [E]"
+            >
+              ✧ [E] Aegis
+            </button>
+            <button
+              disabled={cd || !playing}
+              onClick={() => film.triggerBearerPower('judgment')}
+              className={chip + (cd ? 'bg-white/5 text-white/30' : 'bg-purple-500/25 text-purple-200 ring-1 ring-purple-400/40 hover:bg-purple-500/40')}
+              title="Unleash Eclipse Judgment Pillar [R]"
+            >
+              ☄ [R] {cd ? `${film.powerCd.toFixed(1)}s` : 'Judgment'}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="mr-1 text-[10px] uppercase tracking-widest text-white/45">Lens</span>
+            {(['auto', 'establish', 'close', 'two', 'low'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => film.setCameraMode(m)}
+                className={chip + (film.cameraMode === m ? 'bg-amber-500 text-black font-semibold' : 'bg-white/10 text-white/75 hover:bg-white/20')}
+              >
+                {m === 'auto' ? 'Auto' : m === 'establish' ? 'Orbit' : m === 'close' ? 'Close' : m === 'two' ? 'Two' : 'Hero'}
+              </button>
+            ))}
+            <span className="mx-1 text-white/20">|</span>
+            {([0.5, 1, 1.5, 2] as const).map((sp) => (
+              <button
+                key={sp}
+                onClick={() => film.setSpeed(sp)}
+                className={chip + (film.userSpeed === sp ? 'bg-white text-black font-semibold' : 'bg-white/10 text-white/70 hover:bg-white/20')}
+              >
+                {sp}×
+              </button>
+            ))}
+            <button
+              onClick={() => film.cycleWeather()}
+              className={chip + 'bg-white/10 text-white/80 hover:bg-white/20'}
+              title="Cycle Atmosphere Weather [W]"
+            >
+              ☁ {film.env.weather}
+            </button>
+          </div>
+        </div>
+
         <div className="mb-2 flex h-2.5 w-full gap-[2px]">
           {film.scenes.map((s, i) => {
             const r = film.report[s.id]; const done = r?.completed; const cur = i === film.sceneIdx;

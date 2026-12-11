@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useHud, useStore } from '../game/store';
 import { CHAR_BY_ID } from '../game/data/characters';
+import { SWORDS } from '../game/data/items';
 import { STYLES, ALL_SKILLS } from '../game/data/styles';
 import { Portrait } from './common';
 import { rt } from '../game/runtime';
@@ -32,6 +33,7 @@ function Minimap() {
 export function HUD() {
   const h = useHud(); const prof = useStore((s) => s.profile); const toasts = useStore((s) => s.toasts); const quest = useStore((s) => s.activeQuest); const overlay = useStore((s) => s.overlay);
   const def = CHAR_BY_ID[prof.activeChar]; const st = STYLES[def.style]; const col = '#' + st.color.toString(16).padStart(6, '0');
+  const eqSwId = prof.equippedSword[prof.activeChar] ?? 'sw_std'; const eqSw = SWORDS[eqSwId] ?? SWORDS.sw_std; const swLv = prof.swords[eqSwId] ?? 0;
   const [help, setHelp] = useState(true); useEffect(() => { const t = setTimeout(() => setHelp(false), 30000); return () => clearTimeout(t); }, []);
   const story = prof.chapter < 12 ? `Chapter ${prof.chapter + 1} awaits — press J` : 'Story complete — enjoy free roam!';
   const lowHp = h.hp / h.maxHp < 0.28;
@@ -42,7 +44,7 @@ export function HUD() {
       <div className="hud-tl">
         <div className="hud-portrait"><Portrait look={def.look} color={st.color} size={84} /><div className="hud-lv">Lv.{h.level}</div></div>
         <div className="hud-bars">
-          <div className="name">{def.name.split(' ')[0]} <span className="dim small" style={{ letterSpacing: '.1em' }}>· {st.name}</span></div>
+          <div className="name">{def.name.split(' ')[0]} <span className="dim small" style={{ letterSpacing: '.1em' }}>· {st.name} · ⚔ {eqSw.name}{swLv > 0 ? ` +${swLv}` : ''}</span></div>
           <div className="hbar"><u style={{ width: `${(h.hp / h.maxHp) * 100}%` }} /><i style={{ width: `${(h.hp / h.maxHp) * 100}%`, background: 'linear-gradient(90deg,#c42a3e,#ff5a6e)' }} /><em>{Math.ceil(h.hp)} / {h.maxHp}</em></div>
           <div className="hbar s"><i style={{ width: `${(h.sta / h.maxSta) * 100}%`, background: 'linear-gradient(90deg,#2fa84a,#a6ff6a)' }} /></div>
           <div className="hbar s"><i style={{ width: `${(h.breath / h.maxBreath) * 100}%`, background: `linear-gradient(90deg,${col}aa,${col})` }} /><em>BREATH</em></div>
@@ -63,10 +65,10 @@ export function HUD() {
       <div className="skillbar">
         {h.cds.slice(0, 4).map((c) => { const sk = c.id ? ALL_SKILLS[c.id] : null; return (
           <div key={c.key} className={`sk ${c.ok && c.cd <= 0 ? '' : 'off'}`} title={c.name} style={sk ? { borderColor: col } : undefined}><b>{c.key}</b><div className="in">{c.name}</div>{c.cd > 0 && <div className="cd" style={{ height: `${(c.cd / c.max) * 100}%` }} />}</div>); })}
-        {h.cds.slice(4).map((c, i) => (
-          <div key={c.key} className={`sk big ${i === 2 ? 'ult' : ''} ${i === 2 && c.ok ? 'ready' : ''} ${c.ok && c.cd <= 0 ? '' : 'off'}`} title={c.name}><b>{c.key}</b><div className="in">{i === 2 ? <>{c.name}<div className="hbar xp ultbar"><i style={{ width: `${h.ult}%`, background: '#ff3a4e' }} /></div></> : c.name}</div>{c.cd > 0 && <div className="cd" style={{ height: `${(c.cd / c.max) * 100}%` }} />}</div>))}
+        {h.cds.slice(4).map((c) => { const isUlt = c.key === 'R'; const isCrimson = c.key === 'V'; return (
+          <div key={c.key} className={`sk big ${isUlt ? 'ult' : ''} ${isUlt && c.ok ? 'ready' : ''} ${c.ok && c.cd <= 0 ? '' : 'off'}`} title={c.name} style={isCrimson && c.cd <= 0 ? { borderColor: '#ff3a28', boxShadow: '0 0 10px rgba(255,40,24,0.35)' } : undefined}><b>{c.key}</b><div className="in">{isUlt ? <>{c.name}<div className="hbar xp ultbar"><i style={{ width: `${h.ult}%`, background: '#ff3a4e' }} /></div></> : c.name}</div>{c.cd > 0 && <div className="cd" style={{ height: `${(c.cd / c.max) * 100}%` }} />}</div>); })}
       </div>
-      {help && <div className="help"><b>WASD</b> move · <b>Shift</b> sprint<br /><b>LMB/RMB</b> light/heavy · <b>Space</b> dodge<br /><b>C</b> guard (parry!) · <b>1-4</b> forms<br /><b>Q</b> focus · <b>E</b> special · <b>R</b> ultimate<br /><b>F</b> lock · <b>G</b> interact · <b>Esc</b> pause</div>}
+      {help && <div className="help"><b>WASD</b> move · <b>Shift</b> sprint<br /><b>LMB/RMB</b> light/heavy · <b>Space</b> dodge<br /><b>C</b> guard (parry!) · <b>1-4</b> forms<br /><b>Q</b> focus · <b>V</b> crimson blade · <b>E</b> special · <b>R</b> ult<br /><b>F</b> lock · <b>G</b> interact · <b>L</b> chronicles · <b>Esc</b> pause</div>}
       {prof.settings.showFps && <div style={{ position: 'absolute', right: 8, bottom: 6, fontSize: 12, color: '#9f9' }}>{h.fps} FPS</div>}
       <div className="letter top" style={{ transform: h.cin ? 'none' : 'translateY(-100%)' }} /><div className="letter bot" style={{ transform: h.cin ? 'none' : 'translateY(100%)' }} />
       {h.fade > 0 && <div className="fade" style={{ opacity: h.fade }} />}

@@ -197,6 +197,19 @@ function carOf(
     }
   }
 
+  if (kind === "hypercar") {
+    const cyanGlow = mat("#00f5d4", { emissive: "#00f5d4", emissiveIntensity: 1.8, metalness: 0.5, roughness: 0.2 });
+    const carbon = mat("#0d1117", { metalness: 0.75, roughness: 0.28 });
+    // Active twin-plane rear wing + dorsal shark fin
+    box(group, o.width * 1.02, 0.06, 0.44, 0, o.ride + o.bodyH + 0.24, -o.length / 2 + 0.22, carbon);
+    box(group, 0.08, 0.28, 0.18, -o.width * 0.4, o.ride + o.bodyH + 0.12, -o.length / 2 + 0.24, carbon);
+    box(group, 0.08, 0.28, 0.18, o.width * 0.4, o.ride + o.bodyH + 0.12, -o.length / 2 + 0.24, carbon);
+    box(group, 0.05, 0.26, 0.95, 0, o.ride + o.bodyH + o.cabinH * 0.65, -0.75, carbon);
+    // Glowing Venturi side blades & front splitter
+    box(group, o.width * 1.05, 0.05, o.length * 0.68, 0, o.ride - 0.04, 0, cyanGlow);
+    box(group, o.width * 0.96, 0.05, 0.12, 0, o.ride + o.bodyH * 0.62, o.length / 2 + 0.04, cyanGlow);
+    box(group, o.width * 0.92, 0.06, 0.08, 0, o.ride + o.bodyH * 0.74, -o.length / 2 - 0.03, cyanGlow);
+  }
   if (kind === "sports") {
     box(group, o.width * 0.9, 0.07, 0.5, 0, o.ride + o.bodyH + 0.08, -o.length / 2 + 0.25, trim);
     box(group, 0.1, 0.24, 0.12, -o.width * 0.36, o.ride + 0.18, -o.length / 2 + 0.25, trim);
@@ -392,6 +405,8 @@ function buildTank(color: string): BuiltVehicle {
 export function buildVehicle(kind: VehicleKind, colorOverride?: string): BuiltVehicle {
   const baseColor = colorOverride;
   switch (kind) {
+    case "hypercar":
+      return carOf(kind, baseColor ?? "#00f5d4", { length: 4.72, width: 2.08, bodyH: 0.42, cabinH: 0.38, cabinZ: -0.08, ride: 0.26, wheelR: 0.37, wheelZ: 1.52 });
     case "sports":
       return carOf(kind, baseColor ?? "#c8ff3d", { length: 4.5, width: 1.95, bodyH: 0.46, cabinH: 0.42, cabinZ: -0.18, ride: 0.3, wheelR: 0.37, wheelZ: 1.45 });
     case "muscle":
@@ -441,6 +456,8 @@ export function buildPed(opts: {
   player?: boolean;
   cap?: boolean;
   female?: boolean;
+  bandana?: string;
+  vest?: string;
 }): BuiltPed {
   const group = new THREE.Group();
   const skin = mat(opts.skin ?? "#b97a56", { roughness: 0.75, metalness: 0.05 });
@@ -476,9 +493,15 @@ export function buildPed(opts: {
   if (opts.enemy) {
     box(group, torsoW + 0.02, 0.14, 0.3, 0, 1.42, 0, mat("#0c0d10", { roughness: 0.8 }));
   }
+  if (opts.vest) {
+    box(group, torsoW + 0.04, 0.38, 0.32, 0, 1.32, 0, mat(opts.vest, { metalness: 0.45, roughness: 0.5 }));
+  }
   // neck + head
   box(group, 0.14, 0.1, 0.14, 0, 1.66, 0, skin);
   const head = sphere(group, 0.21, 0, 1.82, 0, skin, 1.1);
+  if (opts.bandana) {
+    box(group, 0.32, 0.07, 0.08, 0, 1.84, 0.19, mat(opts.bandana, { emissive: opts.bandana, emissiveIntensity: 1.5, metalness: 0.6 }));
+  }
   if (opts.cop) {
     box(group, 0.42, 0.1, 0.42, 0, 1.94, 0, mat("#13243a", { metalness: 0.2 }));
     box(group, 0.3, 0.06, 0.16, 0, 1.88, 0.2, mat("#0b0f14", { metalness: 0.4, roughness: 0.2 }));
@@ -539,6 +562,22 @@ export function buildWeaponMesh(id: WeaponId): THREE.Group | null {
     box(group, 0.1, 0.14, 0.34, 0, 0, -0.28, dark);
     box(group, 0.05, 0.08, 0.26, 0, 0.05, 0.6, accent);
     box(group, 0.05, 0.16, 0.05, 0, -0.12, 0.55, steel);
+  } else if (id === "railgun") {
+    const cyan = mat("#00f5d4", { emissive: "#00f5d4", emissiveIntensity: 2.1, metalness: 0.5, roughness: 0.2 });
+    // Receiver + stock
+    box(group, 0.11, 0.16, 0.56, 0, 0, -0.02, dark);
+    box(group, 0.08, 0.22, 0.14, 0, -0.16, 0.08, dark);
+    // Twin parallel magnetic accelerator rails
+    box(group, 0.035, 0.05, 0.92, -0.036, 0.03, 0.52, steel);
+    box(group, 0.035, 0.05, 0.92, 0.036, 0.03, 0.52, steel);
+    // Ionized plasma core + induction rings
+    box(group, 0.026, 0.026, 0.86, 0, 0.03, 0.5, cyan);
+    for (const rz of [0.22, 0.44, 0.66, 0.86]) {
+      box(group, 0.12, 0.09, 0.035, 0, 0.03, rz, cyan);
+    }
+    // Telemetry optic
+    box(group, 0.06, 0.07, 0.24, 0, 0.13, 0.12, steel);
+    box(group, 0.04, 0.04, 0.03, 0, 0.13, 0.25, cyan);
   } else {
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.5, 10), mat("#39432a", { metalness: 0.5, roughness: 0.6 }));
     tube.rotation.x = Math.PI / 2;
@@ -562,9 +601,21 @@ export function buildWeaponMesh(id: WeaponId): THREE.Group | null {
 let glowTexture: THREE.Texture | null = null;
 export function getGlowTexture(): THREE.Texture {
   if (glowTexture) return glowTexture;
+  if (typeof document === "undefined") {
+    const data = new Uint8Array([255, 255, 255, 255]);
+    glowTexture = new THREE.DataTexture(data, 1, 1);
+    glowTexture.needsUpdate = true;
+    return glowTexture;
+  }
   const c = document.createElement("canvas");
   c.width = c.height = 128;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) {
+    const data = new Uint8Array([255, 255, 255, 255]);
+    glowTexture = new THREE.DataTexture(data, 1, 1);
+    glowTexture.needsUpdate = true;
+    return glowTexture;
+  }
   const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
   grad.addColorStop(0, "rgba(255,255,255,1)");
   grad.addColorStop(0.25, "rgba(255,255,255,0.8)");
@@ -629,10 +680,22 @@ export function makeWindowTexture(base: string, lit: string, density = 0.5): THR
   const key = `${base}-${lit}-${density}`;
   const cached = windowTexCache.get(key);
   if (cached) return cached;
+  if (typeof document === "undefined") {
+    const tex = new THREE.DataTexture(new Uint8Array([32, 42, 58, 255]), 1, 1);
+    tex.needsUpdate = true;
+    windowTexCache.set(key, tex);
+    return tex;
+  }
   const c = document.createElement("canvas");
   c.width = 96;
   c.height = 192;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) {
+    const tex = new THREE.DataTexture(new Uint8Array([32, 42, 58, 255]), 1, 1);
+    tex.needsUpdate = true;
+    windowTexCache.set(key, tex);
+    return tex;
+  }
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, c.width, c.height);
   const cols = 6;

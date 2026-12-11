@@ -13,6 +13,7 @@ const BLIP_STYLE: Record<BlipKind, { color: string; size: number }> = {
   player: { color: "#ffffff", size: 4 },
   garage: { color: "#ffb03d", size: 3.6 },
   hospital: { color: "#2ad9ff", size: 3.6 },
+  fixer: { color: "#c47dff", size: 3.4 },
 };
 
 function rgba(hex: string, alpha: number) {
@@ -145,7 +146,7 @@ export default function Minimap({ hud, size = 196, full = false }: { hud: HudSta
           ctx.restore();
           continue;
         }
-        if (b.kind === "garage" || b.kind === "hospital") {
+        if (b.kind === "garage" || b.kind === "hospital" || b.kind === "fixer") {
           ctx.fillStyle = style.color;
           ctx.fillRect(px - style.size / 2, py - style.size / 2, style.size, style.size);
           ctx.strokeStyle = "rgba(0,0,0,0.6)";

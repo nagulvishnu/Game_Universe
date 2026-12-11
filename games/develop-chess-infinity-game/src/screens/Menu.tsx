@@ -27,11 +27,12 @@ function OperaBackground() {
 interface CardDef { icon: string; title: string; desc: string; go: Route; featured?: boolean }
 const CARDS: CardDef[] = [
   { icon: "♔", title: "Play Local", desc: "Two players, one board. Configurable clocks, undo, draw offers and board flip.", go: { name: "setup", kind: "local" }, featured: true },
-  { icon: "🤖", title: "Play Against AI", desc: "Five difficulty levels powered by a real alpha-beta search engine.", go: { name: "setup", kind: "ai" }, featured: true },
-  { icon: "🧩", title: "Puzzles", desc: "Mates, forks, pins, skewers, discoveries and defence — with hints.", go: { name: "puzzles", mode: "library" } },
-  { icon: "🎓", title: "Training", desc: "Interactive lessons from piece movement to basic checkmates.", go: { name: "training" } },
+  { icon: "🤖", title: "Play Against AI", desc: "Six difficulty tiers up to ~2350 ELO plus Grandmaster Rival personas.", go: { name: "setup", kind: "ai" }, featured: true },
+  { icon: "👑", title: "Hall of Legends", desc: "Challenge 6 historic Grandmaster Rivals or replay Immortal Masterpieces.", go: { name: "legends" }, featured: true },
+  { icon: "🧩", title: "Puzzles", desc: "30 verified mates, forks, pins, skewers, discoveries and defence — with hints.", go: { name: "puzzles", mode: "library" } },
+  { icon: "🎓", title: "Training", desc: "8 interactive lessons from piece movement to Morphy's sacrifices.", go: { name: "training" } },
   { icon: "⏱", title: "Time Challenge", desc: "Bullet, Blitz and Rapid presets — or your own clock.", go: { name: "setup", kind: "time" } },
-  { icon: "📖", title: "Opening Explorer", desc: "Step through 15 popular openings, then test yourself.", go: { name: "openings" } },
+  { icon: "📖", title: "Opening Explorer", desc: "Step through 18 popular openings, then test yourself.", go: { name: "openings" } },
   { icon: "📅", title: "Daily Challenge", desc: "A fresh tactical puzzle every day.", go: { name: "puzzles", mode: "daily" } },
   { icon: "⚡", title: "Puzzle Rush", desc: "Solve as many as you can in three minutes.", go: { name: "puzzles", mode: "rush" } },
   { icon: "♾", title: "Survival Chess", desc: "Increasingly hard positions. Three lives. How far can you go?", go: { name: "puzzles", mode: "survival" } },

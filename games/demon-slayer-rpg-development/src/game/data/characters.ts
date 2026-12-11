@@ -113,6 +113,25 @@ export const CHARACTERS: CharDef[] = [
     look: L({ skin: 0xf0d2ba, hair: 0x14141c, hairStyle: 'short', eye: 0x5aa83a, outfit: 0x1c1c24, pants: 0x1c1c24, haori: 0xf0f0f0, haori2: 0x181818, pattern: 'half', extras: ['bandage', 'snake'], scale: 0.98 }),
     forms: ['serpent0', 'serpent1', 'serpent2', 'serpent3', 'serpent4', 'serpent5'], special: 'serpent6', ult: 'serpent7',
   },
+  {
+    id: 'kanao', name: 'Kanao Tsuyuri', title: 'Flower-Eyed Tsuguko', style: 'flower', role: 'Kinetic Vision Duelist',
+    desc: 'Shinobu and Kanae\'s prodigy Tsuguko. Reads microscopic muscle shifts with unmatched eyesight and Flower Breathing.',
+    quote: 'My heart spoke... and told me to strike without hesitation.',
+    stats: { hp: 112, sta: 118, atk: 18, def: 5, spd: 1.18, breath: 110, crit: 22 }, atkSpeed: 1.24, reach: 1.02,
+    unlock: { type: 'trial', trial: 'trial_kanao', chapter: 5 }, weapon: 'Blossom Pink Nichirin Blade', bladeColor: 0xff8ec8,
+    look: L({ skin: 0xf8dcc8, hair: 0x181222, tip: 0xd86ca8, hairStyle: 'pony', eye: 0xc864b8, outfit: 0x1c1c24, pants: 0x1c1c24, haori: 0xfcf8fc, haori2: 0xf0a0c8, pattern: 'plain', extras: ['butterflyclip'], scale: 0.94 }),
+    forms: ['flower0', 'flower1', 'flower2', 'flower3', 'flower4', 'flower5'], special: 'flower6', ult: 'flower7',
+  },
+  {
+    id: 'yoriichi', name: 'Yoriichi Tsugikuni', title: 'Founder of Sun Breathing', style: 'sun', role: 'Mythic Crimson Sovereign',
+    desc: 'The legendary Sengoku-era swordsman whose Crimson Nichirin Blade taught all Breathing Styles to the Demon Slayer Corps.',
+    quote: 'Those who master their craft all arrive at the exact same place.',
+    stats: { hp: 165, sta: 120, atk: 24, def: 8, spd: 1.15, breath: 125, crit: 20 }, atkSpeed: 1.16, reach: 1.14,
+    unlock: { type: 'trial', trial: 'trial_yoriichi', chapter: 1 }, weapon: 'Ancestral Crimson Blade', bladeColor: 0xff2214,
+    look: L({ skin: 0xf2c8a8, hair: 0x3a1418, tip: 0xb82424, hairStyle: 'pony', eye: 0xb82428, outfit: 0x1a1620, pants: 0x16161e, haori: 0x9e1b24, haori2: 0x241418, pattern: 'plain', extras: ['scar', 'earrings'], sash: 0xd8c8a8, scale: 1.06 }),
+    forms: ['water0', 'flame1', 'flame2', 'flame4', 'flame5', 'water5'], extraForms: ['moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5'],
+    special: 'flame6', specialAlt: { id: 'sun6', chapter: 5 }, ult: 'flame7', ult2: { id: 'sun7', chapter: 5 },
+  },
 ];
 
 export const CHAR_BY_ID: Record<string, CharDef> = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
@@ -126,8 +145,20 @@ export const NPC_LOOKS: Record<string, Look> = {
   tamayo: L({ skin: 0xf6e0d0, hair: 0x14141c, hairStyle: 'long', eye: 0xb040a0, outfit: 0x8a3a8a, pants: 0x4a2a4a, scale: 0.98 }),
   muzan: L({ skin: 0xf0e8e8, hair: 0x14141c, hairStyle: 'short', eye: 0xff2a3a, outfit: 0xe8e8ec, pants: 0x22222a, haori: 0x1a1a22, pattern: 'plain', extras: ['hat'], demon: true, scale: 1.1 }),
   nezuko: L({ skin: 0xf8dccc, hair: 0x14141c, tip: 0xff6a3a, hairStyle: 'long', eye: 0xff5a8a, outfit: 0xe86a8a, pants: 0xe86a8a, haori: 0x2a2a30, haori2: 0xff9a9a, pattern: 'checker', extras: ['bamboo', 'bow'], scale: 0.82 }),
+  ubuyashiki: L({ skin: 0xf6ece8, hair: 0x161622, hairStyle: 'bob', eye: 0xd8d0e8, outfit: 0x2a1c3a, pants: 0x1c1428, haori: 0xf4f0f8, haori2: 0xb890e0, pattern: 'butterfly', scale: 1.02 }),
+  kotetsu: L({ skin: 0xefd0b0, hair: 0x201818, hairStyle: 'short', eye: 0x332222, outfit: 0x2c4260, pants: 0x222838, extras: ['hyottoko'], scale: 0.86 }),
   crow: L({ skin: 0x111118, hair: 0x111118, hairStyle: 'none', eye: 0xff9a20, outfit: 0x111118, pants: 0x111118, scale: 0.3 }),
 };
+
+export interface ChronicleEntry { id: string; era: string; title: string; jp: string; body: string }
+export const CORPS_CHRONICLES: ChronicleEntry[] = [
+  { id: 'c_sun', era: 'Sengoku Era', title: 'The First Breath — Hinokami & Five Branches', jp: '始まりの呼吸', body: 'In the Sengoku Golden Age, Yoriichi Tsugikuni taught Sun Breathing to the Demon Slayer Corps. Because no other swordsman could replicate his exact physique, he tailored the forms to each disciple\'s strengths — birthing Water, Flame, Thunder, Wind, and Stone Breathing.' },
+  { id: 'c_scarlet', era: 'Forge Lore', title: 'Scarlet Iron Sand & Crimson Nichirin Blades', jp: '猩々緋砂鉄と赫刀', body: 'Mined solely on sunlit Mount Yoko, Scarlet Iron Sand absorbs centuries of solar radiance. Under extreme grip pressure and blazing resolve (press [V] in combat), a Slayer\'s Nichirin blade ignites into a Bright Red Crimson Blade — searing demon regeneration at its cellular root.' },
+  { id: 'c_sanctuary', era: 'Corps HQ', title: 'Ubuyashiki Sanctuary & Wisteria Wards', jp: '産屋敷邸と藤の花', body: 'Hidden behind perpetual wisteria groves and Kasugai Crow relays, the Ubuyashiki family has guided the Demon Slayer Corps for a thousand years. Though cursed with fragile health, Kagaya Ubuyashiki remembers the name and sacrifice of every fallen Slayer.' },
+  { id: 'c_hashira', era: 'Taisho Pillars', title: 'The Nine Hashira & Tsuguko', jp: '柱と継子', body: 'To rise to Hashira, a Kinoe-ranked Slayer must slay fifty demons or one of the Twelve Kizuki. Select prodigies like Kanao Tsuyuri serve as Tsuguko — direct successors trained personally in derived styles such as Flower and Insect Breathing.' },
+  { id: 'c_kizuki', era: 'Demon Threat', title: 'Muzan Kibutsuji & The Twelve Kizuki', jp: '十二鬼月', body: 'Divided into six Lower Moons and six Upper Moons, the Twelve Kizuki bear Muzan\'s concentrated blood and wield reality-warping Blood Demon Arts — from Kyogai\'s rotating Tsuzumi drums to Akaza\'s Compass Needle and Kokushibo\'s Moon Breathing.' },
+  { id: 'c_mark', era: 'Awakening', title: 'Total Concentration Constant & The Mark', jp: '全集中・常中と痣', body: 'By maintaining Total Concentration Breathing day and night, Slayers push oxygen through every vessel until gourds burst from sheer lung power. When the heart exceeds two hundred beats per minute alongside blazing body heat, the ancestral Demon Slayer Mark manifests.' },
+];
 
 export interface PassiveDef { id: string; name: string; desc: string; max: number; per: number }
 export const PASSIVES: PassiveDef[] = [

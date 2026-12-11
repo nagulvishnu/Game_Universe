@@ -1,10 +1,10 @@
 {
   "id": "demon-slayer-rpg",
   "title": "Demon Slayer: The Breathing World",
-  "description": "Master the breathing styles in a 3D anime world — sprint, dodge, and unleash precise slashes against the demons that hunt you.",
+  "description": "Crimson Blade Edition v2.0 — Master 14 Breathing Styles across 14 3D Taisho regions including Ubuyashiki Sanctuary, unlock 14 playable Slayers (including Kanao Tsuyuri & Yoriichi Tsugikuni), ignite Crimson Nichirin Blades, and battle the Twelve Kizuki.",
   "genre": "RPG",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,
@@ -12,14 +12,16 @@
     "Anime",
     "RPG",
     "Swords",
-    "3D"
+    "3D",
+    "Action"
   ],
   "controls": [
     "WASD",
     "Shift",
     "Mouse",
     "Space",
-    "C"
+    "C",
+    "Q / V / E / R"
   ],
   "status": "playable",
   "developer": "Game Universe",

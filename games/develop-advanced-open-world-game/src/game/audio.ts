@@ -74,6 +74,10 @@ export class GameAudio {
     } else if (weapon === "rifle" || weapon === "smg") {
       this.noise(0.1, 0.28, 3400, 200);
       this.tone(180, 0.07, "square", 0.1, 60);
+    } else if (weapon === "railgun") {
+      this.noise(0.18, 0.36, 4800, 420);
+      this.tone(920, 0.22, "sawtooth", 0.16, 180);
+      this.tone(180, 0.26, "triangle", 0.14, 52);
     } else if (weapon === "rocket") {
       this.noise(0.4, 0.35, 1600, 90);
       this.tone(70, 0.4, "sawtooth", 0.18, 200);
@@ -89,6 +93,12 @@ export class GameAudio {
     this.noise(0.9, 0.7, 900, 30);
     this.tone(52, 0.8, "sine", 0.4, 24);
     this.tone(120, 0.4, "sawtooth", 0.16, 40);
+  }
+
+  emp() {
+    this.noise(0.45, 0.38, 3600, 260);
+    this.tone(680, 0.48, "sawtooth", 0.18, 95);
+    this.tone(140, 0.55, "sine", 0.22, 42);
   }
 
   hit() {
@@ -147,7 +157,7 @@ export class GameAudio {
     if (!this.ctx || !this.engineGain || !this.engineOsc) return;
     const t = this.ctx.currentTime;
     this.engineGain.gain.setTargetAtTime(active && !this.muted ? 0.035 : 0, t, 0.06);
-    const base = kind === "tank" ? 34 : kind === "bike" ? 72 : 48;
+    const base = kind === "tank" ? 34 : kind === "bike" ? 72 : kind === "hypercar" ? 84 : 48;
     this.engineOsc.frequency.setTargetAtTime(base + Math.abs(speed) * 2.1, t, 0.08);
   }
 
