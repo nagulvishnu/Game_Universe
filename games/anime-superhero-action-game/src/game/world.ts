@@ -393,6 +393,10 @@ export function buildCity(root: THREE.Group) {
   floor.rotation.x = -Math.PI / 2; floor.position.set(A.x, 0.02, A.z); floor.receiveShadow = true;
   root.add(floor);
   const gridTex = (() => {
+    if (typeof document === "undefined") {
+      const dt = new THREE.DataTexture(new Uint8Array([122, 77, 255, 255]), 1, 1);
+      dt.needsUpdate = true; return dt as THREE.Texture;
+    }
     const c = document.createElement("canvas"); c.width = c.height = 512;
     const g = c.getContext("2d")!;
     g.fillStyle = "#000"; g.fillRect(0, 0, 512, 512);
@@ -473,46 +477,54 @@ export function buildCity(root: THREE.Group) {
   for (let x = -200; x <= 200; x += 100) env.orbSpots.push(new V3(x, 22.5, 40));
 
   /* --- ground canvas --- */
-  const SZ = 2048;
-  const c = document.createElement("canvas");
-  c.width = c.height = SZ;
-  mapCanvas = c;
-  const g = c.getContext("2d")!;
-  const S = SZ / (MAPHALF * 2);
-  const P = (v: number) => (v + MAPHALF) * S;
-  const dcol: Record<string, string> = { downtown: "#59607a", neon: "#3a3455", res: "#7d8f6b", park: "#4f9a4f", docks: "#675f58" };
-  for (let i = -3; i <= 3; i++)
-    for (let j = -3; j <= 3; j++) {
-      g.fillStyle = dcol[districtOf(i * PITCH, j * PITCH)];
-      g.fillRect(P(i * PITCH - 40), P(j * PITCH - 40), PITCH * S + 1, PITCH * S + 1);
-    }
-  g.fillStyle = "#4f9a4f"; g.fillRect(0, 0, 0, 0);
-  // park paths/pond
-  g.fillStyle = "#2f6fb0"; g.beginPath(); g.ellipse(P(86), P(240), 14 * S, 20 * S, 0, 0, 7); g.fill();
-  g.fillStyle = "#8fbf6a"; g.beginPath(); g.arc(P(0), P(240), 24 * S, 0, 7); g.fill();
-  g.fillStyle = "#b9a98a"; g.beginPath(); g.arc(P(0), P(0), 30 * S, 0, 7); g.fill();
-  g.fillStyle = "#6a6258"; g.fillRect(P(-26), P(-262), 52 * S, 42 * S);
-  for (const L of lines) {
-    g.fillStyle = "#9aa0ad"; g.fillRect(P(L - 13), P(-MAPHALF), 26 * S, MAPHALF * 2 * S); g.fillRect(P(-MAPHALF), P(L - 13), MAPHALF * 2 * S, 26 * S);
-  }
-  for (const L of lines) {
-    g.fillStyle = "#2a2d38"; g.fillRect(P(L - 10), P(-MAPHALF), 20 * S, MAPHALF * 2 * S); g.fillRect(P(-MAPHALF), P(L - 10), MAPHALF * 2 * S, 20 * S);
-  }
-  g.fillStyle = "#e6c84a";
-  for (const L of lines)
-    for (let t = -MAPHALF; t < MAPHALF; t += 8) {
-      g.fillRect(P(L - 0.2), P(t), 0.5 * S, 4 * S); g.fillRect(P(t), P(L - 0.2), 4 * S, 0.5 * S);
-    }
-  g.fillStyle = "#dfe3ea";
-  for (const a of lines)
-    for (const b of lines)
-      for (let k = -8; k <= 8; k += 2.4) {
-        g.fillRect(P(a + k - 0.5), P(b - 12.5), 1.1 * S, 2.2 * S); g.fillRect(P(a + k - 0.5), P(b + 10.3), 1.1 * S, 2.2 * S);
-        g.fillRect(P(a - 12.5), P(b + k - 0.5), 2.2 * S, 1.1 * S); g.fillRect(P(a + 10.3), P(b + k - 0.5), 2.2 * S, 1.1 * S);
+  let tex: THREE.Texture;
+  if (typeof document === "undefined") {
+    const dt = new THREE.DataTexture(new Uint8Array([90, 96, 122, 255]), 1, 1);
+    dt.needsUpdate = true;
+    tex = dt;
+  } else {
+    const SZ = 2048;
+    const c = document.createElement("canvas");
+    c.width = c.height = SZ;
+    mapCanvas = c;
+    const g = c.getContext("2d")!;
+    const S = SZ / (MAPHALF * 2);
+    const P = (v: number) => (v + MAPHALF) * S;
+    const dcol: Record<string, string> = { downtown: "#59607a", neon: "#3a3455", res: "#7d8f6b", park: "#4f9a4f", docks: "#675f58" };
+    for (let i = -3; i <= 3; i++)
+      for (let j = -3; j <= 3; j++) {
+        g.fillStyle = dcol[districtOf(i * PITCH, j * PITCH)];
+        g.fillRect(P(i * PITCH - 40), P(j * PITCH - 40), PITCH * S + 1, PITCH * S + 1);
       }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+    g.fillStyle = "#4f9a4f"; g.fillRect(0, 0, 0, 0);
+    // park paths/pond
+    g.fillStyle = "#2f6fb0"; g.beginPath(); g.ellipse(P(86), P(240), 14 * S, 20 * S, 0, 0, 7); g.fill();
+    g.fillStyle = "#8fbf6a"; g.beginPath(); g.arc(P(0), P(240), 24 * S, 0, 7); g.fill();
+    g.fillStyle = "#b9a98a"; g.beginPath(); g.arc(P(0), P(0), 30 * S, 0, 7); g.fill();
+    g.fillStyle = "#6a6258"; g.fillRect(P(-26), P(-262), 52 * S, 42 * S);
+    for (const L of lines) {
+      g.fillStyle = "#9aa0ad"; g.fillRect(P(L - 13), P(-MAPHALF), 26 * S, MAPHALF * 2 * S); g.fillRect(P(-MAPHALF), P(L - 13), MAPHALF * 2 * S, 26 * S);
+    }
+    for (const L of lines) {
+      g.fillStyle = "#2a2d38"; g.fillRect(P(L - 10), P(-MAPHALF), 20 * S, MAPHALF * 2 * S); g.fillRect(P(-MAPHALF), P(L - 10), MAPHALF * 2 * S, 20 * S);
+    }
+    g.fillStyle = "#e6c84a";
+    for (const L of lines)
+      for (let t = -MAPHALF; t < MAPHALF; t += 8) {
+        g.fillRect(P(L - 0.2), P(t), 0.5 * S, 4 * S); g.fillRect(P(t), P(L - 0.2), 4 * S, 0.5 * S);
+      }
+    g.fillStyle = "#dfe3ea";
+    for (const a of lines)
+      for (const b of lines)
+        for (let k = -8; k <= 8; k += 2.4) {
+          g.fillRect(P(a + k - 0.5), P(b - 12.5), 1.1 * S, 2.2 * S); g.fillRect(P(a + k - 0.5), P(b + 10.3), 1.1 * S, 2.2 * S);
+          g.fillRect(P(a - 12.5), P(b + k - 0.5), 2.2 * S, 1.1 * S); g.fillRect(P(a + 10.3), P(b + k - 0.5), 2.2 * S, 1.1 * S);
+        }
+    const ct = new THREE.CanvasTexture(c);
+    ct.colorSpace = THREE.SRGBColorSpace;
+    ct.anisotropy = 8;
+    tex = ct;
+  }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(MAPHALF * 2, MAPHALF * 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;

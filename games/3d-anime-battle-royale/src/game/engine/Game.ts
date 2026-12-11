@@ -564,11 +564,11 @@ export class Game {
       hp: Math.ceil(p.hp), armor: p.armor, armorHp: Math.ceil(p.armorHp), armorMax: ARMOR_TIERS[p.armor].hp, helmet: p.helmet, helmetHp: Math.ceil(p.helmetHp), helmetMax: HELMET_TIERS[p.helmet].hp,
       pack: p.pack, packName: PACK_TIERS[p.pack].name, load: Math.round(load(p) * 10) / 10, cap: capacity(p),
       state: p.state, alive: p.alive,
-      weapon: w && st ? { id: w.id, name: st.def.name, cat: st.def.cat, mag: w.mag, magSize: st.magSize, reserve: p.ammo[st.def.ammo], mode: st.def.mode, zoom: st.zoom } : null,
+      weapon: w && st ? { id: w.id, name: st.def.name, cat: st.def.cat, mag: w.mag, magSize: st.magSize, reserve: p.ammo[st.def.ammo], mode: st.def.mode, zoom: st.zoom, rarity: st.def.rarity, att: { ...w.att }, suppress: st.suppress } : null,
       slots: p.slots.map((s) => (s ? { id: s.id, name: WEAPONS[s.id].name, mag: s.mag, magSize: weaponStats(s).magSize, att: { ...s.att }, ammo: WEAPONS[s.id].ammo, cat: WEAPONS[s.id].cat } : null)),
       cur: p.cur, ammo: { ...p.ammo }, heal: { ...p.heal }, throws: { ...p.throws }, selThrow: this.selThrow, atts: { ...p.atts },
       kills: p.kills, alivecount: this.aliveCount, total: this.totalFighters, time: this.time,
-      zone: { state: z.state, timer: Math.max(0, z.timer), phase: z.phase + 1, dmg: z.dmg, final: z.final, outside: Math.hypot(p.pos.x - z.cx, p.pos.z - z.cz) > z.r },
+      zone: { state: z.state, timer: Math.max(0, z.timer), phase: z.phase + 1, dmg: z.dmg, final: z.final, cx: z.cx, cz: z.cz, r: z.r, dist: Math.max(0, Math.round(Math.hypot(p.pos.x - z.cx, p.pos.z - z.cz) - z.r)), outside: Math.hypot(p.pos.x - z.cx, p.pos.z - z.cz) > z.r },
       prompt: this.prompt, reload: p.reloadT > 0 ? 1 - p.reloadT / Math.max(0.01, p.reloadTotal) : -1, healing: p.healT > 0 ? p.healItem : '', healTotal: p.healItem === 'bandage' ? 2.2 : 4.2, healT: p.healT,
       feed: this.feed.map((f) => ({ ...f })), toasts: this.toasts.map((t) => t.text),
       vehicle: p.vehicle ? { name: VEH[p.vehicle.type].name, hp: Math.round(p.vehicle.hp / p.vehicle.maxHp * 100), speed: Math.round(Math.abs(p.vehicle.speed) * 3.6) } : null,
@@ -580,6 +580,7 @@ export class Game {
       result: this.result, mode: this.mode, deathAt: this.deathTime,
       sprinting: p.sprinting, throwSel: this.selThrow,
       yaw: p.yaw, px: p.pos.x, pz: p.pos.z, landing: this.landingMarker, nav: this.navMarker,
+      pings: this.pings.filter((pg) => this.time - pg.t < 3.2).map((pg) => ({ x: pg.x, z: pg.z, age: this.time - pg.t })),
       dmgInd: this.dmgInd.map((d) => ({ ang: d.ang - p.yaw, age: this.time - d.t })), lastHit: this.lastHit,
     };
   }

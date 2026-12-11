@@ -20,8 +20,8 @@ export function rebuildPlayerRig() {
   if (key === P.key && P.rig) return; P.key = key; if (P.rig) playerGroup.remove(P.rig.root); P.rig = buildRig(look, true); playerGroup.add(P.rig.root); P.wKey = '';
 }
 function syncWeapon() {
-  const s = useGame.getState(); const w = ITEM_MAP[s.weapon]; const k = (w?.id ?? '') + P.key; if (!P.rig || k === P.wKey) return; P.wKey = k;
-  if (w) setWeapon(P.rig, w.wtype!, w.color, w.id === 'photon_cannon'); else setWeapon(P.rig, '', '');
+  const s = useGame.getState(); const w = ITEM_MAP[s.weapon]; const lv = w ? (s.wlv[w.id] ?? 0) : 0; const k = (w?.id ?? '') + '|' + lv + '|' + P.key; if (!P.rig || k === P.wKey) return; P.wKey = k;
+  if (w) setWeapon(P.rig, w.wtype!, w.color, w.id === 'photon_cannon', w.id, lv); else setWeapon(P.rig, '', '');
 }
 export function cycleWeapon() {
   const s = useGame.getState(); const ws = ITEMS.filter((i) => i.cat === 'Weapons' && s.inv[i.id]); if (!ws.length) return; const i = ws.findIndex((w) => w.id === s.weapon); const n = ws[(i + 1) % ws.length]; s.equipItem(n.id); s.toast(`Equipped ${n.name}`, n.color);

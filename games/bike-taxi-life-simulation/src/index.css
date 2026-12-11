@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../dist";
 
 @media (max-height: 500px) and (min-width: 700px) {
   .landing-shell {

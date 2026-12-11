@@ -567,13 +567,19 @@ const builders: Record<string, () => THREE.CanvasTexture> = {
   blood: () => bloodStain(),
 };
 
-export function getTexture(name: string): THREE.CanvasTexture {
-  let t = cache.get(name);
+export function getTexture(name: string): THREE.Texture {
+  let t = cache.get(name) as THREE.Texture | undefined;
   if (!t) {
     const b = builders[name];
     if (!b) throw new Error('unknown texture ' + name);
+    if (typeof document === 'undefined') {
+      const dt = new THREE.DataTexture(new Uint8Array([160, 150, 140, 255]), 1, 1);
+      dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
+      dt.needsUpdate = true;
+      return dt;
+    }
     t = b();
-    cache.set(name, t);
+    cache.set(name, t as THREE.CanvasTexture);
   }
   return t;
 }

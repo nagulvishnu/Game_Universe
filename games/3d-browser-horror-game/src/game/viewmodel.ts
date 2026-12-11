@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeBottle, makeCrossbow, makeHammer, makeTorch, type ActiveTool } from './props';
 
 export interface VmState {
   yaw: number;
@@ -13,6 +14,9 @@ export interface VmState {
   trapped: boolean;
   shake: number;
   throwing: boolean;
+  swinging?: boolean;
+  tool?: ActiveTool;
+  dartLoaded?: boolean;
   time: number;
 }
 
@@ -24,24 +28,36 @@ const wrapPI = (a: number) => {
 };
 
 /**
- * First-person right hand holding a flashlight, rendered in its own tiny scene
- * with a second render pass (depth cleared) so it never clips into walls.
- * Everything is authored in camera space: +x right, +y up, +z behind the eye.
+ * Dual-hand first-person survival rig rendered in its own depth-cleared pass:
+ * - Left hand: Tactical Anodized Torch + Tritium Survival Wristwatch
+ * - Right hand: Dynamically equips Glass Lure Bottle, Tranquilizer Crossbow (+ Dart), or Claw Hammer
  */
 export class Viewmodel {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
 
-  private rig = new THREE.Group();
-  private base = new THREE.Vector3(0.23, -0.27, -0.46);
-  private restRot = new THREE.Vector3(0.05, 0.32, -0.06);
+  private leftRig = new THREE.Group();
+  private rightRig = new THREE.Group();
+  private leftBase = new THREE.Vector3(-0.24, -0.27, -0.46);
+  private leftRot = new THREE.Vector3(0.05, -0.26, 0.06);
+  private rightBase = new THREE.Vector3(0.24, -0.28, -0.45);
+  private rightRot = new THREE.Vector3(0.06, 0.24, -0.05);
+
+  private bottleGroup: THREE.Group;
+  private crossbowGroup: THREE.Group;
+  private hammerGroup: THREE.Group;
+  private dartMesh: THREE.Object3D | null = null;
+
   private swayX = 0;
   private swayY = 0;
   private lastYaw = 0;
   private lastPitch = 0;
   private seeded = false;
-  private throwT = -1;
+  private actionT = -1;
   private hideAmt = 0;
+  private crouchAmt = 0;
+  private equipAmt = 0;
+  private lastTool: ActiveTool = 'none';
   private lensMat: THREE.MeshStandardMaterial;
   private torchLight: THREE.PointLight;
   private materials: THREE.Material[] = [];
@@ -52,67 +68,113 @@ export class Viewmodel {
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
 
-    // fixed rig lighting: the world's flashlight does not exist in this scene
-    this.scene.add(new THREE.AmbientLight(0x9db2dd, 1.7));
-    const key = new THREE.DirectionalLight(0xfff0d8, 3.0);
-    key.position.set(0.4, 0.8, 0.6);
+    this.scene.add(new THREE.AmbientLight(0x9db2dd, 1.75));
+    const key = new THREE.DirectionalLight(0xfff0d8, 3.1);
+    key.position.set(0.4, 0.85, 0.6);
     this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0x5f74ad, 1.4);
+    const rim = new THREE.DirectionalLight(0x5f74ad, 1.45);
     rim.position.set(-0.7, -0.2, -0.3);
     this.scene.add(rim);
 
-    const skin = this.mat({ color: 0xc08d66, roughness: 0.82 });
-    const sleeve = this.mat({ color: 0x32363f, roughness: 0.95 });
-    const metal = this.mat({ color: 0x17191d, roughness: 0.45, metalness: 0.7 });
-    const rubber = this.mat({ color: 0x26282d, roughness: 0.9 });
-    this.lensMat = this.mat({ color: 0xfff3cf, emissive: 0xffe6a0, emissiveIntensity: 2.6, roughness: 0.3 });
+    const skin = this.mat({ color: 0xc38f68, roughness: 0.8 });
+    const sleeve = this.mat({ color: 0x2a2f38, roughness: 0.94 });
+    const strap = this.mat({ color: 0x17191e, roughness: 0.7 });
+    const dial = this.mat({ color: 0x10281c, emissive: 0x34d399, emissiveIntensity: 1.4, roughness: 0.25 });
 
-    // ---- flashlight, axis along -z
-    const torch = new THREE.Group();
-    torch.add(this.mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.24, 16), metal, [0, 0, 0], [Math.PI / 2, 0, 0]));
-    torch.add(this.mesh(new THREE.CylinderGeometry(0.046, 0.03, 0.06, 16), metal, [0, 0, -0.14], [Math.PI / 2, 0, 0]));
-    torch.add(this.mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 16), rubber, [0, 0, 0.135], [Math.PI / 2, 0, 0]));
-    const lens = this.mesh(new THREE.CircleGeometry(0.04, 18), this.lensMat, [0, 0, -0.169], [0, Math.PI, 0]);
-    torch.add(lens);
-    // grip rings so the tube does not read as a plain cylinder
-    for (const z of [-0.06, 0.0, 0.06]) {
-      torch.add(this.mesh(new THREE.TorusGeometry(0.029, 0.005, 6, 16), metal, [0, 0, z], [0, 0, 0]));
-    }
-    this.rig.add(torch);
+    // ---------- LEFT HAND: Torch + Tritium Wristwatch + Articulated Fingers
+    const { group: torch, lensMat } = makeTorch();
+    this.lensMat = lensMat;
+    this.leftRig.add(torch);
 
-    this.torchLight = new THREE.PointLight(0xffe9b0, 0.55, 1.4, 2);
-    this.torchLight.position.set(0, 0, -0.2);
-    this.rig.add(this.torchLight);
+    this.torchLight = new THREE.PointLight(0xffe9b0, 0.55, 1.5, 2);
+    this.torchLight.position.set(0, 0, -0.21);
+    this.leftRig.add(this.torchLight);
 
-    // ---- hand gripping the torch from the lower right of the tube
+    this.buildArmAndHand(this.leftRig, -1, skin, sleeve, strap, dial);
+    this.camera.add(this.leftRig);
+
+    // ---------- RIGHT HAND: Bottle / Tranquilizer Crossbow / Claw Hammer
+    this.buildArmAndHand(this.rightRig, 1, skin, sleeve, null, null);
+
+    this.bottleGroup = makeBottle();
+    this.bottleGroup.position.set(0.0, -0.05, -0.02);
+    this.bottleGroup.rotation.set(0.25, 0, -0.08);
+    this.rightRig.add(this.bottleGroup);
+
+    this.crossbowGroup = makeCrossbow(true);
+    this.crossbowGroup.position.set(-0.02, 0.045, 0.01);
+    this.crossbowGroup.rotation.set(0.02, 0.05, 0);
+    this.dartMesh = this.crossbowGroup.getObjectByName('loaded_dart') ?? null;
+    this.rightRig.add(this.crossbowGroup);
+
+    this.hammerGroup = makeHammer();
+    this.hammerGroup.position.set(0, -0.01, 0.01);
+    this.hammerGroup.rotation.set(-0.35, 0.15, 0.06);
+    this.rightRig.add(this.hammerGroup);
+
+    this.camera.add(this.rightRig);
+    this.syncToolMeshes('none', true);
+  }
+
+  private buildArmAndHand(
+    parent: THREE.Group,
+    side: -1 | 1,
+    skin: THREE.Material,
+    sleeve: THREE.Material,
+    strap: THREE.Material | null,
+    dial: THREE.Material | null,
+  ) {
     const hand = new THREE.Group();
-    hand.add(this.mesh(new THREE.BoxGeometry(0.072, 0.085, 0.09), skin, [0.018, -0.01, 0.045]));
-    // fingers folded over the top of the tube
-    hand.add(this.mesh(new THREE.BoxGeometry(0.06, 0.03, 0.084), skin, [-0.002, 0.026, 0.045]));
-    // thumb wrapping the near side
-    hand.add(this.mesh(new THREE.BoxGeometry(0.02, 0.036, 0.06), skin, [0.042, 0.016, 0.02], [0, -0.3, 0.3]));
-    this.rig.add(hand);
+    hand.add(this.mesh(new THREE.BoxGeometry(0.068, 0.078, 0.088), skin, [side * 0.016, -0.012, 0.042]));
+    for (let i = 0; i < 4; i++) {
+      hand.add(
+        this.mesh(
+          new THREE.CapsuleGeometry(0.0095, 0.036, 4, 6),
+          skin,
+          [side * -0.004, 0.024, 0.012 + i * 0.02],
+          [0, 0, Math.PI / 2],
+        ),
+      );
+    }
+    hand.add(
+      this.mesh(new THREE.CapsuleGeometry(0.011, 0.034, 4, 6), skin, [side * 0.038, 0.016, 0.02], [0.2, side * -0.3, side * 0.35]),
+    );
+    parent.add(hand);
 
-    // ---- forearm running off the bottom-right of the frame
-    const wrist = new THREE.Vector3(0.035, -0.05, 0.1);
-    const shoulder = new THREE.Vector3(0.15, -0.37, 0.3);
+    const wrist = new THREE.Vector3(side * 0.032, -0.048, 0.095);
+    const shoulder = new THREE.Vector3(side * 0.155, -0.37, 0.31);
     const dir = shoulder.clone().sub(wrist);
     const len = dir.length();
     dir.normalize();
     const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    const mid = wrist.clone().addScaledVector(dir, len * 0.45);
-    const arm = this.mesh(new THREE.CapsuleGeometry(0.044, Math.max(0.05, len - 0.1), 4, 10), skin);
-    arm.position.copy(mid);
+
+    const arm = this.mesh(new THREE.CapsuleGeometry(0.042, Math.max(0.05, len - 0.1), 4, 10), skin);
+    arm.position.copy(wrist.clone().addScaledVector(dir, len * 0.44));
     arm.quaternion.copy(quat);
-    this.rig.add(arm);
-    const cuff = this.mesh(new THREE.CylinderGeometry(0.06, 0.056, 0.13, 12), sleeve);
+    parent.add(arm);
+
+    if (strap && dial) {
+      const watchPos = wrist.clone().addScaledVector(dir, 0.055);
+      const band = this.mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.024, 14), strap);
+      band.position.copy(watchPos);
+      band.quaternion.copy(quat);
+      const face = this.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 14), dial);
+      face.position.copy(watchPos).add(new THREE.Vector3(0.022, 0.032, -0.01));
+      face.rotation.set(0.4, 0, -0.45);
+      parent.add(band, face);
+    }
+
+    const cuff = this.mesh(new THREE.CylinderGeometry(0.059, 0.054, 0.14, 12), sleeve);
     cuff.position.copy(wrist.clone().addScaledVector(dir, len * 0.78));
     cuff.quaternion.copy(quat);
-    this.rig.add(cuff);
+    parent.add(cuff);
+  }
 
-    this.camera.add(this.rig);
-    this.rig.position.copy(this.base);
-    this.rig.rotation.set(this.restRot.x, this.restRot.y, this.restRot.z);
+  private syncToolMeshes(tool: ActiveTool, dartLoaded: boolean) {
+    this.bottleGroup.visible = tool === 'bottle';
+    this.crossbowGroup.visible = tool === 'crossbow';
+    this.hammerGroup.visible = tool === 'hammer';
+    if (this.dartMesh) this.dartMesh.visible = dartLoaded;
   }
 
   private mat(p: THREE.MeshStandardMaterialParameters) {
@@ -135,7 +197,6 @@ export class Viewmodel {
       this.lastYaw = s.yaw;
       this.lastPitch = s.pitch;
     }
-    // look sway: hands lag behind the turn, then settle back to centre
     const dy = wrapPI(s.yaw - this.lastYaw);
     const dp = s.pitch - this.lastPitch;
     this.lastYaw = s.yaw;
@@ -144,29 +205,95 @@ export class Viewmodel {
     this.swayY = clamp(this.swayY * decay - dy, -0.3, 0.3);
     this.swayX = clamp(this.swayX * decay - dp, -0.25, 0.25);
 
-    if (s.throwing && this.throwT < 0) this.throwT = 0;
-    if (this.throwT >= 0) {
-      this.throwT += dt * 3.4;
-      if (this.throwT > 1) this.throwT = -1;
+    const tool: ActiveTool = s.tool ?? 'none';
+    if (tool !== this.lastTool) {
+      this.lastTool = tool;
+      this.equipAmt = 0;
     }
-    const swing = this.throwT >= 0 ? Math.sin(this.throwT * Math.PI) : 0;
-    this.hideAmt += ((s.hidden ? 1 : 0) - this.hideAmt) * Math.min(1, dt * 9);
+    this.equipAmt += ((tool === 'none' ? 0 : 1) - this.equipAmt) * Math.min(1, dt * 10);
+    this.syncToolMeshes(tool, s.dartLoaded ?? false);
 
-    const speedK = clamp(s.speed / 2.75, 0, 1.5);
-    const stride = s.crouch ? 0.7 : 1;
-    const breathe = Math.sin(s.time * 1.5) * 0.0035;
-    const tremble = s.fear > 0.35 ? Math.sin(s.time * 23) * 0.004 * s.fear : 0;
+    if ((s.throwing || s.swinging) && this.actionT < 0) this.actionT = 0;
+    if (this.actionT >= 0) {
+      this.actionT += dt * (tool === 'crossbow' ? 3.2 : 3.6);
+      if (this.actionT > 1) this.actionT = -1;
+    }
+    this.hideAmt += ((s.hidden ? 1 : 0) - this.hideAmt) * Math.min(1, dt * 9);
+    this.crouchAmt += ((s.crouch ? 1 : 0) - this.crouchAmt) * Math.min(1, dt * 10);
+
+    const speedK = clamp(s.speed / 2.75, 0, 1.55);
+    const stride = s.crouch ? 0.68 : s.sprinting ? 1.25 : 1;
+    const breathe = Math.sin(s.time * (1.55 + s.fear * 1.8)) * (0.0038 + s.fear * 0.0025);
+    const tremble = s.fear > 0.3 ? Math.sin(s.time * 24) * 0.0045 * s.fear : 0;
     const jitter = s.shake > 0.05 ? (Math.random() - 0.5) * 0.02 * s.shake : 0;
 
-    this.rig.position.set(
-      this.base.x + Math.cos(s.bob * 0.5) * 0.006 * speedK * stride + tremble + jitter,
-      this.base.y + Math.sin(s.bob) * 0.012 * speedK + breathe - this.hideAmt * 0.5 + swing * 0.05,
-      this.base.z + swing * 0.09,
+    // Lissajous figure-8 footstep curve + sprint pump
+    const lissX = Math.sin(s.bob * 0.5) * 0.011 * speedK * stride;
+    const lissY = -Math.abs(Math.cos(s.bob * 0.5)) * 0.016 * speedK * stride;
+
+    // Left Torch Rig (with crouch tactical cant & sprint tilt)
+    this.leftRig.position.set(
+      this.leftBase.x + lissX + this.crouchAmt * 0.025 + tremble + jitter,
+      this.leftBase.y + lissY + breathe - this.hideAmt * 0.5 - this.crouchAmt * 0.02,
+      this.leftBase.z + (s.sprinting ? 0.02 * speedK : 0),
     );
-    this.rig.rotation.set(
-      this.restRot.x + this.swayX + swing * 0.8 + (s.trapped ? Math.sin(s.time * 30) * 0.03 : 0),
-      this.restRot.y + this.swayY,
-      this.restRot.z - this.swayX * 0.4,
+    this.leftRig.rotation.set(
+      this.leftRot.x + this.swayX - (s.sprinting ? 0.08 * speedK : 0) + (s.trapped ? Math.sin(s.time * 30) * 0.035 : 0),
+      this.leftRot.y + this.swayY + lissX * 0.8,
+      this.leftRot.z + this.swayX * 0.35 + this.crouchAmt * 0.14,
+    );
+
+    // 3-phase action curve: anticipation coil -> snappy strike/shot -> recovery
+    let actRotX = 0, actRotZ = 0, actPosY = 0, actPosZ = 0;
+    const isBow = tool === 'crossbow';
+    if (this.actionT >= 0) {
+      const t = this.actionT;
+      if (isBow) {
+        // Crisp trigger recoil kick + smooth bolt settle
+        const kick = t < 0.18 ? t / 0.18 : Math.max(0, 1 - (t - 0.18) / 0.82);
+        const e = kick * kick * (3 - 2 * kick);
+        actRotX = e * 0.24;
+        actPosZ = e * 0.095;
+        actPosY = e * 0.022;
+      } else {
+        // Claw hammer / bottle: windup back (0..0.32) -> snap smash/hurl (0.32..0.62) -> follow-through (0.62..1)
+        if (t < 0.32) {
+          const u = t / 0.32;
+          actRotX = 0.48 * u;
+          actRotZ = -0.22 * u;
+          actPosY = 0.065 * u;
+          actPosZ = 0.04 * u;
+        } else if (t < 0.65) {
+          const u = (t - 0.32) / 0.33;
+          const snap = 1 - Math.pow(1 - u, 3);
+          actRotX = 0.48 - 1.48 * snap;
+          actRotZ = -0.22 + 0.42 * snap;
+          actPosY = 0.065 - 0.09 * snap;
+          actPosZ = 0.04 - 0.16 * snap;
+        } else {
+          const u = (t - 0.65) / 0.35;
+          actRotX = -1.0 * (1 - u);
+          actRotZ = 0.2 * (1 - u);
+          actPosY = -0.025 * (1 - u);
+          actPosZ = -0.12 * (1 - u);
+        }
+      }
+    }
+
+    // Spring-overshoot equip curve
+    const eq = this.equipAmt;
+    const equipOvershoot = eq > 0.01 && eq < 0.99 ? Math.sin(eq * Math.PI) * 0.035 : 0;
+    const dropY = (1 - eq) * 0.42 - equipOvershoot + this.hideAmt * 0.5;
+    this.rightRig.visible = eq > 0.02;
+    this.rightRig.position.set(
+      this.rightBase.x - (isBow ? 0.04 : 0) - lissX - this.crouchAmt * 0.02 + tremble + jitter,
+      this.rightBase.y + (isBow ? 0.04 : 0) + lissY + breathe - dropY + actPosY,
+      this.rightBase.z + actPosZ,
+    );
+    this.rightRig.rotation.set(
+      this.rightRot.x + this.swayX + actRotX - (1 - eq) * 0.35,
+      this.rightRot.y + this.swayY,
+      this.rightRot.z - this.swayX * 0.4 - this.crouchAmt * 0.12 + actRotZ,
     );
 
     const on = s.flashOn ? 1 : 0;

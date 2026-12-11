@@ -22,7 +22,7 @@ export interface WorldScene { root: THREE.Group; update: (dt: number, cam: THREE
 export function createWorld(scene: THREE.Scene, renderer: THREE.WebGLRenderer, gfx: Gfx): WorldScene {
   clearBoxes(); const root = new THREE.Group(); const geos = generateWorld();
   // environment for reflections
-  const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = env; scene.environmentIntensity = 0.35;
+  const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = 0.35;
   scene.fog = new THREE.FogExp2('#aabbd0', 0.001);
   // lights
   const hemi = new THREE.HemisphereLight('#bcd4ff', '#3a3040', 0.9); root.add(hemi);

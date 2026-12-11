@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Game, type HudState, type Phase, type PhaseInfo, type Settings } from './game/game';
+import type { ActiveTool } from './game/props';
+import type { Difficulty } from './game/storage';
 import { Hud, type Msg } from './components/Hud';
 import { Menu } from './components/Menu';
 import { CaughtOverlay, DayCard, GameOver, PausedOverlay, WinScreen } from './components/Overlays';
@@ -24,6 +26,8 @@ export default function App() {
 
   const [session, setSession] = useState(0);
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const difficultyRef = useRef<Difficulty>(difficulty);
   const settingsRef = useRef(settings);
   const [phase, setPhase] = useState<Phase>('ready');
   const [info, setInfo] = useState<PhaseInfo>({});
@@ -35,6 +39,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
 
   settingsRef.current = settings;
+  difficultyRef.current = difficulty;
 
   useEffect(() => {
     try {
@@ -45,7 +50,6 @@ export default function App() {
     gameRef.current?.setSettings(settings);
   }, [settings]);
 
-  // (re)create the game whenever the session or graphics quality changes
   useEffect(() => {
     const el = mountRef.current;
     if (!el) return;
@@ -86,7 +90,7 @@ export default function App() {
     if (location.search.includes('debug')) (window as unknown as { __game: Game }).__game = game;
     if (autoStart.current) {
       autoStart.current = false;
-      game.start();
+      game.start(difficultyRef.current);
       setShowControls(true);
       controlsTimer = window.setTimeout(() => setShowControls(false), 24000);
     }
@@ -97,8 +101,10 @@ export default function App() {
     };
   }, [session, settings.quality]);
 
-  const play = useCallback(() => {
-    gameRef.current?.start();
+  const play = useCallback((d: Difficulty) => {
+    setDifficulty(d);
+    difficultyRef.current = d;
+    gameRef.current?.start(d);
     setShowControls(true);
     window.setTimeout(() => setShowControls(false), 24000);
   }, []);
@@ -113,6 +119,7 @@ export default function App() {
   }, []);
 
   const resume = useCallback(() => gameRef.current?.resume(), []);
+  const selectTool = useCallback((t: ActiveTool) => gameRef.current?.selectTool(t), []);
 
   const inGame = phase === 'playing' || phase === 'paused' || phase === 'caught';
 
@@ -131,17 +138,27 @@ export default function App() {
         </div>
       )}
 
-      {hud && inGame && <Hud hud={hud} messages={msgs} note={note} showControls={showControls} />}
-      {hud && hud.whiteout > 0 && phase !== 'win' && <div className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: hud.whiteout }} />}
+      {hud && inGame && <Hud hud={hud} messages={msgs} note={note} showControls={showControls} onSelectTool={selectTool} />}
+      {hud && hud.whiteout > 0 && phase !== 'win' && (
+        <div className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: hud.whiteout }} />
+      )}
 
-      {phase === 'ready' && !error && <Menu settings={settings} onChange={setSettings} onPlay={play} />}
+      {phase === 'ready' && !error && (
+        <Menu
+          settings={settings}
+          difficulty={difficulty}
+          onDifficultyChange={setDifficulty}
+          onChange={setSettings}
+          onPlay={play}
+        />
+      )}
       {phase === 'paused' && <PausedOverlay onResume={resume} onQuit={quitToMenu} settings={settings} onChange={setSettings} />}
       {phase === 'caught' && <CaughtOverlay info={info} />}
       {dayCard && phase === 'playing' && <DayCard key={dayCard.key} day={dayCard.day} maxDays={info.maxDays ?? 5} />}
       {phase === 'gameover' && <GameOver info={info} onRetry={retry} onMenu={quitToMenu} />}
       {phase === 'win' && <WinScreen info={info} onRetry={retry} onMenu={quitToMenu} />}
 
-      {/* soft global vignette */}
+      {/* Soft global vignette */}
       <div className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 160px 40px rgba(0,0,0,0.55)' }} />
     </div>
   );

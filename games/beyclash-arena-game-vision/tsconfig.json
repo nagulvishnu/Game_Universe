@@ -17,7 +17,6 @@
 
     /* Path mapping */
     "ignoreDeprecations": "5.0",
-    "ignoreDeprecations": "5.0",
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]

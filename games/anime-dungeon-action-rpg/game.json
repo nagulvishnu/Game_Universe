@@ -1,24 +1,29 @@
 {
   "id": "tower-of-infinity",
   "title": "Tower of Infinity: Anime Dungeon RPG",
-  "description": "Climb the endless Tower of Infinity through procedurally generated dungeons, loot rare gear, and grow stronger with every floor.",
+  "description": "Climb 100 floors of the Tower of Infinity across 10 elemental regions and 10 colossal guardians. Forge custom anime climbers across 8 sculpted 3D weapon classes, master perfect deflections, and unleash Awakened Seraph transformations.",
   "genre": "RPG",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
-  "featured": false,
+  "featured": true,
   "tags": [
     "Anime",
     "Dungeon",
+    "Action RPG",
     "Roguelike",
-    "RPG"
+    "3D"
   ],
   "controls": [
     "WASD",
     "Mouse",
     "Shift",
-    "Space"
+    "Space",
+    "Q",
+    "F",
+    "V",
+    "T"
   ],
   "status": "playable",
   "developer": "Game Universe",

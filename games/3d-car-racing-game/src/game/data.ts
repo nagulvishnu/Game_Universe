@@ -1,6 +1,14 @@
-// Static game data: cars, tracks and environment themes.
+// Static game data: cars, liveries, tracks and environment themes.
 
-export type CarType = "coupe" | "muscle" | "super" | "rally" | "formula" | "truck";
+export type CarType = "coupe" | "muscle" | "super" | "rally" | "formula" | "truck" | "jdm" | "hyper";
+export type LiveryStyle = "solid" | "stripe" | "carbon" | "gtspec";
+
+export const LIVERIES: { id: LiveryStyle; label: string }[] = [
+  { id: "solid", label: "Factory Gloss" },
+  { id: "stripe", label: "Twin Stripes" },
+  { id: "carbon", label: "Carbon Aero" },
+  { id: "gtspec", label: "Works GT" },
+];
 
 export interface CarDef {
   id: string;
@@ -20,7 +28,18 @@ export interface CarDef {
 }
 
 export const PAINTS = [
-  0xe11d2e, 0xff7a1a, 0xffd21f, 0x22c55e, 0x14b8e6, 0x2f5bff, 0x8b3dff, 0xff3da6, 0xf5f5f5, 0x1a1a1f,
+  0xe11d2e,
+  0xff7a1a,
+  0xffd21f,
+  0x22c55e,
+  0x14b8e6,
+  0x2f5bff,
+  0x8b3dff,
+  0xff3da6,
+  0x06b6d4,
+  0xd4af37,
+  0xf5f5f5,
+  0x181a22,
 ];
 
 export const CARS: CarDef[] = [
@@ -29,7 +48,7 @@ export const CARS: CarDef[] = [
     name: "Apex GT",
     maker: "Aurelia",
     type: "coupe",
-    blurb: "Balanced grand-touring coupe. Forgiving, quick and great for learning every circuit.",
+    blurb: "Balanced grand-touring coupe. Forgiving, composed and ideal for mastering every circuit.",
     maxSpeed: 66,
     accel: 17,
     handling: 2.3,
@@ -41,11 +60,27 @@ export const CARS: CarDef[] = [
     colors: PAINTS,
   },
   {
+    id: "spectre",
+    name: "Spectre JDM",
+    maker: "Kurogawa Works",
+    type: "jdm",
+    blurb: "Twin-turbo widebody street legend. Effortless drift angles, fast nitro charge and razor turn-in.",
+    maxSpeed: 70,
+    accel: 19.2,
+    handling: 2.55,
+    grip: 7.4,
+    brake: 31,
+    mass: 0.96,
+    offroad: 0.32,
+    nitro: 1.2,
+    colors: PAINTS,
+  },
+  {
     id: "viper",
     name: "Stallion V8",
     maker: "Brawn Motors",
     type: "muscle",
-    blurb: "Raw American muscle. Monstrous torque out of corners, a handful when you lean on it.",
+    blurb: "Supercharged American muscle. Brutal torque out of hairpins, heavy chassis and thunderous pull.",
     maxSpeed: 69,
     accel: 19.5,
     handling: 1.85,
@@ -61,7 +96,7 @@ export const CARS: CarDef[] = [
     name: "Falcon R",
     maker: "Zenith",
     type: "super",
-    blurb: "Mid-engined hypercar with the highest top speed on the grid and fierce downforce.",
+    blurb: "Mid-engined V12 hypercar with ferocious top-end velocity and active ground-effect aero.",
     maxSpeed: 78,
     accel: 20,
     handling: 2.2,
@@ -73,11 +108,27 @@ export const CARS: CarDef[] = [
     colors: PAINTS,
   },
   {
+    id: "valkyrie",
+    name: "Valkyrie LMP",
+    maker: "Aether Motorsport",
+    type: "hyper",
+    blurb: "Closed-cockpit Le Mans endurance prototype. Dorsal shark-fin stability and relentless apex speed.",
+    maxSpeed: 80,
+    accel: 21.2,
+    handling: 2.65,
+    grip: 9.2,
+    brake: 36,
+    mass: 0.82,
+    offroad: 0.08,
+    nitro: 1.05,
+    colors: PAINTS,
+  },
+  {
     id: "dune",
     name: "Dune Runner",
     maker: "Kodiak Rally",
     type: "rally",
-    blurb: "Turbo rally hatch with long-travel suspension. Shrugs off grass, sand and snow.",
+    blurb: "AWD turbo rally hatch with long-travel coilovers. Shrugs off gravel, wet kerbs, sand and snow.",
     maxSpeed: 58,
     accel: 18.5,
     handling: 2.5,
@@ -93,7 +144,7 @@ export const CARS: CarDef[] = [
     name: "Comet F1",
     maker: "Nova Racing",
     type: "formula",
-    blurb: "Open-wheel single seater. Insane agility and braking, but a feather in any collision.",
+    blurb: "Open-wheel grand prix single-seater. Unmatched braking & cornering Gs, featherweight in contact.",
     maxSpeed: 74,
     accel: 22,
     handling: 2.75,
@@ -109,7 +160,7 @@ export const CARS: CarDef[] = [
     name: "Rhino X",
     maker: "Titan Heavy",
     type: "truck",
-    blurb: "Lifted off-road pickup. Slow to turn, impossible to push around and loves rough ground.",
+    blurb: "Baja trophy pickup. Unstoppable mass in pack battles, huge nitro surge and all-terrain tyres.",
     maxSpeed: 60,
     accel: 15.5,
     handling: 1.7,
@@ -122,7 +173,7 @@ export const CARS: CarDef[] = [
   },
 ];
 
-export type ThemeId = "coast" | "alpine" | "city" | "desert" | "forest";
+export type ThemeId = "coast" | "sakura" | "alpine" | "city" | "desert" | "forest";
 export type Weather = "clear" | "rain" | "snow";
 
 export interface Theme {
@@ -148,7 +199,7 @@ export interface Theme {
   cloudColor: number;
   cloudCount: number;
   roadRough: number;
-  offroadGrip: number; // surface multiplier for the run-off area
+  offroadGrip: number;
   roadGrip: number;
 }
 
@@ -178,6 +229,32 @@ export const THEMES: Record<ThemeId, Theme> = {
     roadRough: 0.8,
     offroadGrip: 0.55,
     roadGrip: 1,
+  },
+  sakura: {
+    id: "sakura",
+    skyTop: 0x1e1b4b,
+    skyMid: 0x833878,
+    skyHorizon: 0xff9ebb,
+    fog: 0xd98aa8,
+    fogDensity: 0.0014,
+    sunColor: 0xffb8c9,
+    sunIntensity: 2.2,
+    sunPos: [-0.65, 0.34, 0.55],
+    hemiSky: 0xffc8dd,
+    hemiGround: 0x3b2f4a,
+    hemiIntensity: 0.95,
+    envIntensity: 0.58,
+    ground: 0x385238,
+    runoff: 0x4d6247,
+    asphalt: 0x6c6e78,
+    weather: "clear",
+    night: false,
+    exposure: 1.02,
+    cloudColor: 0xffcfe0,
+    cloudCount: 22,
+    roadRough: 0.65,
+    offroadGrip: 0.52,
+    roadGrip: 0.98,
   },
   alpine: {
     id: "alpine",
@@ -285,7 +362,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
 };
 
-export type Harmonic = [number, number, number]; // k, amplitude, phase
+export type Harmonic = [number, number, number];
 
 export interface TrackDef {
   id: string;
@@ -293,7 +370,7 @@ export interface TrackDef {
   location: string;
   blurb: string;
   theme: ThemeId;
-  difficulty: number; // 1..5
+  difficulty: number;
   laps: number;
   radius: number;
   stretch: [number, number];
@@ -328,29 +405,28 @@ export const TRACKS: TrackDef[] = [
     seed: 11,
   },
   {
-    id: "alpine",
-    name: "Frostbite Pass",
-    location: "Swiss Alps",
-    blurb: "A snowy mountain road that rises and falls between pine forests. Grip is low, views are huge.",
-    theme: "alpine",
-    difficulty: 4,
+    id: "sakura",
+    name: "Sakura Touge",
+    location: "Mt. Haruna, Japan",
+    blurb: "Twilight mountain pass beneath cherry-blossom trees. Rhythmic switchbacks and fast downhill runs.",
+    theme: "sakura",
+    difficulty: 3,
     laps: 3,
-    radius: 480,
-    stretch: [1.1, 1],
+    radius: 445,
+    stretch: [1.22, 0.92],
     harmonics: [
-      [2, 0.14, 0],
-      [3, 0.16, 2.2],
-      [4, 0.12, 0.7],
-      [7, 0.05, 1],
+      [2, 0.15, 0.8],
+      [3, 0.14, 1.9],
+      [5, 0.09, 0.4],
+      [6, 0.04, 2.1],
     ],
     elev: [
-      [1, 14, 0.5],
-      [2, 9, 2],
-      [3, 5, 1],
-      [5, 2, 0],
+      [1, 11, 0.3],
+      [2, 7, 1.6],
+      [4, 3.5, 0.8],
     ],
-    width: 15,
-    seed: 23,
+    width: 15.5,
+    seed: 19,
   },
   {
     id: "city",
@@ -380,7 +456,7 @@ export const TRACKS: TrackDef[] = [
     id: "desert",
     name: "Dustwind Canyon",
     location: "Arizona Mesa",
-    blurb: "Blisteringly fast desert sweepers among towering red mesas. Top speed is king here.",
+    blurb: "Blisteringly fast desert sweepers among towering red mesas. Slipstream and top speed rule here.",
     theme: "desert",
     difficulty: 3,
     laps: 3,
@@ -399,6 +475,31 @@ export const TRACKS: TrackDef[] = [
     ],
     width: 18,
     seed: 41,
+  },
+  {
+    id: "alpine",
+    name: "Frostbite Pass",
+    location: "Swiss Alps",
+    blurb: "A snowy mountain road that rises and falls between pine forests. Grip is low, views are huge.",
+    theme: "alpine",
+    difficulty: 4,
+    laps: 3,
+    radius: 480,
+    stretch: [1.1, 1],
+    harmonics: [
+      [2, 0.14, 0],
+      [3, 0.16, 2.2],
+      [4, 0.12, 0.7],
+      [7, 0.05, 1],
+    ],
+    elev: [
+      [1, 14, 0.5],
+      [2, 9, 2],
+      [3, 5, 1],
+      [5, 2, 0],
+    ],
+    width: 15,
+    seed: 23,
   },
   {
     id: "forest",

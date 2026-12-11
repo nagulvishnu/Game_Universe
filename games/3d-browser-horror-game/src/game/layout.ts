@@ -844,11 +844,11 @@ export interface NoteDef { id: string; x: number; y: number; z: number; floor: F
 export const NOTES: NoteDef[] = [
   {
     id: 'n1', x: 1.6, y: 3.2 + 0.56, z: 1.6, floor: 1, title: 'Torn page',
-    text: 'You woke up in Granny\'s house. Again. She hears EVERYTHING — footsteps, doors, glass. Crouch (C) to creep. Two locks hold the front door: find the Padlock Key and the Front Door Key. They are locked behind the Brass Key and the Silver Key.',
+    text: 'You woke up in Granny\'s house. Again. She hears EVERYTHING — footsteps, doors, glass. Crouch (C) to creep. A nailed plank, a padlock, and a deadbolt seal the front door: find the Claw Hammer, Padlock Key, and Front Door Key behind the Brass and Silver Keys.',
   },
   {
     id: 'n2', x: 12.0, y: 0.77, z: 5.05, floor: 0, title: 'Scribbled note',
-    text: 'Bottles make a lovely crash. Throw one (click / Q) far away from you and she will shuffle off to inspect it. It buys you time. It does not buy you mercy.',
+    text: 'Bottles make a lovely crash. Throw one (click / Q) far away from you and she will shuffle off to inspect it. If you find the old Tranquilizer Crossbow and syringe darts, one clean shot puts her down on her knees for fifteen seconds.',
   },
   {
     id: 'n3', x: 18.5, y: 3.2 + 0.46, z: 0.8, floor: 1, title: 'Child\'s drawing',
@@ -856,7 +856,7 @@ export const NOTES: NoteDef[] = [
   },
   {
     id: 'n4', x: 19.5, y: 0.8, z: 13.9, floor: 0, title: 'Study memo',
-    text: 'She has laid traps in the dark halls. Watch the floor with your torch. Springing one is a scream she can hear from any room in the house.',
+    text: 'She has laid bear traps in the dark halls. Watch the floor with your torch — or equip the Claw Hammer (4) and strike a trap from a safe step back to smash its spring.',
   },
   {
     id: 'n5', x: 19.7, y: 3.2 + 0.56, z: 14.7, floor: 1, title: 'Last entry',

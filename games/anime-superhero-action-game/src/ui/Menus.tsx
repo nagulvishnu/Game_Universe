@@ -1,6 +1,6 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useGame, useHud, Screen } from "../store";
-import { HERO, HeroId, UPGRADES, ENEMY_INFO, xpNeeded, MAX_LEVEL } from "../data";
+import { HERO, SUITS, HeroId, UPGRADES, ENEMY_INFO, xpNeeded, MAX_LEVEL } from "../data";
 import { AbilityIcon, Portrait } from "./icons";
 import { engine } from "../game/engine";
 import { MISSIONS, missionState } from "../game/missions";
@@ -60,29 +60,116 @@ export function MainMenu() {
 }
 
 export function CharacterSelect() {
-  const { hero, setHero, back, started } = useGame();
+  const { hero, suits, setHero, setSuit, back, started } = useGame();
+  const [poseMode, setPoseMode] = useState<"default" | "atk" | "fly" | "charge">("default");
+  const dragRef = useRef<{ down: boolean; lastX: number }>({ down: false, lastX: 0 });
   const d = HERO[hero];
+  const heroSuits = SUITS[hero];
+  const curSuit = suits?.[hero] ?? 0;
   const kb = back === "paused";
+  const pickPose = (m: "default" | "atk" | "fly" | "charge") => {
+    setPoseMode(m);
+    engine.setStagePose(m);
+    sfx("ui");
+  };
+
   return (
     <div className="absolute inset-0" style={F}>
-      <div className="absolute left-8 top-8"><Title sub="CHOOSE YOUR HERO — BOTH ARE AVAILABLE FROM THE START">CHARACTER SELECT</Title></div>
-      <div className="absolute left-8 top-[150px] flex w-[250px] flex-col gap-4">
+      {/* Interactive 360° Drag-to-Orbit Stage Zone */}
+      <div
+        className="pointer-events-auto absolute inset-y-0 left-[290px] right-[490px] cursor-grab active:cursor-grabbing"
+        title="Drag horizontally to rotate hero 360°"
+        onPointerDown={(e) => {
+          dragRef.current = { down: true, lastX: e.clientX };
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (!dragRef.current.down) return;
+          const dx = e.clientX - dragRef.current.lastX;
+          dragRef.current.lastX = e.clientX;
+          engine.rotateStage(dx * 0.013);
+        }}
+        onPointerUp={() => { dragRef.current.down = false; }}
+        onPointerCancel={() => { dragRef.current.down = false; }}
+      >
+        <div className="absolute bottom-7 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+          <div className="flex gap-1.5 rounded bg-black/65 px-2.5 py-1.5 backdrop-blur-sm" style={{ border: `1px solid ${d.color}66` }}>
+            {([
+              ["default", "POSE"],
+              ["atk", "COMBO"],
+              ["fly", "FLIGHT"],
+              ["charge", "CHARGE"],
+            ] as const).map(([m, label]) => (
+              <button
+                key={m}
+                onClick={(e) => { e.stopPropagation(); pickPose(m); }}
+                className="px-2.5 py-0.5 text-xs font-black tracking-widest transition"
+                style={{
+                  background: poseMode === m ? d.color2 : "rgba(255,255,255,0.08)",
+                  color: poseMode === m ? "#111" : "#ddd",
+                  transform: "skewX(-10deg)",
+                }}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              onClick={(e) => { e.stopPropagation(); setPoseMode("default"); engine.resetStageView(); sfx("ui"); }}
+              className="px-2 py-0.5 text-xs font-bold tracking-wider text-white/70 hover:text-white"
+            >
+              ↺ RESET
+            </button>
+          </div>
+          <div className="text-[11px] font-bold tracking-[0.24em] text-white/60">DRAG STAGE TO ORBIT 360°</div>
+        </div>
+      </div>
+
+      <div className="pointer-events-none absolute left-8 top-8"><Title sub="CHOOSE YOUR HERO & 3D ARMOR SUIT — BOTH ARE AVAILABLE FROM THE START">CHARACTER SELECT</Title></div>
+      <div className="absolute left-8 top-[140px] flex w-[265px] flex-col gap-3">
         {(["kairo", "ryujin"] as HeroId[]).map((h) => (
-          <button key={h} onClick={() => { sfx("ui"); setHero(h); }} className="relative flex items-center gap-3 p-2 text-left transition-transform hover:translate-x-1"
+          <button key={h} onClick={() => { sfx("ui"); setHero(h); engine.resetStageView(); setPoseMode("default"); }} className="relative flex items-center gap-3 p-2 text-left transition-transform hover:translate-x-1"
             style={{ background: hero === h ? `linear-gradient(90deg,${HERO[h].color}55,rgba(8,10,22,.85))` : "rgba(8,10,22,.8)", border: `2px solid ${hero === h ? HERO[h].color2 : "#445"}`, boxShadow: hero === h ? `0 0 22px ${HERO[h].color}` : "none", clipPath: "polygon(0 0,100% 0,94% 100%,0 100%)" }}>
-            <div style={{ width: 72, height: 72, overflow: "hidden", border: `2px solid ${HERO[h].color}` }}><Portrait hero={h} size={72} /></div>
+            <div style={{ width: 68, height: 68, overflow: "hidden", border: `2px solid ${HERO[h].color}` }}><Portrait hero={h} size={68} /></div>
             <div>
               <div className="text-2xl font-black italic tracking-wider" style={{ ...O, color: HERO[h].color2 }}>{HERO[h].name}</div>
               <div className="text-xs tracking-widest text-white/60">{HERO[h].title.toUpperCase()}</div>
             </div>
           </button>
         ))}
-        <div className="mt-2 text-xs leading-relaxed tracking-wide text-white/50">Press <b>TAB</b> in-game to swap heroes instantly. Each hero keeps their own health, energy and cooldowns.</div>
+
+        {/* 3D Suit Selector */}
+        <div className="mt-2 p-3" style={{ background: "rgba(8,10,24,.88)", border: `1px solid ${d.color}66`, borderLeft: `4px solid ${d.color2}` }}>
+          <div className="mb-2 text-xs font-black tracking-[0.22em]" style={{ color: d.color2 }}>3D HERO SUIT & GEAR</div>
+          <div className="flex flex-col gap-1.5">
+            {heroSuits.map((s) => {
+              const active = curSuit === s.id;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => { sfx("ui"); setSuit(hero, s.id); }}
+                  className="p-2 text-left transition"
+                  style={{
+                    background: active ? `${s.accent}33` : "rgba(255,255,255,0.04)",
+                    border: `1px solid ${active ? s.accent : "rgba(255,255,255,0.14)"}`,
+                  }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-black italic tracking-wider text-white">{s.name.toUpperCase()}</span>
+                    {active && <span className="text-[10px] font-black tracking-widest" style={{ color: s.accent }}>EQUIPPED</span>}
+                  </div>
+                  <div className="text-[11px] text-white/65">{s.sub}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-1 text-xs leading-relaxed tracking-wide text-white/50">Press <b>TAB</b> in-game to swap heroes instantly. Each hero keeps their own health, energy, suit and cooldowns.</div>
       </div>
       <div className="absolute bottom-8 right-8 top-8 flex w-[470px] flex-col overflow-hidden p-5" style={{ background: "linear-gradient(160deg,rgba(8,10,24,.9),rgba(20,12,40,.82))", borderRight: `5px solid ${d.color}`, clipPath: "polygon(5% 0,100% 0,100% 100%,0 100%)" }}>
         <div className="pl-4">
           <div className="text-4xl font-black italic tracking-widest" style={{ ...O, color: d.color2, textShadow: `0 0 18px ${d.color}` }}>{d.name}</div>
-          <div className="mb-2 text-sm font-bold tracking-[.3em]" style={{ color: d.color }}>{d.title.toUpperCase()}</div>
+          <div className="mb-2 text-sm font-bold tracking-[.3em]" style={{ color: d.color }}>{d.title.toUpperCase()} · {heroSuits[curSuit]?.name.toUpperCase()}</div>
           <p className="text-[15px] leading-snug text-white/85">{d.desc}</p>
           <div className="mb-2 mt-2 text-xs font-bold tracking-widest text-white/60">STYLE · {d.style}</div>
         </div>
@@ -239,7 +326,7 @@ export function MissionLog() {
   const { back, missionsDone } = useGame();
   useEffect(() => {}, []);
   return (
-    <Shell wide title="MISSION LOG" sub={`${missionsDone.length}/${MISSIONS.length} COMPLETED`} onBack={() => go(back)}>
+    <Shell wide title="MISSION LOG" sub={`${missionsDone.length}/${MISSIONS.length} COMPLETED · FAST-TRAVEL TO ANY UNLOCKED BEACON`} onBack={() => go(back)}>
       <div className="space-y-2">
         {MISSIONS.map((m) => {
           const s = missionState(m);
@@ -250,7 +337,18 @@ export function MissionLog() {
                 <div className="flex items-baseline gap-3"><span className="text-xl font-black italic tracking-wide">{m.name.toUpperCase()}</span><span className="text-xs tracking-widest text-white/50">{m.district.toUpperCase()}</span>{m.boss && <span className="px-1.5 text-[10px] font-black" style={{ background: "#ff4a4a", color: "#111" }}>BOSS</span>}</div>
                 <div className="text-sm text-white/70">{m.brief}</div>
               </div>
-              <div className="text-right text-sm"><div className="font-bold" style={{ color: col }}>{s === "locked" ? `🔒 ${m.gate?.()}` : s.toUpperCase()}</div><div className="text-white/50">+{m.xp} XP</div></div>
+              <div className="flex items-center gap-3">
+                {s !== "locked" && (
+                  <button
+                    onClick={() => { sfx("ui"); engine.teleportToMission(m.id); }}
+                    className="px-3 py-1 text-xs font-black tracking-wider text-black transition hover:brightness-110"
+                    style={{ background: m.boss ? "#ff6a6a" : "#ffd23f", transform: "skewX(-12deg)" }}
+                  >
+                    ⚡ WARP
+                  </button>
+                )}
+                <div className="text-right text-sm"><div className="font-bold" style={{ color: col }}>{s === "locked" ? `🔒 ${m.gate?.()}` : s.toUpperCase()}</div><div className="text-white/50">+{m.xp} XP</div></div>
+              </div>
             </div>
           );
         })}

@@ -631,9 +631,17 @@ export function Rider() {
     <>
       <group ref={bikeG} visible={false}>
         <Bike
-          color={bike?.color ?? '#d62828'} decal={bike?.decal ?? 0} headlight
+          color={bike?.color ?? '#d62828'} decal={bike?.decal ?? 0} modelId={bike?.modelId ?? 'kaveri100'} headlight
           rider={{ shirt }} passenger={passenger} hideRider={cam === 'first'}
-          getVis={() => ({ lean: rt.bike.lean, steer: rt.bike.steer, speed: rt.bike.speed, pitch: rt.bike.pitch, indicator: rt.bike.indicator, fallen: (rt.bike as { fall?: number }).fall ?? 0 })}
+          getVis={() => ({
+            lean: rt.bike.lean,
+            steer: rt.bike.steer,
+            speed: rt.bike.speed,
+            pitch: rt.bike.pitch,
+            indicator: rt.bike.indicator,
+            fallen: (rt.bike as { fall?: number }).fall ?? 0,
+            braking: rt.keys.has('KeyS') || rt.keys.has('ArrowDown') || rt.keys.has('Space'),
+          })}
         />
       </group>
       <group ref={walkG} visible={false}><Person shirt={shirt} pose={interior && seated ? 'sit' : 'walk'} /></group>

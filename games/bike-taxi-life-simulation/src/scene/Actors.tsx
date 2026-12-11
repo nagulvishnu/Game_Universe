@@ -42,7 +42,7 @@ export function Traffic() {
     <>
       {rt.traffic.map((v, i) => (
         <group key={v.id} ref={(el) => { groups.current[i] = el; }}>
-          <VehicleMesh kind={v.kind === 'police' ? 'car' : v.kind} color={v.color} len={v.len} police={v.kind === 'police'} />
+          <VehicleMesh kind={v.kind === 'police' ? 'car' : v.kind} color={v.color} len={v.len} police={v.kind === 'police'} getSpeed={() => v.speed} />
         </group>
       ))}
     </>
@@ -119,7 +119,7 @@ export function ParkedBikes() {
   if (!bikes) return null;
   return <>{bikes.filter((b) => b.id !== riding && b.owner === 'player').map((b) => (
     <group key={b.id} position={[b.x, flyoverHeight(b.x, b.z), b.z]} rotation={[0, b.heading, 0]}>
-      <Bike color={b.color} decal={b.decal} />
+      <Bike color={b.color} decal={b.decal} modelId={b.modelId} />
     </group>
   ))}</>;
 }
@@ -247,7 +247,7 @@ export function Markers() {
   return <>
     <mesh ref={pillar} visible={false}><cylinderGeometry args={[0.8, 0.8, 50, 12, 1, true]} /><meshBasicMaterial color="#22c55e" transparent opacity={0.35} depthWrite={false} side={THREE.DoubleSide} /></mesh>
     <instancedMesh ref={dots} args={[undefined, undefined, dotCount]} frustumCulled={false}><coneGeometry args={[0.8, 1.6, 3]} /><meshBasicMaterial color="#38bdf8" transparent opacity={0.85} /></instancedMesh>
-    <group ref={waitingPassenger} visible={false}><Person shirt={passenger?.shirt ?? '#f97316'} skin={passenger?.skin} pose="stand" /></group>
+    <group ref={waitingPassenger} visible={false}><Person shirt={passenger?.shirt ?? '#f97316'} skin={passenger?.skin} pose="stand" wave /></group>
   </>;
 }
 

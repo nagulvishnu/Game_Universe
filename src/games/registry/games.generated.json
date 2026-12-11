@@ -69,12 +69,12 @@
     {
       "id": "dropzone-50",
       "title": "Dropzone 50",
-      "description": "A 3D battle royale. Insert into the drop, scavenge weapons and armour, and fight it out to be the last one standing.",
+      "description": "50-player 3D tactical battle royale across 5 biomes and 9 playlists. Customize 6 3D operators, inspect 10 bespoke 3D weapons in the 360° Armory, skydive from a C-130 dropship, drive offroad vehicles, and outlast the closing storm.",
       "genre": "Battle Royale",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
         "Battle Royale",
         "Aerial Insertion",
@@ -103,27 +103,32 @@
     {
       "id": "grannys-house",
       "title": "Granny's House",
-      "description": "A 3D first-person horror escape. Sneak through the dark house, solve puzzles, and get out before Granny catches you.",
+      "description": "3D first-person survival horror inside a two-story Victorian manor. Evade Granny's acoustic hunter AI, wield the Tranquilizer Crossbow, Claw Hammer, and Glass Lure Bottles, unlock the sealed Front Door, and escape before your nights run out.",
       "genre": "Horror",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Horror",
         "Survival",
         "Escape",
         "Stealth",
-        "3D"
+        "3D",
+        "First-Person"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Shift",
+        "C",
         "E",
+        "F",
+        "1-4",
+        "Q / Click",
         "Esc"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "flagship": false,
@@ -136,24 +141,29 @@
     {
       "id": "turbo-horizon",
       "title": "Turbo Horizon",
-      "description": "A high-octane 3D arcade racing game. Five tracks, six cars, changing weather and AI rivals to fight through. Chase your best lap time.",
+      "description": "High-octane 3D championship arcade racing across six world circuits—from Sakura Touge to Tokyo Bay—with eight custom-built machines, four racing liveries, aerodynamic slipstream drafting, drift chains, dynamic weather, and AI rivals.",
       "genre": "Racing",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
         "Racing",
         "Arcade",
         "Cars",
-        "Tracks",
+        "Drift",
+        "Slipstream",
         "Weather",
-        "AI Rivals"
+        "3D"
       ],
       "controls": [
         "WASD",
         "Arrow Keys",
-        "Space"
+        "Space",
+        "Shift",
+        "C",
+        "R",
+        "P"
       ],
       "featured": true,
       "status": "playable",
@@ -168,25 +178,27 @@
     {
       "id": "dungeon-awakening",
       "title": "Dungeon Awakening",
-      "description": "An anime action RPG deep in the abyss. Fight through dungeons, chain skills and spells, loot gear, and rise from the dark.",
+      "description": "An anime 3D action RPG deep in the abyss. Master 7 cel-shaded weapon classes including the Soulreaper Scythe, customize your hero in a 360° 3D armory, unleash 3 Awakening forms, and conquer 6 boss dungeons.",
       "genre": "RPG",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Action RPG",
         "Anime",
         "Dungeons",
+        "Weapons",
         "Fantasy",
         "3D"
       ],
       "controls": [
         "WASD",
         "Mouse",
+        "F / LMB",
+        "E R V T",
         "Shift",
         "Space",
-        "1-3",
         "Esc"
       ],
       "featured": false,
@@ -202,18 +214,19 @@
     },
     {
       "id": "anime-clash",
-      "title": "Anime Clash: 3D Local Multiplayer Fighter",
-      "description": "A 3D anime arena fighter for two players on one keyboard — pick your fighter, chain combos, and clash for local bragging rights.",
+      "title": "Anime Clash: 3D Arena Fighter",
+      "description": "High-octane 3D cel-shaded anime arena fighter! Wield signature elemental weapons, battle reactive CPU AI rivals solo or clash 2-player local versus & tournament across 3 arenas.",
       "genre": "Fighting",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Anime",
         "Fighting",
-        "Multiplayer",
-        "Local Co-op"
+        "Solo & 2P",
+        "Weapons",
+        "3D"
       ],
       "controls": [
         "P1: WASD, F, G, R, T, V",
@@ -233,25 +246,30 @@
     {
       "id": "tower-of-infinity",
       "title": "Tower of Infinity: Anime Dungeon RPG",
-      "description": "Climb the endless Tower of Infinity through procedurally generated dungeons, loot rare gear, and grow stronger with every floor.",
+      "description": "Climb 100 floors of the Tower of Infinity across 10 elemental regions and 10 colossal guardians. Forge custom anime climbers across 8 sculpted 3D weapon classes, master perfect deflections, and unleash Awakened Seraph transformations.",
       "genre": "RPG",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Anime",
         "Dungeon",
+        "Action RPG",
         "Roguelike",
-        "RPG"
+        "3D"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Shift",
-        "Space"
+        "Space",
+        "Q",
+        "F",
+        "V",
+        "T"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-12",
@@ -265,28 +283,33 @@
     {
       "id": "hero-city",
       "title": "HERO CITY",
-      "description": "A 3D anime open-world superhero game. Soar over the city, take on missions, unlock upgrades, and keep Hero City safe.",
+      "description": "Soar across an open-world 3D anime metropolis as Kairo the Flame Awakened and Ryujin the Shadow Emperor. Swap heroes mid-combo, customize sculpted 3D hero suits & signature weapons, extract shadow legions, and battle colossal supervillains.",
       "genre": "Action",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Superhero",
         "Open World",
         "Flying",
         "Anime",
-        "3D"
+        "3D",
+        "Action RPG"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Shift",
         "Space",
+        "Q",
         "E",
-        "Esc"
+        "R",
+        "F",
+        "X",
+        "Tab"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-02",
@@ -300,26 +323,29 @@
     {
       "id": "beyclash-arena",
       "title": "Beyclash Arena",
-      "description": "A 3D physics-based beyblade battler. Build and customise your blade, explore the city between matches, and climb the tournament bracket to become champion.",
+      "description": "A 3D physics-based anime Beyblade battler & open-world RPG. Customise 3D Energy Layers, Forge Discs, Drivers, and Bit-Spirit Cores in an exploded 360° workshop, summon holographic Bit-Beast Spirit Overdrives in battle, explore the city, and conquer the World Championship.",
       "genre": "Action",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
+        "Anime",
         "Arcade",
         "Beyblade",
         "Tournaments",
+        "RPG",
         "3D"
       ],
       "controls": [
         "WASD",
         "Mouse",
         "Space",
+        "Shift",
         "E",
         "Esc"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-02",
@@ -333,12 +359,12 @@
     {
       "id": "ride-to-riches",
       "title": "Ride to Riches",
-      "description": "A 3D open-world bike-taxi life sim. Work the streets, master dynamic fares and night pricing, then build your own transport company.",
+      "description": "A 3D open-world bike-taxi life sim. Weave through traffic with dynamic lean & suspension physics, ferry articulated passengers, master surge fares and night pricing, and build your own transport empire.",
       "genre": "Simulation",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Life Sim",
         "Open World",
@@ -354,7 +380,7 @@
         "Space",
         "Esc"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-02",
@@ -368,17 +394,18 @@
     {
       "id": "badminton-masters",
       "title": "Badminton Masters: 3D Sports",
-      "description": "Fast-paced 3D badminton — smash, drop and rally in quick arcade matches against the AI or a friend.",
+      "description": "Fast-paced 3D badminton with articulated athletes, jump-smash & split-step footwork, aerodynamic shuttlecock spin trails, and arcade rallies against smart AI or a local rival.",
       "genre": "Sports",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Sports",
         "Badminton",
         "Arcade",
-        "Multiplayer"
+        "Multiplayer",
+        "3D"
       ],
       "controls": [
         "WASD",
@@ -400,16 +427,17 @@
     {
       "id": "skybound-flight-simulator",
       "title": "SKYBOUND: Flight Simulator",
-      "description": "A 3D browser flight simulator with six aircraft classes, a large explorable world, dynamic weather, day/night cycle, career mode and eight game modes.",
+      "description": "A 3D browser flight simulator with six articulated aircraft classes, animated ailerons, elevators, rudders, flaps, retractable landing gear, jet afterburners, dynamic weather, career mode, and eight flight modes.",
       "genre": "Simulation",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Flight",
         "Simulator",
         "Open World",
+        "Aviation",
         "3D"
       ],
       "controls": [
@@ -419,7 +447,7 @@
         "Space",
         "Esc"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
       "releaseDate": "2026-11-02",
@@ -433,7 +461,7 @@
     {
       "id": "sniper-deadline",
       "title": "Sniper: Deadline",
-      "description": "A 3D sniper simulation with real ballistics and AI. Campaign ops, weapon workshop, survival and longshot modes.",
+      "description": "A tactical 3D sniper simulation with real wind & drop ballistics, 1st-person bolt-action cycling and brass ejection, articulated enemy patrols, campaign ops, weapon workshop, survival, and longshot modes.",
       "genre": "Shooter",
       "category": "3D",
       "entry": "dist/index.html",
@@ -454,9 +482,10 @@
         "Shift",
         "Esc"
       ],
-      "featured": false,
+      "featured": true,
       "status": "playable",
       "developer": "Game Universe",
+      "releaseDate": "2026-11-02",
       "flagship": false,
       "folder": "build-3d-sniper-game",
       "external": false,
@@ -467,12 +496,12 @@
     {
       "id": "ai-beast-world",
       "title": "AI Beast World",
-      "description": "An open-world fantasy action RPG. Hunt beasts across a procedural island, chain melee combos, parry and cast, dive the deep water, awaken waystones, loot gear, and challenge The Warden.",
+      "description": "A flagship open-world 3D fantasy action RPG. Explore four seamless island biomes alongside your spirit-companion Vesper, forge & visibly equip legendary blades and mantles, parry & chain aerial combos, glide wind currents, dive deep ruins, and topple The Warden.",
       "genre": "RPG",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
         "Action RPG",
         "Open World",
@@ -493,6 +522,7 @@
       "featured": true,
       "status": "playable",
       "developer": "Game Universe",
+      "releaseDate": "2026-11-02",
       "flagship": true,
       "folder": "build-ai-beast-world-rpg",
       "external": false,
@@ -1146,7 +1176,7 @@
     {
       "folder": "anime-clash-game-development",
       "id": "anime-clash",
-      "title": "Anime Clash: 3D Local Multiplayer Fighter",
+      "title": "Anime Clash: 3D Arena Fighter",
       "level": "ok",
       "messages": []
     },

@@ -242,3 +242,65 @@ describe('computeTick', () => {
     expect(conquered.money - contested.money).toBeCloseTo(800 * 0.05 * 0.4 * 0.5);
   });
 });
+
+describe('3D weapon, character rig & vehicle builders', async () => {
+  const { ITEMS } = await import('./data');
+  const { buildWeaponMesh } = await import('./weapons3d');
+  const { buildRig, defaultAnim, resolveLook, setAura, setWeapon, updateRig } = await import('./rig');
+  const { VTYPES, buildVehicle } = await import('./vehicles');
+
+  it('builds bespoke 3D meshes for all 12 weapons including dual fangs & forged levels', () => {
+    const weapons = ITEMS.filter((i) => i.cat === 'Weapons');
+    expect(weapons).toHaveLength(12);
+    for (const w of weapons) {
+      const built = buildWeaponMesh({
+        weaponId: w.id,
+        wtype: w.wtype!,
+        color: w.color,
+        big: w.id === 'photon_cannon',
+        upgradeLevel: 5,
+      });
+      expect(built.right.children.length).toBeGreaterThan(0);
+      if (w.id === 'fangs') {
+        expect(built.left).toBeDefined();
+        expect(built.left!.children.length).toBeGreaterThan(0);
+      } else {
+        expect(built.left).toBeUndefined();
+      }
+    }
+  });
+
+  it('builds and animates 5-band cel anime rigs across all 6 hairstyles and 5 forms', () => {
+    const base = core();
+    for (let form = 0; form < 5; form++) {
+      const look = resolveLook(
+        {
+          ...base,
+          look: { ...base.look, hairStyle: form % 6, acc: ['mask', 'halo', 'scarf'] },
+          armor: 'voidplate',
+          outfit: 'o_void',
+        },
+        form,
+      );
+      const rig = buildRig(look, false);
+      setWeapon(rig, 'special', '#c04dff', false, 'soulrender', 3);
+      setAura(rig, 0.7, look.aura);
+      const anim = defaultAnim();
+      anim.mode = 'attack';
+      anim.atkP = 0.5;
+      anim.wtype = 'special';
+      updateRig(rig, anim, 0.016, 0.4);
+      expect(rig.handR.children.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('builds all 10 procedural vehicles with multi-spoke alloy wheels', () => {
+    expect(VTYPES.length).toBe(10);
+    for (const vt of VTYPES) {
+      const { group, parts } = buildVehicle(vt, '#ff2e57');
+      expect(group.children.length).toBeGreaterThan(0);
+      expect(parts.wheels.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+

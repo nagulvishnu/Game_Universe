@@ -4,7 +4,7 @@ import { buildCity, mapCanvas, winU, env, districtOf, DIST_NAMES, rayHit, ARENA,
 import { fx, shake } from "./fx";
 import { initAudio, sfx, setVolumes, setMusicLevel } from "./audio";
 import { initCity, updateCity, spawnProp as _sp } from "./city";
-import { initPlayer, updatePlayer, rigs, switchHero, applyMods, resetPlayerState, aim as _aim } from "./player";
+import { initPlayer, updatePlayer, rigs, switchHero, applyMods, resetPlayerState, rebuildHeroRig, aim as _aim } from "./player";
 import { initEnemies, updateEnemies, removeEnemy } from "./enemies";
 import "./bosses";
 import { updateBosses } from "./bosses";
@@ -150,7 +150,33 @@ export function initEngine(three: { scene: THREE.Scene; camera: THREE.Perspectiv
     if (s.screen !== prev.screen) onScreen(s.screen, prev.screen);
     if (s.settings !== prev.settings) applySettings();
     if (s.upgrades !== prev.upgrades) applyMods();
+    if (s.suits !== prev.suits) {
+      for (const h of ["kairo", "ryujin"] as HeroId[]) {
+        if ((s.suits?.[h] ?? 0) !== (prev.suits?.[h] ?? 0)) {
+          const suit = s.suits?.[h] ?? 0;
+          rebuildHeroRig(h, suit);
+          rebuildStageRig(h, suit);
+        }
+      }
+    }
   });
+}
+
+let stageYaw = 0;
+let stagePoseMode: "default" | "atk" | "fly" | "charge" = "default";
+export function rotateStage(deltaYaw: number) { stageYaw += deltaYaw; }
+export function resetStageView() { stageYaw = 0; stagePoseMode = "default"; }
+export function setStagePose(mode: "default" | "atk" | "fly" | "charge") { stagePoseMode = mode; }
+function rebuildStageRig(h: HeroId, suit: number) {
+  if (!G.root) return;
+  const old = show[h];
+  if (old) G.root.remove(old.root);
+  const next = buildChar(h, suit);
+  next.root.position.set(STAGE.x + (h === "kairo" ? -2.4 : 2.4), 0, STAGE.z);
+  next.root.rotation.y = (h === "kairo" ? 0.25 : -0.25) + stageYaw;
+  next.root.visible = G.mode === "select";
+  show[h] = next;
+  G.root.add(next.root);
 }
 
 function buildStage() {
@@ -173,8 +199,9 @@ function buildStage() {
     g.add(pil);
   }
   G.root.add(g);
-  show.kairo = buildChar("kairo");
-  show.ryujin = buildChar("ryujin");
+  const suits = useGame.getState().suits || { kairo: 0, ryujin: 0 };
+  show.kairo = buildChar("kairo", suits.kairo || 0);
+  show.ryujin = buildChar("ryujin", suits.ryujin || 0);
   show.kairo.root.position.set(STAGE.x - 2.4, 0, STAGE.z);
   show.ryujin.root.position.set(STAGE.x + 2.4, 0, STAGE.z);
   show.kairo.root.rotation.y = 0.25; show.ryujin.root.rotation.y = -0.25;
@@ -421,12 +448,22 @@ function updateCamera(dt: number, rawDt: number) {
 /* ---------------- showcase / menu camera ---------------- */
 let wasSelect = false;
 function showcaseCamera(dt: number, time: number) {
-  if (!wasSelect) { wasSelect = true; camera.position.set(STAGE.x - 2.4, 1.5, STAGE.z + 6.6); }
+  if (!wasSelect) { wasSelect = true; stageYaw = 0; stagePoseMode = "default"; camera.position.set(STAGE.x - 2.4, 1.5, STAGE.z + 6.6); }
   const sel = useGame.getState().hero;
   const kSel = sel === "kairo";
   show.kairo.root.visible = show.ryujin.root.visible = true;
-  animate(show.kairo, { mode: kSel ? "victory" : "idle", t: time }, dt);
-  animate(show.ryujin, { mode: !kSel ? "pose" : "idle", t: time }, dt);
+  const activeAnim = (isSel: boolean, defMode: string) => {
+    if (!isSel || stagePoseMode === "default") return { mode: isSel ? defMode : "idle", t: time };
+    if (stagePoseMode === "atk") return { mode: "atk", kind: Math.floor(time * 1.4) % 4, p: (time * 1.4) % 1, t: time };
+    if (stagePoseMode === "fly") return { mode: "hover", spd: 0.75, t: time };
+    return { mode: "charge", t: time };
+  };
+  animate(show.kairo, activeAnim(kSel, "victory"), dt);
+  animate(show.ryujin, activeAnim(!kSel, "pose"), dt);
+  show.kairo.root.rotation.y = damp(show.kairo.root.rotation.y, 0.25 + (kSel ? stageYaw : 0), 10, dt);
+  show.ryujin.root.rotation.y = damp(show.ryujin.root.rotation.y, -0.25 + (!kSel ? stageYaw : 0), 10, dt);
+  show.kairo.root.position.y = kSel && stagePoseMode === "fly" ? 0.32 + Math.sin(time * 3) * 0.08 : 0;
+  show.ryujin.root.position.y = !kSel && stagePoseMode === "fly" ? 0.32 + Math.sin(time * 3) * 0.08 : 0;
   const sk = show.kairo.root.scale.x, sr = show.ryujin.root.scale.x;
   show.kairo.root.scale.setScalar(damp(sk, show.kairo.scale * (kSel ? 1.12 : 0.95), 6, dt));
   show.ryujin.root.scale.setScalar(damp(sr, show.ryujin.scale * (!kSel ? 1.12 : 0.95), 6, dt));
@@ -721,5 +758,17 @@ function drawMinimap() {
   ctx.fillText("N", S / 2 + Math.sin(na) * (S / 2 - 12), S / 2 + Math.cos(G.cam.yaw) * (S / 2 - 12) + 4);
 }
 
-export const engine = { respawn, abandonMission, lockPointer, resetWorld };
+export function teleportToMission(id: string) {
+  const m = MISSIONS.find((x) => x.id === id);
+  if (!m || missionState(m) === "locked") return;
+  P.pos.set(m.pos.x, 1.2, m.pos.z + 7);
+  P.vel.set(0, 0, 0);
+  P.flying = false;
+  P.yaw = Math.PI;
+  G.cam.yaw = Math.PI;
+  useGame.getState().setScreen("playing");
+  toast(`Warped to ${m.name} (${m.district.toUpperCase()})`, "#ffd23f");
+}
+
+export const engine = { respawn, abandonMission, lockPointer, resetWorld, rotateStage, resetStageView, setStagePose, teleportToMission };
 export const _un = [rnd, lerp, sstep, shake, killEnemy, THREE];

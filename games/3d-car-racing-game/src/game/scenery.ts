@@ -151,6 +151,18 @@ function broadleafGeo() {
   ]);
 }
 
+function sakuraTreeGeo() {
+  return buildGeo([
+    [cyl(0.24, 0.44, 3.3, 7), 0x3e2723],
+    [cyl(0.13, 0.2, 1.6, 6), 0x3e2723, { x: 0.45, y: 2.6, rz: -0.55 }],
+    [cyl(0.13, 0.2, 1.5, 6), 0x3e2723, { x: -0.42, y: 2.7, rz: 0.5 }],
+    [ico(2.35, 1), 0xf472b6, { y: 4.5, sy: 0.82 }],
+    [ico(1.75, 1), 0xf9a8d4, { x: 1.45, y: 3.9, z: 0.35, sy: 0.82 }],
+    [ico(1.75, 1), 0xfbcfe8, { x: -1.35, y: 4.1, z: -0.6, sy: 0.82 }],
+    [ico(1.55, 1), 0xffd6e8, { x: 0.1, y: 5.8, z: 0.15, sy: 0.8 }],
+  ]);
+}
+
 function palmGeo() {
   const parts: Part[] = [];
   let x = 0;
@@ -778,6 +790,12 @@ export function buildWorld(scene: THREE.Scene, t: TrackData, def: TrackDef, them
   /* ---------- chevrons on tight corners */
   {
     const mkChevron = (dir: number) => {
+      if (typeof document === "undefined") {
+        const dt = new THREE.DataTexture(new Uint8Array([255, 214, 10, 255]), 1, 1);
+        dt.colorSpace = THREE.SRGBColorSpace;
+        dt.needsUpdate = true;
+        return keep(dt);
+      }
       const c = document.createElement("canvas");
       c.width = 128;
       c.height = 128;
@@ -1095,6 +1113,53 @@ export function buildWorld(scene: THREE.Scene, t: TrackData, def: TrackDef, them
       hm.push(MX(p.x, -4, p.z, rand() * 6, s, s * (0.5 + rand() * 0.7), s));
     }
     inst(hills, propMat_, hm);
+  }
+
+  if (theme.id === "sakura") {
+    const sakura = sakuraTreeGeo();
+    const pine = pineGeo(false);
+    scatter(sakura, 440, { minOff: 1.2, maxOff: 58, scale: [0.95, 1.65], shadow: true, tint: 0.18 });
+    scatter(pine, 260, { minOff: 8, maxOff: 75, scale: [1.0, 1.8], shadow: true, tint: 0.25 });
+    scatter(sakura, 200, { far: [0, farR + 110], scale: [1.3, 2.2], tint: 0.2, extra: 20 });
+    scatter(bushGeo(0xd946ef, 0xf9a8d4), 220, { minOff: 1.0, maxOff: 38, scale: [0.8, 1.4], tint: 0.2 });
+    scatter(rockGeo(0x52525b), 85, { minOff: 2, maxOff: 55, scale: [0.8, 2.4], tint: 0.25 });
+
+    // Shinto Torii gates across touge straightaways
+    const toriiStep = Math.round(460 / t.spacing);
+    const vermilion = keep(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
+    const capBlack = keep(new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 }));
+    for (let i = Math.round(180 / t.spacing); i < t.n; i += toriiStep) {
+      const p = pts[i];
+      if (Math.abs(p.curv) > 0.004) continue;
+      const g = new THREE.Group();
+      g.position.set(p.x, p.y, p.z);
+      g.rotation.y = Math.atan2(p.tx, p.tz);
+      const w = B + 2.2;
+      const kasagi = new THREE.Mesh(keep(new THREE.BoxGeometry(w * 2.25, 0.48, 0.7)), capBlack);
+      kasagi.position.y = 9.4;
+      const shimaki = new THREE.Mesh(keep(new THREE.BoxGeometry(w * 2.15, 0.36, 0.55)), vermilion);
+      shimaki.position.y = 9.0;
+      const nuki = new THREE.Mesh(keep(new THREE.BoxGeometry(w * 2.05, 0.38, 0.42)), vermilion);
+      nuki.position.y = 7.4;
+      g.add(kasagi, shimaki, nuki);
+      for (const sg of [-1, 1]) {
+        const pillar = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.32, 0.38, 9.2, 12)), vermilion);
+        pillar.position.set(sg * w, 4.6, 0);
+        const plinth = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.5, 0.55, 0.6, 12)), capBlack);
+        plinth.position.set(sg * w, 0.3, 0);
+        g.add(pillar, plinth);
+      }
+      root.add(g);
+    }
+
+    const mt = mountainGeo();
+    const mm: THREE.Matrix4[] = [];
+    for (let k = 0; k < 20; k++) {
+      const p = ringPos(150, 650);
+      const r = 130 + rand() * 200;
+      mm.push(MX(p.x, -4, p.z, rand() * 6, r, 140 + rand() * 210, r));
+    }
+    inst(mt, propMat_, mm);
   }
 
   /* ---------- update */

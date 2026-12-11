@@ -36,6 +36,7 @@ export class GameView {
   chars: Character[] = [];
   shadows: THREE.Mesh[] = [];
   shuttle = new THREE.Group();
+  shuttleSpin = new THREE.Group();
   shuttleShadow: THREE.Mesh;
   landMark: THREE.Mesh;
   trail = new Trail(32);
@@ -79,14 +80,48 @@ export class GameView {
     this.renderer.setPixelRatio(this.pr);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.scene.add(this.particles.points, this.trail.mesh, this.flashes.group);
-    // shuttle model
-    const cork = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshLambertMaterial({ color: '#ffb3c7', emissive: '#552233' }));
-    cork.position.y = 0.06;
-    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.16, 12, 1, true), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#6a7080', side: THREE.DoubleSide }));
-    skirt.position.y = -0.03;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.006, 4, 14), new THREE.MeshBasicMaterial({ color: '#dfe6ff' }));
-    rim.rotation.x = Math.PI / 2; rim.position.y = -0.11;
-    this.shuttle.add(cork, skirt, rim);
+    // 16-Feather Tournament 3D Shuttlecock with axial aerodynamic spin
+    const cork = new THREE.Mesh(
+      new THREE.SphereGeometry(0.044, 14, 10),
+      new THREE.MeshLambertMaterial({ color: '#fff8f0', emissive: '#383028' }),
+    );
+    cork.position.y = 0.062;
+    const corkBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0445, 0.0445, 0.014, 14),
+      new THREE.MeshBasicMaterial({ color: '#e11d48' }),
+    );
+    corkBand.position.y = 0.044;
+    const skirtCore = new THREE.Mesh(
+      new THREE.ConeGeometry(0.082, 0.155, 16, 1, true),
+      new THREE.MeshLambertMaterial({ color: '#f8fafc', emissive: '#64748b', side: THREE.DoubleSide, transparent: true, opacity: 0.52 }),
+    );
+    skirtCore.position.y = -0.028;
+    const bindUpper = new THREE.Mesh(
+      new THREE.TorusGeometry(0.056, 0.0045, 5, 16),
+      new THREE.MeshBasicMaterial({ color: '#e2e8f0' }),
+    );
+    bindUpper.rotation.x = Math.PI / 2;
+    bindUpper.position.y = 0.004;
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.084, 0.0055, 5, 16),
+      new THREE.MeshBasicMaterial({ color: '#dfe6ff' }),
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = -0.105;
+    const featherGeo = new THREE.BoxGeometry(0.014, 0.155, 0.003);
+    const featherMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#758096' });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const fPivot = new THREE.Group();
+      fPivot.rotation.y = a;
+      const vane = new THREE.Mesh(featherGeo, featherMat);
+      vane.position.set(0, -0.028, 0.064);
+      vane.rotation.set(0.26, 0, 0.14);
+      fPivot.add(vane);
+      this.shuttleSpin.add(fPivot);
+    }
+    this.shuttleSpin.add(cork, corkBand, skirtCore, bindUpper, rim);
+    this.shuttle.add(this.shuttleSpin);
     this.shuttle.scale.setScalar(1.9);
     this.scene.add(this.shuttle);
     this.shuttleShadow = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.4, depthWrite: false }));
@@ -477,8 +512,10 @@ export class GameView {
         this.tmpV.set(sh.vx / sp, sh.vy / sp, sh.vz / sp);
         this.tmpQ.setFromUnitVectors(this.UP, this.tmpV);
         this.shuttle.quaternion.slerp(this.tmpQ, Math.min(1, real * 30 + 0.2));
+        this.shuttleSpin.rotation.y += real * (10 + sp * 1.45);
       } else if (sh.held) {
         this.shuttle.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.2);
+        this.shuttleSpin.rotation.y = 0;
       } else {
         this.shuttle.position.y = 0.05;
         this.shuttle.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2 - 0.2);

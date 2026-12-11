@@ -333,3 +333,37 @@ export const BOT_NAMES = [
 ];
 
 export const SHIRTS = [0xe11d48, 0x2563eb, 0x16a34a, 0xd97706, 0x7c3aed, 0x0891b2, 0xdb2777, 0x65a30d, 0xea580c, 0x4f46e5, 0x0d9488, 0xb91c1c];
+
+export interface OperatorDef {
+  id: string;
+  name: string;
+  role: string;
+  shirt: number;
+  vest: number;
+  pants: number;
+  accent: number;
+  skin: number;
+  headStyle: 'cap' | 'nvg' | 'visor' | 'arctic' | 'beret' | 'hood';
+}
+
+export const OPERATORS: OperatorDef[] = [
+  { id: 'vanguard', name: 'Vanguard', role: 'Drop Commander', shirt: 0xf59e0b, vest: 0x1e293b, pants: 0x1f2937, accent: 0xfbbf24, skin: 0xf1c27d, headStyle: 'cap' },
+  { id: 'ghost', name: 'Ghost Ops', role: 'Night Infiltrator', shirt: 0x1e293b, vest: 0x0f172a, pants: 0x111827, accent: 0x38bdf8, skin: 0xe0ac69, headStyle: 'nvg' },
+  { id: 'crimson', name: 'Crimson Raider', role: 'Assault Striker', shirt: 0xdc2626, vest: 0x27272a, pants: 0x18181b, accent: 0xf87171, skin: 0xf5cba7, headStyle: 'visor' },
+  { id: 'arctic', name: 'Arctic Phantom', role: 'Snow Marksman', shirt: 0xe2e8f0, vest: 0x475569, pants: 0x334155, accent: 0x7dd3fc, skin: 0xf1c27d, headStyle: 'arctic' },
+  { id: 'cobalt', name: 'Cobalt Recon', role: 'Scout Specialist', shirt: 0x2563eb, vest: 0x1e293b, pants: 0x1e293b, accent: 0x60a5fa, skin: 0xc68642, headStyle: 'beret' },
+  { id: 'viper', name: 'Jade Viper', role: 'Jungle Guerilla', shirt: 0x16a34a, vest: 0x1f2e24, pants: 0x1c2520, accent: 0x4ade80, skin: 0xa06840, headStyle: 'hood' },
+];
+
+export function getOperator(id: string): OperatorDef {
+  return OPERATORS.find((o) => o.id === id) ?? OPERATORS[0];
+}
+
+export const BIOME_MAP_PALETTE: Record<Biome, { out: string; land: string; town: string; bld: string }> = {
+  green: { out: '#152230', land: '#2d542c', town: '#3e6839', bld: '#cbbba0' },
+  desert: { out: '#261e16', land: '#8c6d43', town: '#a38152', bld: '#dfd0b4' },
+  snow: { out: '#182436', land: '#b8cadb', town: '#9fb4ca', bld: '#475569' },
+  tropical: { out: '#0f3542', land: '#296348', town: '#387d5b', bld: '#e2d2b5' },
+  volcanic: { out: '#1a1210', land: '#362d2a', town: '#4a3c37', bld: '#8c7a70' },
+};
+

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import {
-  Item, Slot, genItem, itemStats, Stats, xpToNext, MAX_LEVEL, QUESTS, QUEST_BY_ID, Quest, upgradeCost, RECIPES, sellValue, MATS, Element, Rarity, RAR,
+  Item, Slot, WType, WEAPON_META, genItem, itemStats, Stats, xpToNext, MAX_LEVEL, QUESTS, QUEST_BY_ID, Quest, upgradeCost, RECIPES, sellValue, MATS, Element, Rarity, RAR,
 } from './data';
 
 export const SAVE_KEY = 'dungeon_awakening_save';
@@ -22,14 +22,17 @@ const defaultPlayer = (): PlayerState => ({ level: 1, xp: 0, gold: 80, attrPts: 
 const defaultProgress = (): Progress => ({ completed: {}, bossKills: {}, chapter: 1, secrets: [], chests: [], achievements: [], kills: {}, playTime: 0, chestCount: 0, deaths: 0 });
 const defaultApp = (): Appearance => ({ hair: 0, hairColor: '#2a2438', outfit: '#3a5a8a', accessory: 'scarf' });
 
-function starterGear(): { inv: Item[]; eq: Partial<Record<Slot, Item>> } {
-  const w = genItem(1, { slot: 'weapon', wtype: 'sword', rarity: 'common' });
-  w.name = 'Rusted Starter Sword'; w.stats = { atk: 9 }; w.lvl = 1; w.color = 0x9aa4b0;
+function starterGear(wtype: WType = 'sword'): { inv: Item[]; eq: Partial<Record<Slot, Item>> } {
+  const w = genItem(1, { slot: 'weapon', wtype, rarity: 'common' });
+  const meta = WEAPON_META[wtype];
+  w.name = `Initiate's ${meta.label}`;
+  w.stats = { atk: wtype === 'greatsword' ? 12 : wtype === 'scythe' ? 10 : wtype === 'dual' ? 8 : 9, ...(wtype === 'scythe' ? { crit: 4 } : {}) };
+  w.lvl = 1; w.color = meta.color;
   return { inv: [], eq: { weapon: w } };
 }
-export function freshSave(): SaveData {
-  const g = starterGear();
-  return { v: SAVE_VERSION, player: defaultPlayer(), inventory: g.inv, equipment: g.eq, mats: { hp_potion: 3, en_potion: 1, iron_ore: 2 }, appearance: defaultApp(), progress: defaultProgress(), quests: { m1: { s: 'active', p: [0] } }, tracked: 'm1', settings: defaultSettings(), shop: [], shopLvl: 0, started: false, outfits: ['#3a5a8a', '#8a3a3a', '#3a8a5a'] };
+export function freshSave(wtype: WType = 'sword'): SaveData {
+  const g = starterGear(wtype);
+  return { v: SAVE_VERSION, player: defaultPlayer(), inventory: g.inv, equipment: g.eq, mats: { hp_potion: 3, en_potion: 1, iron_ore: 2 }, appearance: defaultApp(), progress: defaultProgress(), quests: { m1: { s: 'active', p: [0] } }, tracked: 'm1', settings: defaultSettings(), shop: [], shopLvl: 0, started: false, outfits: ['#3a5a8a', '#8a3a3a', '#3a8a5a', '#4a2a6a'] };
 }
 
 function migrate(raw: any): SaveData {
@@ -51,6 +54,7 @@ function migrate(raw: any): SaveData {
 }
 
 export function loadSave(): SaveData | null {
+  if (typeof localStorage === 'undefined') return null;
   try {
     const s = localStorage.getItem(SAVE_KEY);
     if (!s) return null;
@@ -86,7 +90,7 @@ interface GameState extends SaveData {
   screen: 'menu' | 'play'; paused: boolean; panel: Panel; panelData: any; hasSave: boolean; intro: boolean; ending: boolean;
   // actions
   setScreen: (s: 'menu' | 'play') => void; setPaused: (p: boolean) => void; openPanel: (p: Panel, data?: any) => void; closePanel: () => void;
-  newGame: () => void; continueGame: () => boolean; save: () => void; wipe: () => void;
+  newGame: (wtype?: WType) => void; continueGame: () => boolean; save: () => void; wipe: () => void;
   addXp: (n: number) => void; addGold: (n: number) => void; giveItem: (it: Item, silent?: boolean) => boolean; addMat: (id: string, n: number) => void; useMat: (id: string, n: number) => boolean;
   equip: (id: string) => void; unequip: (s: Slot) => void; sell: (id: string) => void; upgrade: (id: string) => void; craft: (id: string) => void; buy: (idx: number) => void; restock: () => void;
   spendSkill: (id: string) => void; spendAttr: (k: 'str' | 'vit' | 'int' | 'dex') => void; setSettings: (p: Partial<Settings>) => void; setAppearance: (p: Partial<Appearance>) => void;
@@ -133,14 +137,15 @@ export const useGame = create<GameState>((set, get) => {
     setScreen: (screen) => set({ screen }), setPaused: (paused) => set({ paused }),
     openPanel: (panel, panelData) => set({ panel, panelData }), closePanel: () => set({ panel: null, panelData: null }),
     setEnding: (ending) => set({ ending }), setIntro: (intro) => set({ intro }),
-    newGame: () => { const f = freshSave(); f.started = true; f.settings = get().settings; set({ ...f, hasSave: true, intro: true, panel: null, paused: false }); get().save(); },
+    newGame: (wtype: WType = 'sword') => { const f = freshSave(wtype); f.started = true; f.settings = get().settings; f.appearance = get().appearance; set({ ...f, hasSave: true, intro: true, panel: null, paused: false }); get().save(); },
     continueGame: () => { const l = loadSave(); if (!l) return false; set({ ...l, hasSave: true }); return true; },
     save: () => {
+      if (typeof localStorage === 'undefined') return;
       const s = get();
       const d: SaveData = { v: SAVE_VERSION, player: s.player, inventory: s.inventory, equipment: s.equipment, mats: s.mats, appearance: s.appearance, progress: s.progress, quests: s.quests, tracked: s.tracked, settings: s.settings, shop: s.shop, shopLvl: s.shopLvl, started: s.started, outfits: s.outfits };
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { console.warn('save failed', e); }
     },
-    wipe: () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* */ } const f = freshSave(); set({ ...f, hasSave: false }); },
+    wipe: () => { if (typeof localStorage !== 'undefined') { try { localStorage.removeItem(SAVE_KEY); } catch { /* */ } } const f = freshSave(); set({ ...f, hasSave: false }); },
     addPlay: (dt) => set((s) => ({ progress: { ...s.progress, playTime: s.progress.playTime + dt } })),
     toast: pushToast,
     unlockAch: (id, name) => { if (get().progress.achievements.includes(id)) return; set((s) => ({ progress: { ...s.progress, achievements: [...s.progress.achievements, id] } })); pushToast(`Achievement: ${name}`, '#ffd24a', '🏆'); },
@@ -236,7 +241,7 @@ export const useGame = create<GameState>((set, get) => {
 
 // auto-save throttle on state changes
 let t: any = null;
-useGame.subscribe(() => { if (t) return; t = setTimeout(() => { t = null; if (useGame.getState().started) useGame.getState().save(); }, 1500); });
+useGame.subscribe(() => { if (t) return; t = setTimeout(() => { t = null; if (useGame.getState().started) useGame.getState().save(); }, 1500); t.unref?.(); });
 export const rarityIdx = (r: Rarity) => RAR.indexOf(r);
 export { QUESTS };
 export type { Stats };

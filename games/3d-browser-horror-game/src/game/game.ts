@@ -23,8 +23,23 @@ import {
   segmentBlocked,
   type Floor,
 } from './layout';
-import { ITEM_NAMES, makeBottle, makeGlint, makeKey, makeNote, makeTrap, setTrapAngle, type ItemId, type TrapRT } from './props';
+import {
+  ITEM_NAMES,
+  makeBottle,
+  makeCrossbow,
+  makeDart,
+  makeGlint,
+  makeHammer,
+  makeKey,
+  makeNote,
+  makeTrap,
+  setTrapAngle,
+  type ActiveTool,
+  type ItemId,
+  type TrapRT,
+} from './props';
 import { disposeMaterials } from './materials';
+import { recordEscape, recordRunStart, type Difficulty } from './storage';
 import { disposeTextures } from './textures';
 import { Viewmodel } from './viewmodel';
 import { World } from './world';
@@ -41,6 +56,8 @@ export interface Settings {
 export interface HudState {
   day: number;
   maxDays: number;
+  difficulty: Difficulty;
+  elapsed: number;
   stamina: number;
   exhausted: boolean;
   noise: number;
@@ -50,6 +67,14 @@ export interface HudState {
   silver: boolean;
   padlock: boolean;
   doorKey: boolean;
+  hammer: boolean;
+  crossbow: boolean;
+  darts: number;
+  activeTool: ActiveTool;
+  plankRemoved: boolean;
+  padlockUnlocked: boolean;
+  deadboltUnlocked: boolean;
+  stunLeft: number;
   studyOpen: boolean;
   masterOpen: boolean;
   bottles: number;
@@ -73,6 +98,7 @@ export interface PhaseInfo {
   time?: number;
   dayChange?: boolean;
   room?: string;
+  difficulty?: Difficulty;
 }
 
 export interface GameCallbacks {
@@ -93,6 +119,7 @@ interface ItemRT {
 }
 
 interface Projectile {
+  kind: 'bottle' | 'dart';
   mesh: THREE.Group;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
@@ -111,7 +138,8 @@ type Target =
   | { type: 'door'; id: string }
   | { type: 'front'; id: string }
   | { type: 'item'; index: number }
-  | { type: 'hide'; index: number };
+  | { type: 'hide'; index: number }
+  | { type: 'trap'; index: number };
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -193,6 +221,7 @@ export class Game {
   private horror: ShaderPass | null = null;
   private vm: Viewmodel;
   private vmThrow = false;
+  private vmSwing = false;
   private canvas: HTMLCanvasElement;
   private ambient: THREE.AmbientLight;
   private flashLight: THREE.SpotLight;
@@ -235,7 +264,19 @@ export class Game {
     sprinting: false,
     hide: { state: 'none' as 'none' | 'entering' | 'inside' | 'exiting', idx: -1, t: 0, inside: 0, fromX: 0, fromY: 0, fromZ: 0, fromYaw: 0, cx: 0, cy: 0, cz: 0 },
   };
-  private inv = { brass_key: false, silver_key: false, padlock_key: false, door_key: false, bottles: 0 };
+  private inv = {
+    brass_key: false,
+    silver_key: false,
+    padlock_key: false,
+    door_key: false,
+    hammer: false,
+    crossbow: false,
+    darts: 0,
+    bottles: 0,
+  };
+  private activeTool: ActiveTool = 'none';
+  private frontState = { plankRemoved: false, padlockUnlocked: false, deadboltUnlocked: false };
+  private difficulty: Difficulty = 'normal';
   private flashOn = true;
   private flashWasOn = true;
   private seenHiding = false;
@@ -256,7 +297,7 @@ export class Game {
   private baseAmbient = 0.85;
 
   private day = 1;
-  private readonly maxDays = 5;
+  private maxDays = 5;
   private caughtT = 0;
   private winT = -1;
   private whiteout = 0;
@@ -377,14 +418,73 @@ export class Game {
   }
 
   private buildTraps() {
-    for (const t of TRAPS) {
+    for (let index = 0; index < TRAPS.length; index++) {
+      const t = TRAPS[index];
       const m = makeTrap();
       m.group.position.set(t.x, FLOOR_Y[t.floor] + 0.005, t.z);
       m.group.rotation.y = Math.random() * Math.PI;
+      m.group.traverse((o) => {
+        o.userData.interact = { type: 'trap', index };
+      });
       this.scene.add(m.group);
       setTrapAngle(m, 0);
-      this.traps.push({ ...m, sprung: false, t: 0, x: t.x, z: t.z, floor: t.floor });
+      this.traps.push({ ...m, sprung: false, disarmed: false, t: 0, x: t.x, z: t.z, floor: t.floor });
     }
+  }
+
+  private addWorldItem(id: ItemId, s: { x: number; y: number; z: number; floor: Floor }, noteIndex = -1) {
+    const isKey = id.endsWith('_key');
+    const obj =
+      id === 'bottle'
+        ? makeBottle()
+        : id === 'note'
+          ? makeNote()
+          : id === 'hammer'
+            ? makeHammer()
+            : id === 'crossbow'
+              ? makeCrossbow(true)
+              : id === 'dart'
+                ? makeDart()
+                : makeKey(id);
+    const yOff = isKey ? 0.014 : id === 'note' ? 0.004 : id === 'hammer' ? 0.025 : id === 'crossbow' ? 0.06 : id === 'dart' ? 0.02 : 0;
+    obj.position.set(s.x, s.y + yOff, s.z);
+    if (id === 'hammer') {
+      obj.rotation.set(Math.PI / 2, Math.random() * Math.PI * 2, 0.25);
+    } else if (id === 'crossbow') {
+      obj.rotation.set(0, Math.random() * Math.PI * 2, 0.12);
+    } else if (id !== 'note') {
+      obj.rotation.y = Math.random() * Math.PI * 2;
+    }
+
+    const index = this.items.length;
+    let glint: THREE.Sprite | null = null;
+    if (isKey || id === 'hammer' || id === 'crossbow' || id === 'dart') {
+      const col =
+        id === 'silver_key'
+          ? 0xcfe8ff
+          : id === 'door_key'
+            ? 0x8fc4ff
+            : id === 'padlock_key' || id === 'dart'
+              ? 0xff7a7a
+              : id === 'crossbow'
+                ? 0xffb36b
+                : id === 'hammer'
+                  ? 0xe2e8f0
+                  : 0xffe08a;
+      glint = makeGlint(col);
+      glint.position.set(0, id === 'crossbow' ? 0.1 : 0.07, 0);
+      obj.add(glint);
+    }
+    const pr = id === 'note' || id === 'crossbow' ? 0.22 : id === 'hammer' ? 0.18 : 0.14;
+    const proxy = new THREE.Mesh(new THREE.SphereGeometry(pr, 6, 4), new THREE.MeshBasicMaterial());
+    proxy.position.set(0, id === 'bottle' ? 0.12 : 0.05, 0);
+    proxy.visible = false;
+    obj.add(proxy);
+    obj.traverse((o) => {
+      if (!(o instanceof THREE.Sprite)) o.userData.interact = { type: 'item', index };
+    });
+    this.scene.add(obj);
+    this.items.push({ id, noteIndex, obj, glint, floor: s.floor, taken: false, phase: Math.random() * 6 });
   }
 
   private spawnItems() {
@@ -393,36 +493,14 @@ export class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [spots[i], spots[j]] = [spots[j], spots[i]];
     }
-    const add = (id: ItemId, s: { x: number; y: number; z: number; floor: Floor }, noteIndex = -1) => {
-      const isKey = id.endsWith('_key');
-      const obj = id === 'bottle' ? makeBottle() : id === 'note' ? makeNote() : makeKey(id);
-      obj.position.set(s.x, s.y + (isKey ? 0.014 : id === 'note' ? 0.004 : 0), s.z);
-      if (isKey) obj.rotation.y = Math.random() * Math.PI * 2;
-      if (id === 'bottle') obj.rotation.y = Math.random() * Math.PI * 2;
-      const index = this.items.length;
-      let glint: THREE.Sprite | null = null;
-      if (isKey) {
-        glint = makeGlint(id === 'silver_key' ? 0xcfe8ff : id === 'door_key' ? 0x8fc4ff : id === 'padlock_key' ? 0xff9a9a : 0xffe08a);
-        glint.position.set(0, 0.07, 0);
-        obj.add(glint);
-      }
-      // forgiving invisible pickup hitbox (raycasts ignore visibility)
-      const pr = id === 'note' ? 0.2 : id === 'bottle' ? 0.14 : 0.13;
-      const proxy = new THREE.Mesh(new THREE.SphereGeometry(pr, 6, 4), new THREE.MeshBasicMaterial());
-      proxy.position.set(0, id === 'bottle' ? 0.12 : 0.05, 0);
-      proxy.visible = false;
-      obj.add(proxy);
-      obj.traverse((o) => {
-        if (!(o instanceof THREE.Sprite)) o.userData.interact = { type: 'item', index };
-      });
-      this.scene.add(obj);
-      this.items.push({ id, noteIndex, obj, glint, floor: s.floor, taken: false, phase: Math.random() * 6 });
-    };
-    add('brass_key', spots[0]);
-    add('silver_key', spots[1]);
-    for (let i = 0; i < 6; i++) add('bottle', spots[2 + i]);
-    for (const f of FIXED_ITEMS) add(f.id as ItemId, f);
-    NOTES.forEach((n, i) => add('note', n, i));
+    this.addWorldItem('brass_key', spots[0]);
+    this.addWorldItem('silver_key', spots[1]);
+    this.addWorldItem('hammer', spots[2]);
+    this.addWorldItem('crossbow', spots[3]);
+    for (let i = 0; i < 3; i++) this.addWorldItem('dart', spots[4 + i]);
+    for (let i = 0; i < 5; i++) this.addWorldItem('bottle', spots[7 + i]);
+    for (const f of FIXED_ITEMS) this.addWorldItem(f.id as ItemId, f);
+    NOTES.forEach((n, i) => this.addWorldItem('note', n, i));
   }
 
   private bindEvents() {
@@ -437,6 +515,9 @@ export class Game {
     on(window, 'blur', () => this.keys.clear());
     on(document, 'mousemove', (e: MouseEvent) => this.onMouseMove(e));
     on(this.canvas, 'mousedown', (e: MouseEvent) => this.onMouseDown(e));
+    on(this.canvas, 'wheel', (e: WheelEvent) => {
+      if (this.phase === 'playing') this.cycleTool(e.deltaY > 0 ? 1 : -1);
+    });
     on(document, 'mouseup', () => {
       this.dragging = false;
     });
@@ -470,17 +551,50 @@ export class Game {
     this.ambient.intensity = this.baseAmbient * s.brightness;
   }
 
-  start() {
+  start(difficulty: Difficulty = 'normal') {
     if (this.phase !== 'ready') return;
+    this.difficulty = difficulty;
+    this.maxDays = difficulty === 'nightmare' ? 3 : 5;
+    this.baseAmbient = difficulty === 'nightmare' ? 0.68 : difficulty === 'ghost' ? 0.98 : 0.85;
+    this.ambient.intensity = this.baseAmbient * this.settings.brightness;
+    this.granny.model.group.visible = difficulty !== 'ghost';
+    recordRunStart();
+
     this.audio.init();
     this.audio.setVolume(this.settings.volume);
     this.phase = 'playing';
     this.lastT = performance.now();
     this.requestLock();
-    this.cb.onPhase('playing', { day: this.day, maxDays: this.maxDays, dayChange: true });
+    this.cb.onPhase('playing', { day: this.day, maxDays: this.maxDays, dayChange: true, difficulty });
     setTimeout(() => {
-      if (!this.disposed) this.cb.onMessage('Find the keys. Get out. Don\'t let Granny hear you.', 'info');
-    }, 1500);
+      if (this.disposed) return;
+      if (difficulty === 'ghost') {
+        this.cb.onMessage('Ghost Mode: Granny is away. Explore the manor and unlock the Front Door.', 'info');
+      } else if (difficulty === 'nightmare') {
+        this.cb.onMessage('Nightmare Mode: 3 nights only. Granny hears every creak.', 'bad');
+      } else {
+        this.cb.onMessage('Find the Hammer & Keys. Escape before Night 5 ends.', 'info');
+      }
+    }, 1400);
+  }
+
+  selectTool(tool: ActiveTool) {
+    if (tool === 'bottle' && this.inv.bottles <= 0) return;
+    if (tool === 'crossbow' && !this.inv.crossbow) return;
+    if (tool === 'hammer' && !this.inv.hammer) return;
+    this.activeTool = tool;
+    this.pushHud();
+  }
+
+  private cycleTool(dir: 1 | -1) {
+    const avail: ActiveTool[] = ['none'];
+    if (this.inv.bottles > 0) avail.push('bottle');
+    if (this.inv.crossbow) avail.push('crossbow');
+    if (this.inv.hammer) avail.push('hammer');
+    if (avail.length <= 1) return;
+    const idx = Math.max(0, avail.indexOf(this.activeTool));
+    this.activeTool = avail[(idx + dir + avail.length) % avail.length];
+    this.pushHud();
   }
 
   resume() {
@@ -618,7 +732,11 @@ export class Game {
     if (this.phase !== 'playing') return;
     if (e.code === 'KeyE') this.interact();
     else if (e.code === 'KeyF') this.toggleFlash();
-    else if (e.code === 'KeyQ') this.throwBottle();
+    else if (e.code === 'KeyQ') this.useTool();
+    else if (e.code === 'Digit1') this.selectTool('none');
+    else if (e.code === 'Digit2') this.selectTool('bottle');
+    else if (e.code === 'Digit3') this.selectTool('crossbow');
+    else if (e.code === 'Digit4') this.selectTool('hammer');
   }
 
   private onMouseMove(e: MouseEvent) {
@@ -633,7 +751,7 @@ export class Game {
   private onMouseDown(e: MouseEvent) {
     if (this.phase !== 'playing') return;
     if (e.button === 0) {
-      if (this.locked) this.throwBottle();
+      if (this.locked) this.useTool();
       else if (this.noLock) this.dragging = true;
     } else if (e.button === 2) {
       if (this.locked) this.interact();
@@ -708,9 +826,13 @@ export class Game {
       trapped: p.trapped > 0,
       shake: this.shake,
       throwing: this.vmThrow,
+      swinging: this.vmSwing,
+      tool: this.activeTool,
+      dartLoaded: this.inv.darts > 0,
       time: this.time,
     });
     this.vmThrow = false;
+    this.vmSwing = false;
   }
 
   private update(dt: number) {
@@ -742,7 +864,7 @@ export class Game {
     this.updateItems(dt);
 
     // granny
-    if (!this.debugFreeze && (this.phase !== 'caught' || this.granny.state === 'catching')) {
+    if (this.difficulty !== 'ghost' && !this.debugFreeze && (this.phase !== 'caught' || this.granny.state === 'catching')) {
       this.granny.update(dt, this.buildEnv(dt));
     }
     this.noises.length = 0;
@@ -754,7 +876,8 @@ export class Game {
     }
     if (this.granny.justStunned) {
       this.granny.justStunned = false;
-      this.cb.onMessage('Direct hit! She\'s stunned — go!', 'good');
+      const secs = Math.round(this.granny.stunLeft);
+      this.cb.onMessage(secs >= 10 ? `TRANQUILIZED! Granny is down for ${secs}s!` : "Direct hit! She's stunned — go!", 'good');
     }
 
     this.updateFear(dt);
@@ -785,7 +908,9 @@ export class Game {
     v.flashlight = this.flashOn;
     v.speed = p.speed;
     v.seenHiding = this.seenHiding;
-    this.granny.speedMul = 1 + (this.day - 1) * 0.045;
+    const baseMul = this.difficulty === 'nightmare' ? 1.14 : 1.0;
+    const perDay = this.difficulty === 'nightmare' ? 0.065 : 0.045;
+    this.granny.speedMul = baseMul + (this.day - 1) * perDay;
     return this.env;
   }
 
@@ -883,8 +1008,9 @@ export class Game {
   }
 
   private emitNoise(x: number, z: number, floor: Floor, radius: number) {
-    this.noises.push({ x, z, floor, radius });
-    this.noiseLevel = Math.max(this.noiseLevel, Math.min(1, radius / 22));
+    const scaled = this.difficulty === 'nightmare' ? radius * 1.18 : radius;
+    this.noises.push({ x, z, floor, radius: scaled });
+    this.noiseLevel = Math.max(this.noiseLevel, Math.min(1, scaled / 22));
   }
 
   // ---------------------------------------------------------------- hiding
@@ -1013,13 +1139,36 @@ export class Game {
     }
   }
 
-  private throwBottle() {
+  private useTool() {
     const p = this.player;
     if (this.phase !== 'playing' || p.hide.state !== 'none' || p.trapped > 0 || this.winT >= 0) return;
+
+    if (this.activeTool === 'none') {
+      if (this.inv.crossbow && this.inv.darts > 0) this.activeTool = 'crossbow';
+      else if (this.inv.bottles > 0) this.activeTool = 'bottle';
+      else if (this.inv.hammer) this.activeTool = 'hammer';
+      else return;
+    }
+
+    if (this.activeTool === 'bottle') {
+      this.throwBottle();
+    } else if (this.activeTool === 'crossbow') {
+      this.fireCrossbow();
+    } else if (this.activeTool === 'hammer') {
+      this.swingHammer();
+    }
+  }
+
+  private throwBottle() {
+    const p = this.player;
     if (this.inv.bottles <= 0) {
+      this.cb.onMessage('No glass bottles left.', 'warn');
       return;
     }
     this.inv.bottles--;
+    if (this.inv.bottles <= 0 && this.activeTool === 'bottle') {
+      this.activeTool = this.inv.crossbow ? 'crossbow' : this.inv.hammer ? 'hammer' : 'none';
+    }
     const dir = new THREE.Vector3();
     this.camera.getWorldDirection(dir);
     const mesh = makeBottle();
@@ -1028,58 +1177,152 @@ export class Game {
     this.scene.add(mesh);
     const vel = dir.clone().multiplyScalar(11.5);
     vel.y += 1.6;
-    this.projectiles.push({ mesh, pos, vel, floor: p.floor, spin: new THREE.Vector3(rand(-9, 9), rand(-4, 4), rand(-9, 9)) });
+    this.projectiles.push({ kind: 'bottle', mesh, pos, vel, floor: p.floor, spin: new THREE.Vector3(rand(-9, 9), rand(-4, 4), rand(-9, 9)) });
     this.audio.whoosh();
     this.vmThrow = true;
+  }
+
+  private fireCrossbow() {
+    const p = this.player;
+    if (!this.inv.crossbow) return;
+    if (this.inv.darts <= 0) {
+      this.audio.doorLocked();
+      this.cb.onMessage('Crossbow empty! Find or retrieve a Tranquilizer Dart.', 'warn');
+      return;
+    }
+    this.inv.darts--;
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const mesh = makeDart();
+    const pos = new THREE.Vector3(p.x, p.y + p.eye - 0.08, p.z).addScaledVector(dir, 0.55);
+    mesh.position.copy(pos);
+    mesh.lookAt(pos.clone().add(dir));
+    this.scene.add(mesh);
+    const vel = dir.clone().multiplyScalar(23.5);
+    this.projectiles.push({ kind: 'dart', mesh, pos, vel, floor: p.floor, spin: new THREE.Vector3(0, 0, 12) });
+    this.audio.whoosh();
+    this.emitNoise(p.x, p.z, p.floor, 4.5);
+    this.vmSwing = true;
+  }
+
+  private swingHammer() {
+    if (!this.inv.hammer) return;
+    this.vmSwing = true;
+    this.audio.whoosh();
+    const t = this.target;
+    if (t?.type === 'trap') {
+      this.disarmTrap(t.index);
+      return;
+    }
+    if (t?.type === 'front' && !this.frontState.plankRemoved) {
+      this.pryFrontPlank();
+      return;
+    }
+    // Check nearby unsprung trap in front of player
+    const p = this.player;
+    for (let i = 0; i < this.traps.length; i++) {
+      const tr = this.traps[i];
+      if (!tr.sprung && tr.floor === p.floor && Math.hypot(tr.x - p.x, tr.z - p.z) < 2.1) {
+        this.disarmTrap(i);
+        return;
+      }
+    }
+  }
+
+  private disarmTrap(index: number) {
+    const tr = this.traps[index];
+    if (!tr || tr.sprung) return;
+    tr.sprung = true;
+    tr.disarmed = true;
+    this.audio.trapSnap({ x: tr.x, y: FLOOR_Y[tr.floor] + 0.1, z: tr.z });
+    this.emitNoise(tr.x, tr.z, tr.floor, 10);
+    this.shake = Math.max(this.shake, 0.25);
+    this.cb.onMessage('Bear trap smashed with the Claw Hammer!', 'good');
+  }
+
+  private pryFrontPlank() {
+    if (this.frontState.plankRemoved) return;
+    this.frontState.plankRemoved = true;
+    if (this.world.frontLocks) this.world.frontLocks.plank.visible = false;
+    this.audio.creak({ x: 10, y: 1.5, z: 16 }, 1.2);
+    this.emitNoise(10, 15.2, 0, 13);
+    this.shake = Math.max(this.shake, 0.25);
+    this.cb.onMessage('Pried the nailed plank off the Front Door!', 'good');
+    this.checkFrontEscape();
+  }
+
+  private dropRetrievableDart(pos: THREE.Vector3, floor: Floor) {
+    const gy = groundY(pos.x, pos.z, floor);
+    this.addWorldItem('dart', { x: pos.x, y: gy, z: pos.z, floor });
   }
 
   private updateProjectiles(dt: number) {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
-      let broke = false;
-      const sub = 3;
-      for (let s = 0; s < sub && !broke; s++) {
+      const isDart = pr.kind === 'dart';
+      let done = false;
+      const sub = 4;
+      for (let s = 0; s < sub && !done; s++) {
         const d = dt / sub;
-        pr.vel.y -= 9.8 * d;
+        pr.vel.y -= (isDart ? 2.4 : 9.8) * d;
         const nx = pr.pos.x + pr.vel.x * d;
         const nz = pr.pos.z + pr.vel.z * d;
         const ny = pr.pos.y + pr.vel.y * d;
+        if (isDart && (pointBlockedSight(nx, pr.pos.z, pr.floor) || pointBlockedSight(pr.pos.x, nz, pr.floor))) {
+          this.dropRetrievableDart(pr.pos, pr.floor);
+          done = true;
+          break;
+        }
         let x = nx;
         let z = nz;
-        if (pointBlockedSight(nx, pr.pos.z, pr.floor)) {
+        if (!isDart && pointBlockedSight(nx, pr.pos.z, pr.floor)) {
           pr.vel.x *= -0.3;
           x = pr.pos.x;
         }
-        if (pointBlockedSight(x, nz, pr.floor)) {
+        if (!isDart && pointBlockedSight(x, nz, pr.floor)) {
           pr.vel.z *= -0.3;
           z = pr.pos.z;
         }
         pr.pos.set(x, ny, z);
         const gy = groundY(x, z, pr.floor);
-        // granny hit
+
+        // Granny hit detection
         const g = this.granny;
-        if (g.state !== 'stunned' && g.state !== 'catching' && g.floor === pr.floor) {
-          if (Math.hypot(g.x - x, g.z - z) < 0.55 && ny > g.y + 0.2 && ny < g.y + 1.75) {
-            this.breakBottle(pr.pos, pr.floor);
-            g.stun(this.env);
-            broke = true;
+        if (this.difficulty !== 'ghost' && g.state !== 'catching' && g.floor === pr.floor) {
+          if (Math.hypot(g.x - x, g.z - z) < (isDart ? 0.62 : 0.55) && ny > g.y + 0.15 && ny < g.y + 1.82) {
+            if (isDart) {
+              const dur = this.difficulty === 'nightmare' ? 11.5 : 16.0;
+              g.stun(this.env, dur);
+              this.dropRetrievableDart(new THREE.Vector3(g.x, gy, g.z), pr.floor);
+            } else if (g.state !== 'stunned') {
+              this.breakBottle(pr.pos, pr.floor);
+              g.stun(this.env, 4.5);
+            } else {
+              this.breakBottle(pr.pos, pr.floor);
+            }
+            done = true;
             break;
           }
         }
         if (ny <= gy + 0.04) {
           pr.pos.y = gy;
-          this.breakBottle(pr.pos, pr.floor);
-          broke = true;
+          if (isDart) this.dropRetrievableDart(pr.pos, pr.floor);
+          else this.breakBottle(pr.pos, pr.floor);
+          done = true;
         }
       }
-      if (broke) {
+      if (done) {
         this.scene.remove(pr.mesh);
         this.projectiles.splice(i, 1);
       } else {
         pr.mesh.position.copy(pr.pos);
-        pr.mesh.rotation.x += pr.spin.x * dt;
-        pr.mesh.rotation.y += pr.spin.y * dt;
-        pr.mesh.rotation.z += pr.spin.z * dt;
+        if (isDart) {
+          pr.mesh.lookAt(pr.pos.clone().add(pr.vel));
+        } else {
+          pr.mesh.rotation.x += pr.spin.x * dt;
+          pr.mesh.rotation.y += pr.spin.y * dt;
+          pr.mesh.rotation.z += pr.spin.z * dt;
+        }
       }
     }
     for (let i = this.shards.length - 1; i >= 0; i--) {
@@ -1139,6 +1382,7 @@ export class Game {
     this.raycaster.far = 2.7;
     const list: THREE.Object3D[] = [...this.world.staticMeshes, ...this.world.hitMeshes];
     for (const it of this.items) if (!it.taken && it.floor === p.floor) list.push(it.obj);
+    for (const tr of this.traps) if (!tr.sprung && tr.floor === p.floor) list.push(tr.group);
     const hits = this.raycaster.intersectObjects(list, true);
     this.target = null;
     for (const h of hits) {
@@ -1166,8 +1410,17 @@ export class Game {
         }
         return { text: `${d.target === 1 ? 'Close' : 'Open'} door`, tone: 'normal' };
       }
-      case 'front':
-        return { text: this.inv.padlock_key && this.inv.door_key ? 'Unlock the front door' : 'Front door — locked', tone: this.inv.padlock_key && this.inv.door_key ? 'normal' : 'locked' };
+      case 'front': {
+        const fs = this.frontState;
+        const canPlank = !fs.plankRemoved && this.inv.hammer;
+        const canPad = !fs.padlockUnlocked && this.inv.padlock_key;
+        const canDead = !fs.deadboltUnlocked && this.inv.door_key;
+        if (canPlank) return { text: 'Pry off Wooden Plank (Hammer)', tone: 'normal' };
+        if (canPad) return { text: 'Unlock Padlock', tone: 'normal' };
+        if (canDead) return { text: 'Unlock Deadbolt', tone: 'normal' };
+        const rem = [!fs.plankRemoved && 'Plank', !fs.padlockUnlocked && 'Padlock', !fs.deadboltUnlocked && 'Deadbolt'].filter(Boolean);
+        return { text: `Front Door sealed (${rem.join(' · ')})`, tone: 'locked' };
+      }
       case 'item': {
         const it = this.items[t.index];
         if (!it) return { text: null, tone: 'normal' };
@@ -1177,6 +1430,11 @@ export class Game {
       case 'hide': {
         const h = this.world.hides[t.index];
         return { text: h?.spot.type === 'bed' ? 'Hide under bed' : 'Hide in wardrobe', tone: 'normal' };
+      }
+      case 'trap': {
+        return this.inv.hammer
+          ? { text: 'Disarm Bear Trap (Hammer)', tone: 'normal' }
+          : { text: 'Armed Bear Trap — need Claw Hammer', tone: 'locked' };
       }
     }
   }
@@ -1206,6 +1464,15 @@ export class Game {
         break;
       case 'hide':
         this.enterHide(t.index);
+        break;
+      case 'trap':
+        if (this.inv.hammer) {
+          this.activeTool = 'hammer';
+          this.vmSwing = true;
+          this.disarmTrap(t.index);
+        } else {
+          this.cb.onMessage('Careful! You need the Claw Hammer to smash a bear trap.', 'warn');
+        }
         break;
     }
   }
@@ -1245,36 +1512,11 @@ export class Game {
     }
   }
 
-  private useFront() {
-    const inv = this.inv;
-    if (!inv.padlock_key && !inv.door_key) {
-      this.cb.onMessage('Two heavy locks hold this door shut. I need the Padlock Key and the Front Door Key.', 'warn');
-      this.audio.doorLocked({ x: 10, y: 1.2, z: 16 });
-      this.emitNoise(10, 15, 0, 8);
-      return;
-    }
-    if (!inv.padlock_key) {
-      this.cb.onMessage('The padlock is still locked. Where is the Padlock Key?', 'warn');
-      this.audio.doorLocked({ x: 10, y: 1.2, z: 16 });
-      return;
-    }
-    if (!inv.door_key) {
-      this.cb.onMessage('The deadbolt won\'t budge. I need the Front Door Key.', 'warn');
-      this.audio.doorLocked({ x: 10, y: 1.2, z: 16 });
-      return;
-    }
-    // escape!
-    inv.padlock_key = false;
-    inv.door_key = false;
-    this.audio.unlock();
-    setTimeout(() => this.audio.unlock(), 500);
+  private checkFrontEscape() {
+    const fs = this.frontState;
+    if (!fs.plankRemoved || !fs.padlockUnlocked || !fs.deadboltUnlocked || this.winT >= 0) return;
     this.winT = 0;
-    this.cb.onMessage('Click... click... The door swings open!', 'good');
-    const f = this.world.frontLocks;
-    if (f) {
-      f.padlock.visible = false;
-      f.deadbolt.visible = false;
-    }
+    this.cb.onMessage('Every lock is off — the Front Door swings open!', 'good');
     const chain = this.world.hitMeshes.find((o) => o.name === 'chain');
     if (chain) chain.visible = false;
     const fd = this.world.doorById.get('front');
@@ -1282,7 +1524,51 @@ export class Game {
     setTimeout(() => {
       this.world.openDoor('front', this.player.x, this.player.z);
       this.audio.doorOpen({ x: 10, y: 1.2, z: 16 });
-    }, 900);
+    }, 650);
+  }
+
+  private useFront() {
+    const inv = this.inv;
+    const fs = this.frontState;
+    let progressed = false;
+
+    if (!fs.plankRemoved && inv.hammer) {
+      this.activeTool = 'hammer';
+      this.vmSwing = true;
+      this.pryFrontPlank();
+      progressed = true;
+    }
+    if (!fs.padlockUnlocked && inv.padlock_key) {
+      inv.padlock_key = false;
+      fs.padlockUnlocked = true;
+      if (this.world.frontLocks) this.world.frontLocks.padlock.visible = false;
+      this.audio.unlock();
+      this.emitNoise(10, 15.2, 0, 5);
+      this.cb.onMessage('Padlock unlocked and removed!', 'good');
+      progressed = true;
+    }
+    if (!fs.deadboltUnlocked && inv.door_key) {
+      inv.door_key = false;
+      fs.deadboltUnlocked = true;
+      if (this.world.frontLocks) this.world.frontLocks.deadbolt.visible = false;
+      this.audio.unlock();
+      this.emitNoise(10, 15.2, 0, 5);
+      this.cb.onMessage('Heavy deadbolt unlocked!', 'good');
+      progressed = true;
+    }
+
+    if (progressed) {
+      this.checkFrontEscape();
+      return;
+    }
+
+    const needed: string[] = [];
+    if (!fs.plankRemoved) needed.push('Claw Hammer (plank)');
+    if (!fs.padlockUnlocked) needed.push('Padlock Key');
+    if (!fs.deadboltUnlocked) needed.push('Front Door Key');
+    this.cb.onMessage(`Front Door sealed — still need: ${needed.join(', ')}.`, 'warn');
+    this.audio.doorLocked({ x: 10, y: 1.2, z: 16 });
+    this.emitNoise(10, 15, 0, 8);
   }
 
   private pickup(index: number) {
@@ -1298,11 +1584,29 @@ export class Game {
     }
     if (it.id === 'bottle') {
       if (this.inv.bottles >= 3) {
-        this.cb.onMessage('You can\'t carry any more bottles.', 'warn');
+        this.cb.onMessage("You can't carry any more bottles.", 'warn');
         return;
       }
       this.inv.bottles++;
-      this.cb.onMessage('Picked up a bottle. Throw it (Click / Q) to make a distraction.', 'info');
+      if (this.activeTool === 'none') this.activeTool = 'bottle';
+      this.cb.onMessage('Picked up a Glass Bottle. Press Click / Q to throw a distraction.', 'info');
+    } else if (it.id === 'hammer') {
+      this.inv.hammer = true;
+      this.activeTool = 'hammer';
+      this.cb.onMessage('Picked up the Claw Hammer! Pry the Front Door plank or smash bear traps (4).', 'good');
+    } else if (it.id === 'crossbow') {
+      this.inv.crossbow = true;
+      this.inv.darts = Math.min(4, this.inv.darts + 1);
+      this.activeTool = 'crossbow';
+      this.cb.onMessage('Picked up the Tranquilizer Crossbow (+1 Dart)! Shoot Granny (Click / Q) to knock her down.', 'good');
+    } else if (it.id === 'dart') {
+      if (this.inv.darts >= 4) {
+        this.cb.onMessage('Dart pouch is full (4/4).', 'warn');
+        return;
+      }
+      this.inv.darts++;
+      if (this.inv.crossbow && this.activeTool === 'none') this.activeTool = 'crossbow';
+      this.cb.onMessage(`Picked up a Tranquilizer Dart (${this.inv.darts} in pouch).`, 'good');
     } else {
       this.inv[it.id as 'brass_key' | 'silver_key' | 'padlock_key' | 'door_key'] = true;
       this.cb.onMessage(`Picked up the ${ITEM_NAMES[it.id]}.`, 'good');
@@ -1310,6 +1614,7 @@ export class Game {
     it.taken = true;
     this.scene.remove(it.obj);
     this.audio.pickup();
+    this.pushHud();
   }
 
   // ====================================================================== catch / respawn / win
@@ -1380,9 +1685,9 @@ export class Game {
     this.flashOn = true;
     this.damage = 0;
     this.shake = 0;
-    // the house resets overnight: sprung traps re-arm and broken bottles are replaced
+    // the house resets overnight: sprung (unsmashed) traps re-arm and broken bottles are replaced
     for (const t of this.traps) {
-      if (t.sprung) {
+      if (t.sprung && !t.disarmed) {
         t.sprung = false;
         t.t = 0;
         setTrapAngle(t, 0);
@@ -1426,8 +1731,9 @@ export class Game {
     if (this.winT > 4.2 && this.phase === 'playing') {
       this.phase = 'win';
       this.audio.setTension(0);
+      recordEscape(this.elapsed, this.day, this.difficulty);
       if (document.pointerLockElement === this.canvas) document.exitPointerLock();
-      this.cb.onPhase('win', { day: this.day, maxDays: this.maxDays, time: this.elapsed });
+      this.cb.onPhase('win', { day: this.day, maxDays: this.maxDays, time: this.elapsed, difficulty: this.difficulty });
     }
   }
 
@@ -1455,6 +1761,10 @@ export class Game {
   }
 
   private updateFear(dt: number) {
+    if (this.difficulty === 'ghost') {
+      this.fear += (0 - this.fear) * Math.min(1, dt * 4);
+      return;
+    }
     const g = this.granny;
     const p = this.player;
     const dx = g.x - p.x;
@@ -1473,6 +1783,12 @@ export class Game {
     const g = this.granny;
     const cam = this.camera.position;
     this.audio.setListener({ x: cam.x, y: cam.y, z: cam.z }, p.yaw);
+    if (this.difficulty === 'ghost') {
+      this.audio.updateGranny({ x: g.x, y: g.y + 1.2, z: g.z }, 'silent', true, dt);
+      this.audio.setTension(0.06);
+      this.audio.ambient(dt, { x: p.x, y: p.y, z: p.z });
+      return;
+    }
     const floors: Floor[] = g.floor === p.floor ? [g.floor] : [g.floor, p.floor];
     const occluded = Math.abs(g.y - p.y) > 2.5 || segmentBlocked(g.x, g.z, p.x, p.z, floors, 0.04, 'sight');
     this.audio.updateGranny({ x: g.x, y: g.y + 1.2, z: g.z }, g.voiceMode(), occluded, dt);
@@ -1539,18 +1855,29 @@ export class Game {
     const studyOpen = !this.world.doorById.get('g_study')?.locked;
     const masterOpen = !this.world.doorById.get('u_master')?.locked;
     const hs = p.hide.idx >= 0 ? this.world.hides[p.hide.idx] : null;
-    let objective: string;
     const inv = this.inv;
-    if (inv.padlock_key && inv.door_key) objective = 'You have both keys — get to the front door!';
-    else {
+    const fs = this.frontState;
+
+    const readyPlank = fs.plankRemoved || inv.hammer;
+    const readyPad = fs.padlockUnlocked || inv.padlock_key;
+    const readyDead = fs.deadboltUnlocked || inv.door_key;
+    let objective: string;
+    if (readyPlank && readyPad && readyDead) {
+      objective = 'You have everything needed — unlock the Front Door & escape!';
+    } else {
       const parts: string[] = [];
-      if (!inv.padlock_key) parts.push(studyOpen ? 'Take the Padlock Key from the Study' : inv.brass_key ? 'Open the Study (Brass Key)' : 'Find the Brass Key');
-      if (!inv.door_key) parts.push(masterOpen ? 'Take the Front Door Key from the Master Bedroom' : inv.silver_key ? 'Open the Master Bedroom (Silver Key)' : 'Find the Silver Key');
+      if (!readyPlank) parts.push('Find Claw Hammer');
+      if (!readyPad) parts.push(studyOpen ? 'Get Padlock Key (Study)' : inv.brass_key ? 'Unlock Study (Brass Key)' : 'Find Brass Key');
+      if (!readyDead)
+        parts.push(masterOpen ? 'Get Front Door Key (Master)' : inv.silver_key ? 'Unlock Master (Silver Key)' : 'Find Silver Key');
       objective = parts.join('  •  ');
     }
+
     this.cb.onHud({
       day: Math.min(this.day, this.maxDays),
       maxDays: this.maxDays,
+      difficulty: this.difficulty,
+      elapsed: this.elapsed,
       stamina: p.stamina,
       exhausted: p.exhausted,
       noise: p.hide.state === 'inside' ? 0 : p.crouch && p.speed < 1.6 ? Math.min(this.noiseLevel, 0.15) : this.noiseLevel,
@@ -1560,6 +1887,14 @@ export class Game {
       silver: inv.silver_key,
       padlock: inv.padlock_key,
       doorKey: inv.door_key,
+      hammer: inv.hammer,
+      crossbow: inv.crossbow,
+      darts: inv.darts,
+      activeTool: this.activeTool,
+      plankRemoved: fs.plankRemoved,
+      padlockUnlocked: fs.padlockUnlocked,
+      deadboltUnlocked: fs.deadboltUnlocked,
+      stunLeft: this.difficulty === 'ghost' ? 0 : this.granny.stunLeft,
       studyOpen,
       masterOpen,
       bottles: inv.bottles,
@@ -1572,7 +1907,7 @@ export class Game {
       room: room ? room.name : '',
       objective,
       whiteout: this.whiteout,
-      grannyState: this.granny.state,
+      grannyState: this.difficulty === 'ghost' ? 'away' : this.granny.state,
       damage: this.damage,
       noLock: this.noLock,
     });

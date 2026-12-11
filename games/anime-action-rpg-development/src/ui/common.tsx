@@ -2,7 +2,7 @@ import React from 'react';
 import { Item, RARITY_COLOR, itemStats, Stats, itemScore, PASSIVES, RAR } from '../game/data';
 
 export const SLOT_ICON: Record<string, string> = { helmet: '🪖', chest: '🛡️', gloves: '🧤', boots: '🥾', accessory: '📿' };
-export const WT_ICON: Record<string, string> = { sword: '🗡️', greatsword: '⚔️', dual: '🔪', spear: '🔱', staff: '🪄', gauntlets: '🥊' };
+export const WT_ICON: Record<string, string> = { sword: '🗡️', greatsword: '⚔️', dual: '🔪', spear: '🔱', staff: '🪄', gauntlets: '🥊', scythe: '🌙' };
 export const itemIcon = (it: Item) => (it.slot === 'weapon' ? WT_ICON[it.wtype || 'sword'] : SLOT_ICON[it.slot]);
 export const STAT_LABEL: Record<keyof Stats, string> = { atk: 'Attack', def: 'Defense', hp: 'Health', crit: 'Crit Chance %', critDmg: 'Crit Damage %', regen: 'Energy Regen', en: 'Max Energy' };
 export const ELEM_ICON: Record<string, string> = { fire: '🔥', ice: '❄️', shadow: '🌑', poison: '☠️', abyss: '🕳️', none: '' };

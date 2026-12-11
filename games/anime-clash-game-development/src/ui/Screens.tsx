@@ -50,9 +50,10 @@ export function MainMenu() {
         <div className="logo text-[11vmin]">ANIME<br />CLASH</div>
         <div className="tracking-[.55em] text-pink-300 font-bold text-sm mt-3 pl-2">3D LOCAL MULTIPLAYER FIGHTER</div>
       </div>
-      <div className="absolute left-[3vw] bottom-[5vh] w-[19rem] z-10 flex flex-col gap-1.5 menu-compact">
+      <div className="absolute left-[3vw] bottom-[5vh] w-[20rem] z-10 flex flex-col gap-1.5 menu-compact">
         {[
-          ["PLAY", () => go("modes")],
+          ["SOLO VS CPU", () => { setMode("arcade"); go("select"); }],
+          ["2P & MODES", () => go("modes")],
           ["TRAINING", () => { setMode("practice"); go("select"); }],
           ["CHARACTER GALLERY", () => go("gallery")],
           ["SETTINGS", () => go("settings")],
@@ -70,17 +71,18 @@ export function MainMenu() {
 export function ModeSelect() {
   const { go, setMode, resetTourney } = useApp();
   const modes = [
-    { id: "versus", t: "VERSUS", d: "Best of three rounds. Pick your fighters and your arena. Two players, one keyboard.", c: "#ff4a5c", ic: "⚔️" },
+    { id: "arcade", t: "SOLO VS CPU", d: "Battle reactive AI rivals across 3 difficulty tiers (Casual, Rival, Master). Perfect for solo play!", c: "#18d4ff", ic: "🤖" },
+    { id: "versus", t: "2P VERSUS", d: "Best of three rounds. Pick your fighters and your arena. Two players, one keyboard or gamepads.", c: "#ff4a5c", ic: "⚔️" },
     { id: "tournament", t: "TOURNAMENT", d: "First to two match wins takes the crown. Arenas rotate and you re-pick fighters between matches.", c: "#ffd23f", ic: "🏆" },
     { id: "practice", t: "TRAINING", d: "Infinite health, damage numbers, combo counters and cooldown readouts. Master parries and combos.", c: "#7fe6ff", ic: "🎯" },
   ] as const;
   return (
-    <div className="absolute inset-0 bg-arena flex flex-col items-center justify-center overflow-hidden">
+    <div className="absolute inset-0 bg-arena flex flex-col items-center justify-center overflow-hidden px-6">
       <div className="speedlines" />
       <div className="font-display text-7xl mb-10 relative z-10 fadein">SELECT MODE</div>
-      <div className="flex gap-6 relative z-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10 max-w-6xl">
         {modes.map((m, i) => (
-          <button key={m.id} className="card panel w-72 h-96 p-6 text-left flex flex-col justify-between slider" style={{ animationDelay: `${i * 0.1}s`, borderTop: `4px solid ${m.c}` }}
+          <button key={m.id} className="card panel h-88 p-6 text-left flex flex-col justify-between slider" style={{ animationDelay: `${i * 0.1}s`, borderTop: `4px solid ${m.c}` }}
             onMouseEnter={() => audio.play("ui_move", 0.6)}
             onClick={() => { audio.play("ui_select"); setMode(m.id); if (m.id === "tournament") resetTourney(); go("select"); }}>
             <div className="text-7xl">{m.ic}</div>

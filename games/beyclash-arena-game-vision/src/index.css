@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../dist";
 
 :root {
   --navy: #0b0a24;

@@ -34,7 +34,13 @@ function rng(seed: number) {
   };
 }
 
-function tex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, repeat?: [number, number], srgb = true) {
+function tex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, repeat?: [number, number], srgb = true): THREE.Texture {
+  if (typeof document === "undefined") {
+    const dt = new THREE.DataTexture(new Uint8Array([180, 180, 200, 255]), 1, 1);
+    if (repeat) { dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.repeat.set(...repeat); }
+    dt.needsUpdate = true;
+    return dt;
+  }
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   draw(c.getContext("2d")!, w, h);
@@ -81,7 +87,7 @@ function skyDome(frag: string) {
 }
 
 const glowSprite = (() => {
-  let t: THREE.CanvasTexture | null = null;
+  let t: THREE.Texture | null = null;
   return () => {
     if (t) return t;
     t = tex(64, 64, (g) => {
@@ -268,6 +274,11 @@ function buildTokyo(): Arena {
   // billboards (animated canvases)
   const bbCanvases: { c: HTMLCanvasElement; t: THREE.CanvasTexture; kind: number }[] = [];
   const mkBB = (x: number, y: number, z: number, w: number, h: number, kind: number, rotY: number) => {
+    if (typeof document === "undefined") {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0xff2bd6 }));
+      m.position.set(x, y, z); m.rotation.y = rotY; group.add(m);
+      return;
+    }
     const c = document.createElement("canvas"); c.width = 512; c.height = 256;
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.5, 1.5, 1.5) }));

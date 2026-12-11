@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../dist";
 
 :root {
   --font-horror: "Creepster", "Chiller", "Impact", Georgia, serif;

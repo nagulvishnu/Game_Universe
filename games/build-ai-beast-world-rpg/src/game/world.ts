@@ -19,9 +19,14 @@ export function mat(color: number, o: { emissive?: number; ei?: number; rough?: 
   }
   return m;
 }
-let _glow: THREE.CanvasTexture | null = null;
+let _glow: THREE.Texture | null = null;
 export function glowTex() {
   if (_glow) return _glow;
+  if (typeof document === "undefined") {
+    const tex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    tex.needsUpdate = true;
+    return (_glow = tex);
+  }
   const c = document.createElement("canvas"); c.width = c.height = 64;
   const g = c.getContext("2d")!;
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);

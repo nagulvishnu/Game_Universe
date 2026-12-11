@@ -74,7 +74,7 @@ export class World {
   lights: LightRT[] = [];
   staticMeshes: THREE.Mesh[] = [];
   hitMeshes: THREE.Object3D[] = [];
-  frontLocks: { padlock: THREE.Group; deadbolt: THREE.Group } | null = null;
+  frontLocks: { padlock: THREE.Group; deadbolt: THREE.Group; plank: THREE.Group } | null = null;
   private batch = new Batch();
 
   constructor() {
@@ -364,7 +364,27 @@ export class World {
           pivot.add(g);
           return g;
         };
-        this.frontLocks = { padlock: mkLock(1.35, false), deadbolt: mkLock(0.8, true) };
+        // Nailed wooden barricade plank across the front door
+        const plank = new THREE.Group();
+        const board = new THREE.Mesh(new THREE.BoxGeometry(pw * 1.04, 0.16, 0.045), getMat('wood'));
+        plank.add(board);
+        for (const nx of [-pw * 0.42, -pw * 0.34, pw * 0.34, pw * 0.42]) {
+          const nail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 8), getMat('iron'));
+          nail.rotation.x = Math.PI / 2;
+          nail.position.set(nx, (nx > 0 ? 1 : -1) * 0.03, 0.015);
+          plank.add(nail);
+        }
+        plank.position.set(pw / 2 + 0.015, 1.56, thick / 2 + 0.045);
+        plank.rotation.z = -0.14;
+        plank.traverse((o) => {
+          o.userData.interact = { type: 'front', id: d.id };
+          if (o instanceof THREE.Mesh) {
+            o.castShadow = true;
+            this.hitMeshes.push(o);
+          }
+        });
+        pivot.add(plank);
+        this.frontLocks = { padlock: mkLock(1.35, false), deadbolt: mkLock(0.8, true), plank };
         // chain across the door
         const chain = new THREE.Mesh(new THREE.BoxGeometry(pw * 0.8, 0.03, 0.03), getMat('iron'));
         chain.position.set(pw / 2, 1.1, thick / 2 + 0.03);

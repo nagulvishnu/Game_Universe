@@ -3,12 +3,13 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { PLAYER_LOOKS } from '../data/player';
 import { audio } from '../game/audio/audio';
+import { live } from '../game/battle/live';
 import { useGame } from '../game/store';
 import { BeybladeModel, makeHandle } from './BeybladeModel';
 import { Character, makeAnim } from './Character';
 import { fx, FxLayer } from './Fx';
 
-/** Menu / customization stage: spinning player Beyblade (live preview of the draft configuration). */
+/** Menu / customization stage: spinning player Beyblade with 360° orbit, Exploded Assembly View, and Bit-Spirit preview. */
 export function ShowcaseScene() {
   const draft = useGame((s) => s.draftConfig);
   const saved = useGame((s) => s.save.config);
@@ -21,6 +22,7 @@ export function ShowcaseScene() {
   const handle = useRef(makeHandle());
   const anim = useRef(makeAnim());
   const t = useRef(0);
+  const explodeAmt = useRef(0);
 
   useEffect(() => {
     const prevBg = scene.background, prevFog = scene.fog;
@@ -36,12 +38,40 @@ export function ShowcaseScene() {
     const dt = Math.min(dt0, 0.05);
     t.current += dt;
     const h = handle.current;
-    if (h.spin) h.spin.rotation.y += dt * 14;
-    if (h.root) { h.root.position.y = 1.15 + Math.sin(t.current * 1.6) * 0.08; h.root.rotation.z = Math.sin(t.current * 2) * 0.06; h.root.rotation.x = 0.15; }
-    const a = Math.sin(t.current * 0.35) * 0.25;
+    const targetExp = workshop && live.workshopExplode ? 1 : 0;
+    explodeAmt.current += (targetExp - explodeAmt.current) * (1 - Math.exp(-dt * 9));
+
+    if (h.spin) h.spin.rotation.y += dt * (explodeAmt.current > 0.2 ? 3.5 : 14);
+    if (h.root) {
+      h.root.position.y = 1.15 + Math.sin(t.current * 1.6) * 0.08;
+      if (workshop) {
+        h.root.rotation.y = live.workshopYaw;
+        h.root.rotation.x = 0.18 + live.workshopTilt;
+        h.root.rotation.z = Math.sin(t.current * 2) * 0.03;
+      } else {
+        h.root.rotation.y = 0;
+        h.root.rotation.z = Math.sin(t.current * 2) * 0.06;
+        h.root.rotation.x = 0.15;
+      }
+    }
+    if (h.layer && h.disc && h.driver) {
+      const ex = explodeAmt.current;
+      h.layer.position.y = ex * 0.42;
+      h.disc.position.y = 0;
+      h.driver.position.y = -ex * 0.34;
+    }
+    if (h.spirit) {
+      const showSp = workshop && live.workshopSpirit;
+      h.spirit.visible = showSp;
+      if (showSp) {
+        h.spirit.rotation.y = t.current * 1.8;
+        h.spirit.position.y = explodeAmt.current * 0.35 + Math.sin(t.current * 3.5) * 0.05;
+      }
+    }
+    const a = Math.sin(t.current * 0.35) * (workshop ? 0.12 : 0.25);
     const cx = workshop ? 1.2 : 0.8;
-    camera.position.set(cx + Math.sin(a) * 6, 2.2, 7 + Math.cos(a) * 0.5);
-    camera.lookAt(cx - (workshop ? 0 : 0.4), 1.2, 0);
+    camera.position.set(cx + Math.sin(a) * 6, 2.25, 7 + Math.cos(a) * 0.5);
+    camera.lookAt(cx - (workshop ? 0 : 0.4), 1.25, 0);
     if (Math.random() < 0.5 && h.root) fx.trail(h.root.position.x + (Math.random() - 0.5) * 0.9, 1.1, (Math.random() - 0.5) * 0.9, config.color);
   });
 
@@ -50,7 +80,7 @@ export function ShowcaseScene() {
   return (
     <>
       <hemisphereLight args={['#9fb4ff', '#2a1a4a', 0.6]} />
-      <directionalLight position={[4, 8, 6]} intensity={1.3} />
+      <directionalLight position={[4, 8, 6]} intensity={1.35} />
       <pointLight position={[-4, 3, 3]} intensity={18} color="#ff3d9a" />
       <pointLight position={[5, 3, 3]} intensity={18} color="#35d0ff" />
       <group position={[bx, 0, 0]} scale={workshop ? 2.3 : 1.9}>

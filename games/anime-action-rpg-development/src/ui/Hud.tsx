@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useHud } from '../game/hud';
-import { useGame } from '../game/store';
-import { xpToNext } from '../game/data';
-import { Bar } from './common';
+import { useGame, calcStats } from '../game/store';
+import { xpToNext, WEAPON_META } from '../game/data';
+import { Bar, WT_ICON } from './common';
 import { game } from '../game/engine';
 
 function Skill({ k, name, cd, max, cost, en, color, icon }: { k: string; name: string; cd: number; max: number; cost: number; en: number; color: string; icon: string }) {
@@ -20,6 +20,8 @@ function Skill({ k, name, cd, max, cost, en, color, icon }: { k: string; name: s
 
 export default function Hud() {
   const h = useHud(); const lvl = useGame((s) => s.player.level); const xp = useGame((s) => s.player.xp); const gold = useGame((s) => s.player.gold); const sp = useGame((s) => s.player.skillPts); const ap = useGame((s) => s.player.attrPts);
+  const wep = useGame((s) => s.equipment.weapon); const rating = useGame((s) => calcStats(s).rating);
+  const wt = wep?.wtype || 'sword'; const wmeta = WEAPON_META[wt];
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
   const banner = h.banner && now - h.banner.t < 3300 ? h.banner : null; const lu = h.levelUp && now - h.levelUp.t < 2600 ? h.levelUp : null; const perfect = now - h.perfect < 700;
@@ -39,6 +41,10 @@ export default function Hud() {
           </div>
         </div>
         <div className="mt-1 flex items-center gap-2"><div className="flex-1"><Bar v={xp} max={xpToNext(lvl)} color="#e8c040" h={5} /></div><div className="text-[10px] font-bold text-amber-300">🪙 {gold}</div></div>
+        <div className="mt-1 flex items-center justify-between rounded bg-black/45 px-2 py-0.5 text-[10px] text-zinc-300">
+          <span>{WT_ICON[wt]} <b className="text-violet-200">{wep?.name || wmeta.label}</b></span>
+          <span className="font-bold text-amber-300">⚔ CR {rating}</span>
+        </div>
         {(sp > 0 || ap > 0) && <div className="mt-1 text-[11px] font-bold text-emerald-300">{sp > 0 && `✦ ${sp} skill pt [K]  `}{ap > 0 && `◆ ${ap} attribute pt [C]`}</div>}
         <div className="mt-1 flex gap-2 text-[11px] font-bold">{h.status.burn > 0 && <span className="rounded bg-orange-600/80 px-1.5">🔥 BURN</span>}{h.status.slow > 0 && <span className="rounded bg-sky-600/80 px-1.5">❄ SLOW</span>}{h.status.poison > 0 && <span className="rounded bg-lime-600/80 px-1.5">☠ POISON</span>}</div>
       </div>

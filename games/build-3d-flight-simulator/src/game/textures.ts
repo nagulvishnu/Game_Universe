@@ -2,7 +2,20 @@ import * as THREE from 'three';
 import type { Airport } from './worldData';
 import { mulberry32 } from './noise';
 
+function fallbackTex(repeat = false, srgb = true): THREE.DataTexture {
+  const data = new Uint8Array([255, 255, 255, 255]);
+  const t = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
+  if (repeat) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+  }
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
 function canvas(w: number, h: number) {
+  if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -20,10 +33,15 @@ function tex(c: HTMLCanvasElement, repeat = false, srgb = true) {
   return t;
 }
 
-let _glow: THREE.CanvasTexture | null = null;
-export function glowTexture() {
+let _glow: THREE.Texture | null = null;
+export function glowTexture(): THREE.Texture {
   if (_glow) return _glow;
-  const { c, ctx } = canvas(64, 64);
+  const cv = canvas(64, 64);
+  if (!cv) {
+    _glow = fallbackTex();
+    return _glow;
+  }
+  const { c, ctx } = cv;
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,255,255,1)');
   g.addColorStop(0.25, 'rgba(255,255,255,0.6)');
@@ -34,11 +52,16 @@ export function glowTexture() {
   return _glow;
 }
 
-let _noise: THREE.CanvasTexture | null = null;
+let _noise: THREE.Texture | null = null;
 /** Neutral grain used to add detail to terrain vertex colours. */
-export function detailTexture() {
+export function detailTexture(): THREE.Texture {
   if (_noise) return _noise;
-  const { c, ctx } = canvas(256, 256);
+  const cv = canvas(256, 256);
+  if (!cv) {
+    _noise = fallbackTex(true, false);
+    return _noise;
+  }
+  const { c, ctx } = cv;
   const rnd = mulberry32(7);
   const img = ctx.createImageData(256, 256);
   const base = new Float32Array(256 * 256);
@@ -74,13 +97,17 @@ export function detailTexture() {
   return _noise;
 }
 
-let _win: { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } | null = null;
+let _win: { map: THREE.Texture; emissive: THREE.Texture } | null = null;
 /** Tiling window facade: 8x8 windows, random lit pattern for the emissive map. */
 export function windowTextures() {
   if (_win) return _win;
   const S = 256;
   const a = canvas(S, S);
   const b = canvas(S, S);
+  if (!a || !b) {
+    _win = { map: fallbackTex(true), emissive: fallbackTex(true) };
+    return _win;
+  }
   const rnd = mulberry32(99);
   a.ctx.fillStyle = '#b9bec6';
   a.ctx.fillRect(0, 0, S, S);
@@ -104,9 +131,11 @@ export function windowTextures() {
 }
 
 /** City ground with roads, aligned so road centres sit at 35 + 70k metres from the city centre. */
-export function roadTexture() {
+export function roadTexture(): THREE.Texture {
   const S = 512;
-  const { c, ctx } = canvas(S, S);
+  const cv = canvas(S, S);
+  if (!cv) return fallbackTex(true);
+  const { c, ctx } = cv;
   ctx.fillStyle = '#6d7a62';
   ctx.fillRect(0, 0, S, S);
   const rnd = mulberry32(5);
@@ -133,8 +162,10 @@ export function roadTexture() {
   return tex(c, true);
 }
 
-export function taxiTexture() {
-  const { c, ctx } = canvas(64, 256);
+export function taxiTexture(): THREE.Texture {
+  const cv = canvas(64, 256);
+  if (!cv) return fallbackTex(true);
+  const { c, ctx } = cv;
   ctx.fillStyle = '#4a4d52';
   ctx.fillRect(0, 0, 64, 256);
   ctx.fillStyle = '#e6c229';
@@ -142,12 +173,14 @@ export function taxiTexture() {
   return tex(c, true);
 }
 
-export function runwayTexture(ap: Airport) {
+export function runwayTexture(ap: Airport): THREE.Texture {
   const W = ap.width;
   const L = ap.length;
   const cw = 128;
   const ch = Math.min(4096, Math.round(L * 1.25));
-  const { c, ctx } = canvas(cw, ch);
+  const cv = canvas(cw, ch);
+  if (!cv) return fallbackTex();
+  const { c, ctx } = cv;
   ctx.scale(cw / W, ch / L);
   ctx.fillStyle = '#3a3c40';
   ctx.fillRect(0, 0, W, L);
@@ -215,8 +248,10 @@ export function runwayTexture(ap: Airport) {
   return t;
 }
 
-export function helipadTexture() {
-  const { c, ctx } = canvas(256, 256);
+export function helipadTexture(): THREE.Texture {
+  const cv = canvas(256, 256);
+  if (!cv) return fallbackTex();
+  const { c, ctx } = cv;
   ctx.fillStyle = '#4b4f55';
   ctx.beginPath();
   ctx.arc(128, 128, 126, 0, Math.PI * 2);
@@ -234,9 +269,11 @@ export function helipadTexture() {
   return tex(c);
 }
 
-export function cloudPuffTexture() {
+export function cloudPuffTexture(): THREE.Texture {
   const S = 128;
-  const { c, ctx } = canvas(S, S);
+  const cv = canvas(S, S);
+  if (!cv) return fallbackTex();
+  const { c, ctx } = cv;
   const rnd = mulberry32(21);
   ctx.clearRect(0, 0, S, S);
   for (let i = 0; i < 26; i++) {

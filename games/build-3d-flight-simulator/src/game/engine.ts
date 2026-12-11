@@ -943,10 +943,13 @@ export class GameEngine {
     animateModel(m, this.spec, {
       pitch: this.ctl.pitch, roll: this.ctl.roll, yaw: this.ctl.yaw, gear: st.gear, flaps: st.flaps, propAngle: st.propAngle, rotorAngle: st.rotorAngle,
       rpm: st.rpm, throttle: heli ? st.rpm * 0.8 : st.thrustOut, ab: st.afterburner, time: this.time, night: this.atm.night, landingLight: this.landingLight, cockpit: this.camMode === 1 && this.mode === 'play',
+      airbrake: st.airbrake, gLoad: st.gLoad, onGround: st.onGround, wheelComp: st.wheelComp, groundSpeed: Math.hypot(st.vel.x, st.vel.z),
     });
     if (this.cockpit) {
       this.cockpit.yoke.rotation.z = -this.ctl.roll * 0.7;
+      this.cockpit.yoke.rotation.x = this.spec.cls === 'fighter' || this.spec.cls === 'helicopter' ? -this.ctl.pitch * 0.35 : 0;
       this.cockpit.yoke.position.z = -0.55 + this.ctl.pitch * 0.06;
+      this.cockpit.throttleLever.rotation.x = 0.48 - st.throttle * 0.96;
     }
   }
 

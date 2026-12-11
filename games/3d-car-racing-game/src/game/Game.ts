@@ -4,10 +4,12 @@ import {
   AI_NAMES,
   CARS,
   DIFFICULTY_SKILL,
+  LIVERIES,
   PAINTS,
   THEMES,
   type CarDef,
   type Difficulty,
+  type LiveryStyle,
   type TrackDef,
 } from "./data";
 import { buildTrackData, type TrackData } from "./trackMath";
@@ -20,6 +22,7 @@ import {
   resolveCars,
   stepCar,
   updateLaps,
+  updateSlipstream,
   wrapPi,
   type Env,
   type SimCar,
@@ -63,12 +66,16 @@ export interface HudState {
   board: BoardEntry[];
   cam: number;
   drift: boolean;
+  slipstream: boolean;
+  driftChain: number;
+  driftPts: number;
 }
 
 export interface GameOptions {
   track: TrackDef;
   car: CarDef;
   color: number;
+  livery?: LiveryStyle;
   laps: number;
   aiCount: number;
   difficulty: Difficulty;
@@ -388,7 +395,10 @@ export class Game {
         name = names[ai % names.length];
         ai++;
       }
-      const model = buildCar(def, color, isPlayer ? 1 : num());
+      const livery: LiveryStyle = isPlayer
+        ? (o.livery ?? "solid")
+        : LIVERIES[slot % LIVERIES.length].id;
+      const model = buildCar(def, color, isPlayer ? 1 : num(), livery);
       const sim = createSimCar(slot, name, def, color, { len: model.len, wid: model.wid }, isPlayer);
       sim.skill = isPlayer ? 0.95 : Math.min(1, skillBase * (0.965 + Math.random() * 0.06));
       sim.aiBaseLane = (Math.random() - 0.5) * 6;
@@ -455,7 +465,7 @@ export class Game {
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
     if (e.repeat) return;
     this.keys.add(k);
-    if (k === "c") this.camMode = (this.camMode + 1) % 3;
+    if (k === "c") this.camMode = (this.camMode + 1) % 4;
     if (k === "r" && this.phase === "racing") this.resetPlayer();
     if (k === "m") this.audio.setMuted(!this.audio.isMuted());
     if (k === "n") this.audio.setMusic(!this.audio.isMusic());
@@ -473,7 +483,7 @@ export class Game {
     Object.assign(this.touch, t);
   }
   cycleCamera() {
-    this.camMode = (this.camMode + 1) % 3;
+    this.camMode = (this.camMode + 1) % 4;
   }
   resetPlayer() {
     const p = this.player.sim;
@@ -626,6 +636,7 @@ export class Game {
     const player = this.player.sim;
     for (let s = 0; s < steps; s++) {
       this.raceTime += h;
+      updateSlipstream(track, sims);
       for (const car of sims) {
         car.hit = 0;
         car.carHit = 0;
@@ -705,25 +716,43 @@ export class Game {
     m.group.rotation.y = s.psi;
     const p = this.track.pts[s.idx];
     const slopePitch = -Math.atan(p.slope * Math.cos(s.relPsi));
-    const targetPitch = slopePitch + THREE.MathUtils.clamp(-s.longAcc * 0.0032, -0.05, 0.05);
-    const targetRoll = THREE.MathUtils.clamp(-s.yaw * s.speed * 0.0016, -0.07, 0.07) + THREE.MathUtils.clamp(s.vs * -0.004, -0.04, 0.04);
-    const k = Math.min(1, dt * 9);
+    const nitroSquat = s.nitroOn ? -0.022 : 0;
+    const brakeDive = s.brake > 0.2 && s.speed > 4 ? 0.032 * s.brake : 0;
+    const targetPitch = slopePitch + THREE.MathUtils.clamp(-s.longAcc * 0.0038 + nitroSquat + brakeDive, -0.075, 0.075);
+    const targetRoll = THREE.MathUtils.clamp(-s.yaw * s.speed * 0.0022, -0.095, 0.095) + THREE.MathUtils.clamp(s.vs * -0.0055, -0.05, 0.05);
+    const k = Math.min(1, dt * 10);
     r.pitch += (targetPitch - r.pitch) * (dt === 0 ? 1 : k);
     r.roll += (targetRoll - r.roll) * (dt === 0 ? 1 : k);
+    // Suspension road-surface heave & off-road / kerb vibration
+    const chatterAmp = !s.onRoad ? Math.min(0.038, Math.abs(s.speed) * 0.0014) : Math.min(0.009, Math.abs(s.speed) * 0.00022);
+    const heave = Math.sin(this.raceTime * 34 + s.idx * 0.7) * chatterAmp + (s.nitroOn ? Math.sin(this.raceTime * 52) * 0.005 : 0);
+    m.tilt.position.y = heave;
     m.tilt.rotation.set(r.pitch, 0, r.roll);
     r.wheelSpin += (s.speed * dt) / m.wheels[0].radius;
+    const counterSteer = s.sliding ? THREE.MathUtils.clamp(-s.vs * 0.028, -0.22, 0.22) : 0;
     for (const w of m.wheels) {
       w.spin.rotation.x = r.wheelSpin;
-      if (w.front) w.pivot.rotation.y = s.steer * 0.42;
+      if (w.front) w.pivot.rotation.y = THREE.MathUtils.clamp(s.steer * 0.44 + counterSteer, -0.58, 0.58);
     }
-    m.brakeMat.emissiveIntensity = s.brake > 0.1 && s.speed > 0.5 ? 4.5 : 0.9;
+    // Active Aerodynamics: DRS flatten under Nitro, high-speed downforce angle, steep Airbrake flare under braking
+    if (m.wingFlap) {
+      const targetWing =
+        s.brake > 0.35 && s.speed > 18
+          ? -0.44 * s.brake
+          : s.nitroOn
+            ? 0.14
+            : -Math.min(0.16, Math.max(0, s.speed - 25) * 0.0035);
+      m.wingFlap.rotation.x += (targetWing - m.wingFlap.rotation.x) * (dt === 0 ? 1 : Math.min(1, dt * 11));
+    }
+    m.brakeMat.emissiveIntensity = s.brake > 0.1 && s.speed > 0.5 ? 4.8 : 0.9;
     const fl = s.nitroOn;
-    for (const f of m.flames) {
+    for (let fi = 0; fi < m.flames.length; fi++) {
+      const f = m.flames[fi];
       f.visible = fl;
       if (fl) {
-        const sc = 0.7 + Math.random() * 0.7;
-        f.scale.set(1, 1, sc);
-        f.rotation.z = Math.random() * 6;
+        const pulse = 0.85 + Math.sin(this.raceTime * 58 + fi * 2.1) * 0.32;
+        f.scale.set(0.92 + Math.sin(this.raceTime * 43 + fi) * 0.12, 0.92 + Math.cos(this.raceTime * 47) * 0.12, pulse);
+        f.rotation.z = this.raceTime * 18 * (fi === 0 ? 1 : -1);
       }
     }
     // name tag
@@ -897,6 +926,18 @@ export class Game {
       lookY = p.y + hy + 0.45 + this.track.pts[p.idx].slope * 30;
       this.camAngle = p.psi;
       targetFov = 72 + speed01 * 14 + (p.nitroOn ? 8 : 0);
+    } else if (this.camMode === 3) {
+      // Helicopter / Action Broadcast Camera
+      const orbit = p.psi + Math.sin(this.time * 0.38) * 0.42;
+      this.camAngle += wrapPi(orbit - this.camAngle) * Math.min(1, dt * 3.5);
+      const dist = 12.5 + speed01 * 2.5;
+      const desiredY = p.y + 6.2 + speed01 * 0.8;
+      this.camY += (desiredY - this.camY) * Math.min(1, dt * 5);
+      cam.position.set(p.x - Math.sin(this.camAngle) * dist, this.camY, p.z - Math.cos(this.camAngle) * dist);
+      lookX = p.x + Math.sin(p.psi) * 8;
+      lookZ = p.z + Math.cos(p.psi) * 8;
+      lookY = p.y + 1.1;
+      targetFov = 56 + speed01 * 10;
     } else {
       let ta = p.psi;
       if (p.speed > 8) {
@@ -988,6 +1029,9 @@ export class Game {
       board,
       cam: this.camMode,
       drift: p.sliding,
+      slipstream: p.slipstream,
+      driftChain: Math.round(p.driftChain),
+      driftPts: p.driftPts,
     });
   }
 

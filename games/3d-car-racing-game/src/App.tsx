@@ -16,7 +16,6 @@ export default function App() {
     savePrefs(p);
   };
 
-  // prevent page scrolling with game keys
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (screen === "race" && [" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
@@ -29,13 +28,26 @@ export default function App() {
     track: TRACKS.find((t) => t.id === prefs.trackId) ?? TRACKS[0],
     car: CARS.find((c) => c.id === prefs.carId) ?? CARS[0],
     color: prefs.color,
+    livery: prefs.livery,
     laps: prefs.laps,
     aiCount: prefs.aiCount,
     difficulty: prefs.difficulty,
   };
 
   if (screen === "title") return <Title onStart={() => setScreen("track")} />;
-  if (screen === "track") return <TrackSelect prefs={prefs} setPrefs={setPrefs} onNext={() => setScreen("car")} onBack={() => setScreen("title")} />;
-  if (screen === "car") return <CarSelect prefs={prefs} setPrefs={setPrefs} onStart={() => { setRaceKey((k) => k + 1); setScreen("race"); }} onBack={() => setScreen("track")} />;
+  if (screen === "track")
+    return <TrackSelect prefs={prefs} setPrefs={setPrefs} onNext={() => setScreen("car")} onBack={() => setScreen("title")} />;
+  if (screen === "car")
+    return (
+      <CarSelect
+        prefs={prefs}
+        setPrefs={setPrefs}
+        onStart={() => {
+          setRaceKey((k) => k + 1);
+          setScreen("race");
+        }}
+        onBack={() => setScreen("track")}
+      />
+    );
   return <RaceView key={raceKey} config={config} onExit={() => setScreen("car")} onRestart={() => setRaceKey((k) => k + 1)} />;
 }

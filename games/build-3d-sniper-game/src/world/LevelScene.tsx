@@ -220,6 +220,10 @@ const CoreSimulation: React.FC<CoreSimulationProps> = ({
   // Viewmodel & 3rd-person character refs
   const viewmodelGroupRef = useRef<THREE.Group>(null);
   const playerRigRef = useRef<THREE.Group>(null);
+  const playerLegLRef = useRef<THREE.Group>(null);
+  const playerLegRRef = useRef<THREE.Group>(null);
+  const playerTorsoRef = useRef<THREE.Group>(null);
+  const playerGunPivRef = useRef<THREE.Group>(null);
   const trajectoryLineObj = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const mat = new THREE.LineBasicMaterial({ color: '#f43f5e', linewidth: 2 });
@@ -659,20 +663,37 @@ const CoreSimulation: React.FC<CoreSimulationProps> = ({
       const showVm = !s.isScoped && !s.isBinoculars && !s.isThirdPerson && s.killcamTimer <= 0;
       viewmodelGroupRef.current.visible = showVm;
       if (showVm) {
+        const breathAmp = s.isHoldingBreath ? 0.0012 : 0.0045;
+        const breathX = Math.cos(s.elapsed * 1.45) * breathAmp;
+        const breathY = Math.sin(s.elapsed * 2.15) * breathAmp;
+        const lissX = moveMag > 0.05 ? Math.sin(s.walkBobTime * 0.5) * 0.014 : 0;
+        const lissY = moveMag > 0.05 ? -Math.abs(Math.cos(s.walkBobTime * 0.5)) * 0.015 : 0;
+        const crouchCant = s.isCrouching ? 0.22 : 0;
+        const reloadTilt = s.reloadTimer > 0 ? 0.26 : 0;
+        const boltRoll = s.boltCycleTimer > 0 ? -0.14 * Math.sin((s.boltCycleTimer / Math.max(0.1, s.boltCycleDuration)) * Math.PI) : 0;
+
         viewmodelGroupRef.current.position.copy(perspCam.position);
         viewmodelGroupRef.current.quaternion.copy(perspCam.quaternion);
-        viewmodelGroupRef.current.translateX(0.21);
-        viewmodelGroupRef.current.translateY(-0.155 + Math.sin(s.walkBobTime) * 0.012);
-        viewmodelGroupRef.current.translateZ(-0.58 + s.recoilPitch * 0.45);
-        viewmodelGroupRef.current.rotateY(0.06);
+        viewmodelGroupRef.current.translateX(0.205 - (s.isCrouching ? 0.035 : 0) + lissX + breathX);
+        viewmodelGroupRef.current.translateY(-0.155 + lissY + breathY - reloadTilt * 0.08);
+        viewmodelGroupRef.current.translateZ(-0.58 + s.recoilPitch * 0.52);
+        viewmodelGroupRef.current.rotateY(0.06 + reloadTilt * 0.35);
+        viewmodelGroupRef.current.rotateX(s.recoilPitch * 0.85 - reloadTilt * 0.45);
+        viewmodelGroupRef.current.rotateZ(crouchCant + boltRoll + lissX * 1.4);
       }
     }
 
-    // Update 3rd-Person Player Character Rig
+    // Update 3rd-Person Articulated Recon Sniper Rig
     if (playerRigRef.current) {
       playerRigRef.current.visible = s.isThirdPerson && !s.isScoped && !s.isBinoculars;
-      playerRigRef.current.position.set(s.playerX, s.playerY, s.playerZ);
+      const crouchOffset = s.isCrouching ? -0.26 : 0;
+      playerRigRef.current.position.set(s.playerX, s.playerY + crouchOffset, s.playerZ);
       playerRigRef.current.rotation.set(0, finalYaw + Math.PI, 0);
+      const legSwing = moveMag > 0.05 ? Math.sin(s.walkBobTime * 0.85) * 0.55 : 0;
+      if (playerLegLRef.current) playerLegLRef.current.rotation.x = legSwing + (s.isCrouching ? 0.45 : 0);
+      if (playerLegRRef.current) playerLegRRef.current.rotation.x = -legSwing + (s.isCrouching ? -0.35 : 0);
+      if (playerTorsoRef.current) playerTorsoRef.current.rotation.x = s.isCrouching ? 0.24 : 0.06;
+      if (playerGunPivRef.current) playerGunPivRef.current.rotation.x = -finalPitch * 0.85;
     }
 
     // Rangefinder & Binocular Auto-Tagging along crosshair ray
@@ -1803,30 +1824,50 @@ const CoreSimulation: React.FC<CoreSimulationProps> = ({
       {/* Optional Scoped Ballistic Trajectory Preview Line */}
       <primitive object={trajectoryLineObj} />
 
-      {/* 3rd-Person Articulated Player Character Model */}
+      {/* 3rd-Person Articulated Ghillie Recon Sniper Model */}
       <group ref={playerRigRef} visible={false}>
-        <mesh position={[-0.14, 0.44, 0]}>
-          <boxGeometry args={[0.19, 0.88, 0.22]} />
-          <meshStandardMaterial color="#1f2937" />
-        </mesh>
-        <mesh position={[0.14, 0.44, 0]}>
-          <boxGeometry args={[0.19, 0.88, 0.22]} />
-          <meshStandardMaterial color="#1f2937" />
-        </mesh>
-        <mesh position={[0, 1.16, 0]}>
-          <boxGeometry args={[0.52, 0.58, 0.3]} />
-          <meshStandardMaterial color="#364935" />
-        </mesh>
-        <mesh position={[0, 1.62, 0]}>
-          <sphereGeometry args={[0.22, 12, 12]} />
-          <meshStandardMaterial color="#272e25" />
-        </mesh>
-        <group position={[0.22, 1.26, 0.32]} rotation={[0, Math.PI, 0]} scale={0.75}>
-          <ProceduralRifle weapon={weapon} loadout={loadout} />
+        <group ref={playerLegLRef} position={[-0.14, 0.88, 0]}>
+          <mesh position={[0, -0.44, 0]} castShadow>
+            <boxGeometry args={[0.19, 0.88, 0.22]} />
+            <meshStandardMaterial color="#1f2937" roughness={0.8} />
+          </mesh>
+        </group>
+        <group ref={playerLegRRef} position={[0.14, 0.88, 0]}>
+          <mesh position={[0, -0.44, 0]} castShadow>
+            <boxGeometry args={[0.19, 0.88, 0.22]} />
+            <meshStandardMaterial color="#1f2937" roughness={0.8} />
+          </mesh>
+        </group>
+        <group ref={playerTorsoRef} position={[0, 0.88, 0]}>
+          <mesh position={[0, 0.28, 0]} castShadow>
+            <boxGeometry args={[0.52, 0.58, 0.3]} />
+            <meshStandardMaterial color="#364935" roughness={0.85} />
+          </mesh>
+          {/* Ghillie Woodland Cloak */}
+          <mesh position={[0, 0.24, -0.17]} rotation={[0.14, 0, 0]} castShadow>
+            <boxGeometry args={[0.58, 0.64, 0.08]} />
+            <meshStandardMaterial color="#2a3a28" roughness={0.95} />
+          </mesh>
+          {/* Ghillie Hood & Head */}
+          <mesh position={[0, 0.74, 0]} castShadow>
+            <sphereGeometry args={[0.22, 12, 12]} />
+            <meshStandardMaterial color="#272e25" roughness={0.9} />
+          </mesh>
+          <group ref={playerGunPivRef} position={[0.22, 0.38, 0.32]}>
+            <group rotation={[0, Math.PI, 0]} scale={0.75}>
+              <ProceduralRifle
+                weapon={weapon}
+                loadout={loadout}
+                boltCycleProgress={boltProg}
+                reloadProgress={reloadProg}
+                muzzleFlashIntensity={s.muzzleFlash}
+              />
+            </group>
+          </group>
         </group>
       </group>
 
-      {/* 1st-Person Procedural Sniper Rifle Viewmodel */}
+      {/* 1st-Person Procedural Sniper Rifle Viewmodel + Tactical Hands */}
       <group ref={viewmodelGroupRef}>
         <ProceduralRifle
           weapon={weapon}
@@ -1834,6 +1875,7 @@ const CoreSimulation: React.FC<CoreSimulationProps> = ({
           boltCycleProgress={boltProg}
           reloadProgress={reloadProg}
           muzzleFlashIntensity={s.muzzleFlash}
+          firstPersonHands
           scale={0.85}
         />
       </group>

@@ -12,13 +12,29 @@ export function mulberry32(seed: number) {
 }
 
 function canvas(w: number, h: number) {
+  if (typeof document === "undefined") {
+    const noop = () => {};
+    const grad = { addColorStop: noop };
+    const stub = new Proxy(
+      { createLinearGradient: () => grad, createRadialGradient: () => grad },
+      { get: (t, k) => (k in t ? t[k as keyof typeof t] : noop), set: () => true },
+    ) as unknown as CanvasRenderingContext2D;
+    return { c: { width: w, height: h } as HTMLCanvasElement, g: stub };
+  }
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   return { c, g: c.getContext("2d")! };
 }
 
-function tex(c: HTMLCanvasElement, repeat = true, srgb = true) {
+function tex(c: HTMLCanvasElement, repeat = true, srgb = true): THREE.Texture {
+  if (typeof document === "undefined") {
+    const dt = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1);
+    if (srgb) dt.colorSpace = THREE.SRGBColorSpace;
+    if (repeat) dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
+    dt.needsUpdate = true;
+    return dt;
+  }
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) {
