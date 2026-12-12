@@ -1396,7 +1396,7 @@ function raidEnter(g: Game) {
       g.travel('seoul', { from: 'raid' });
     },
   });
-  g.banner('C-RANK RAID GATE', 'Endless waves. Extract shadows. Leave anytime at the south exit.', '#b26bff', 3.5);
+  g.banner('ECLIPSE VAULT', 'Endless waves. Extract shadows. Leave anytime at the south exit.', '#b26bff', 3.5);
 }
 function raidUpdate(g: Game, dt: number) {
   const S = g.state.raid;
@@ -1406,19 +1406,20 @@ function raidUpdate(g: Game, dt: number) {
   if (alive === 0 && S.t <= 0) {
     S.wave++;
     S.t = 4;
+    const eliteWave = S.wave % 5 === 0;
     const n = Math.min(14, 3 + S.wave);
     const lvl = sv().level;
     const pool = ['goblin', 'lizard', 'centipede', 'knight'];
     const maxK = Math.min(pool.length, 1 + Math.floor(S.wave / 2));
     for (let i = 0; i < n; i++) {
-      const key = pool[Math.floor(Math.random() * maxK)];
+      const key = eliteWave && i < 3 ? 'knight' : pool[Math.floor(Math.random() * maxK)];
       const [x, zz] = RING(rnd(22, 34), Math.random() * 6.28);
       setTimeout(() => {
         if (G === g && g.zone.id === 'raid')
           g.spawn(key, x, zz, {
             rise: true,
             aggro: true,
-            hpMul: 1 + S.wave * 0.08 + lvl * 0.02,
+            hpMul: (1 + S.wave * 0.08 + lvl * 0.02) * (eliteWave ? 1.35 : 1),
             atkMul: 1 + S.wave * 0.03,
           });
       }, i * 220);
@@ -1427,7 +1428,7 @@ function raidUpdate(g: Game, dt: number) {
       st().addScore(250 * S.wave);
       st().addGold(40 * S.wave);
     }
-    g.banner(`RAID WAVE ${S.wave}`, `${n} monsters`, '#b26bff', 2.2);
+    g.banner(`RAID WAVE ${S.wave}`, `${n} monsters${eliteWave ? ' · OATHBREAKER ASSAULT' : ''}`, '#b26bff', 2.2);
   }
   useHud.setState({ timer: `RAID WAVE ${S.wave}  \u2022  Enemies: ${alive}` });
 }

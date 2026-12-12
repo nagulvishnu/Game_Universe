@@ -21,12 +21,13 @@ export function Logo({ size = 'text-7xl' }: { size?: string }) {
   return (
     <div>
       <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-0.5 text-[10px] font-bold tracking-[0.35em] text-sky-300">
-        VANTARA ISLAND · SEASON 01
+        VANTARA ISLAND · v2.0 DAWNWARDEN
       </div>
       <div className={`logo mt-1.5 ${size} leading-none`}>LAST DROP</div>
       <div className="mt-2 text-xs font-extrabold tracking-[0.46em] text-sky-100/80 sm:text-sm">
-        50 ENTER. ONE SURVIVES.
+        50 ENTER. ONE SURVIVES. ORACLE REMEMBERS.
       </div>
+      <details className="mt-3 max-w-md text-xs normal-case tracking-normal text-emerald-200"><summary className="cursor-pointer">Oracle Chronicle & Field Manual</summary><p className="mt-2">Oracle’s neutral field medics shelter at the centers of Green Valley and Frost Ridge. Press F within six meters for +35 health, once every sixty seconds. Training medic: (12, 12). The DAWN-9 burst rifle and Dawnwarden outfit carry their colors. The storm does not respect sanctuary — watch your zone timer.</p></details>
     </div>
   );
 }

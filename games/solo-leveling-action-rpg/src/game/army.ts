@@ -15,6 +15,7 @@ const angDiff = (a: number, b: number) => {
   while (d < -Math.PI) d += 6.2832;
   return d;
 };
+import { formationHeal } from './oath';
 const CMDS = ['follow', 'attack', 'defend', 'hold', 'regroup'];
 
 export function canExtract(_g: Game, e: Enemy) {
@@ -307,6 +308,13 @@ export function updateAllies(g: Game, dt: number) {
   const P = g.P;
   const n = g.allies.length;
   const dom = !!g.domain;
+  g.state.oathCd = Math.max(0, (g.state.oathCd ?? 0) - dt);
+  const defenders = g.allies.filter(a => a.cmd === 'defend' && a.state !== 'dead' && a.state !== 'rise' && a.pos.distanceTo(P.pos) < 8).length;
+  if (defenders && !P.dead && g.state.oathCd <= 0) {
+    g.state.oathCd = 3;
+    const healed = formationHeal(P.hp, g.derived.maxHp, defenders);
+    if (healed > P.hp) { P.hp = healed; g.fx.shock(P.pos.x, 0.1, P.pos.z, 0x65ffd6, 3, 0.5); }
+  }
   g.allies.forEach((a, idx) => {
     const ps = a.ps;
     ps.t = g.t;

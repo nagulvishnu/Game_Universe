@@ -1,7 +1,7 @@
 {
   "name": "solo-leveling-shadow-monarch",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "description": "Unofficial fan-made 3D action RPG vertical slice built with React, Three.js and Zustand.",
   "type": "module",
   "scripts": {
@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{ts,js,json,html}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{ts,js,json,html}\""
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{ts,js,json,html}\"",
+    "check": "npm run typecheck && npm run test"
   },
   "dependencies": {
     "react": "19.2.6",

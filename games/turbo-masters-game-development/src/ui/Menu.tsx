@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CARS, PAINTS, defaultCustom } from "../game/data";
+import { CARS, TRACKS, PAINTS, defaultCustom } from "../game/data";
 import { host } from "../game/host";
 import { audio } from "../game/audio";
 import { getShowroom } from "./shared";
@@ -9,7 +9,7 @@ import { useSave } from "../game/store";
 export type MenuPick = "quick" | "championship" | "timetrial" | "battle" | "garage" | "settings" | "credits";
 const ITEMS: { id: MenuPick; label: string; sub: string; color: string }[] = [
   { id: "quick", label: "Play · Quick Race", sub: "2 players · split-screen", color: "#17e0ff" },
-  { id: "championship", label: "Championship", sub: "6 rounds · points", color: "#ffd21f" },
+  { id: "championship", label: "Championship", sub: `${TRACKS.length} rounds · points`, color: "#ffd21f" },
   { id: "timetrial", label: "Time Trial", sub: "chase the ghost", color: "#7affc0" },
   { id: "battle", label: "Battle Race", sub: "power-ups & traps", color: "#ff2fd0" },
   { id: "garage", label: "Garage", sub: "paint · wheels · upgrades", color: "#b07aff" },
@@ -72,10 +72,13 @@ export default function Menu({ onPick }: { onPick: (p: MenuPick) => void }) {
         </div>
         <div className="mt-3 flex items-center gap-3">
           <div className="h-[3px] w-16 bg-[#ff2fd0] shadow-[0_0_12px_#ff2fd0]" />
-          <div className="font-display text-[11px] md:text-xs tracking-[0.35em] text-cyan-200/90 uppercase">Anime-inspired · Local 2-player racing</div>
+          <div className="font-display text-[11px] md:text-xs tracking-[0.35em] text-cyan-200/90 uppercase">v2.0 · DAWN HARBOR ENDURANCE</div>
         </div>
       </div>
 
+      <details className="absolute right-4 top-4 z-30 max-w-xs rounded-xl border border-emerald-300/30 bg-slate-950/90 p-3 text-xs text-emerald-100">
+        <summary className="cursor-pointer font-bold">Team Dawn · Driver Chronicle</summary><p className="mt-2">Engineer Aiko built Ryusei R-13 to race the harbor where her team began. Her pit crew waits beside every start line. Stop near the timing line, hold the brake for two seconds, and receive repairs plus a nitro refill once per lap.</p><p className="mt-2">Launch skill: hold throttle at GO for a short boost. Keep the car straight to turn that launch into a clean opening sector.</p>
+      </details>
       <div className="absolute left-[4.5vw] bottom-[8vh] flex flex-col gap-2 w-[min(380px,80vw)]">
         {ITEMS.map((it, i) => (
           <button

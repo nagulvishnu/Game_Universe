@@ -1,12 +1,14 @@
 {
   "name": "react-vite-tailwind",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "./node_modules/.bin/esbuild src/game/__tests__/turbo.test.ts --bundle --platform=node --format=esm --outfile=/tmp/turbo-masters.test.mjs && node --test /tmp/turbo-masters.test.mjs",
+    "check": "tsc --noEmit && npm run test"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

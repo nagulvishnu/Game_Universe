@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { covenantMend } from './support';
 import { BLOCK, CAT_COL, FIRST, HEROES, HERO_MAP, ITEM_MAP, LAST, REGIONS, REGION_MAP, REGION_SIZE, RIVAL_MAP, ROLE_COL, WORLD_OFF, regionCenter, regionAt, type Cat, type HeroDef, type Outfit } from './data';
 import { G, V3, angDiff, clamp, rnd, seeded, type Actor, type Vec } from './runtime';
 import { buildRig, defaultAnim, disposeRig, setAura, setWeapon, updateRig, type AnimState, type Look } from './rig';
@@ -335,6 +336,10 @@ export function updateActors(dt: number, cam: THREE.Camera) {
       }
       if (a.rig) { updateAnimFor(a, dt); }
       continue;
+    }
+    if (a.team === 'ally' && d2 < 100 && !!p.interior === !!a.interior && S().members.find(m => m.id === a.memberId)?.skills.includes('Medic')) {
+      const before = p.hp; p.hp = covenantMend(p.hp, p.maxHp, dt);
+      if (p.hp > before && Math.random() < dt * 2) fx.spark(p.pos.x, p.pos.y + 0.5, p.pos.z, 0, 1.5, 0, 0.6, 0.12, '#65ffd6');
     }
     if (a.life > 0) { a.life -= dt; if (a.life <= 0) { fx.burst(a.pos, a.color, 16, 5, 0.5, 0.2); a.alive = false; a.deadT = 99; continue; } }
     if (!near) {

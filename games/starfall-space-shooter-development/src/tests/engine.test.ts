@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyDamage, shieldRegen, homeVelocity, bossPhase, missionRating, levelFromXp, upgradeCost, validateSave, defaultSave, sanitizeSettings, DEFAULT_SETTINGS, chargeCap, chargeShot, resolveObjective, type HealthState, type ObjectiveState } from '../game/engine';
+import { fieldRepair, applyDamage, shieldRegen, homeVelocity, bossPhase, missionRating, levelFromXp, upgradeCost, validateSave, defaultSave, sanitizeSettings, DEFAULT_SETTINGS, chargeCap, chargeShot, resolveObjective, type HealthState, type ObjectiveState } from '../game/engine';
 import { SHIPS, WEAPONS, MISSIONS, UPGRADES } from '../data/gameData';
 
 const hp = (hull: number, shield: number, armor = 0): HealthState => ({ hull, maxHull: 100, shield, maxShield: 50, armor });
@@ -308,5 +308,25 @@ describe('settings validation', () => {
   it('keeps booleans as booleans', () => {
     expect(sanitizeSettings({ invertY: 'yes' }).invertY).toBe(DEFAULT_SETTINGS.invertY);
     expect(sanitizeSettings({ invertY: true }).invertY).toBe(true);
+  });
+});
+
+
+describe('Aurora Rescue v2', () => {
+  it('repairs living hulls only and clamps both time and capacity', () => {
+    expect(fieldRepair(hp(90, 10), 4, 3).hull).toBe(100);
+    expect(fieldRepair(hp(50, 10), 2, 3).hull).toBe(56);
+    expect(fieldRepair(hp(0, 10), 2, 3).hull).toBe(0);
+    expect(fieldRepair(hp(50, 10), -2, 3).hull).toBe(50);
+    expect(fieldRepair(hp(50, 10), 2, 3).shield).toBe(10);
+  });
+  it('new support ship, spread array and final escort operation are registered', () => {
+    expect(SHIPS.find(s => s.id === 'seraph')?.ability).toBe('triage');
+    expect(WEAPONS.find(w => w.id === 'dawnlance')?.projectiles).toBe(3);
+    const mission = MISSIONS.find(m => m.id === 10)!;
+    expect(mission.env).toBe('aurora');
+    expect(mission.type).toBe('escort');
+    expect(mission.dialogue[0].speaker).toBe('Captain Iona');
+    expect(validateSave({ ...defaultSave(), completed: { '10': 3 } })).toBeDefined();
   });
 });

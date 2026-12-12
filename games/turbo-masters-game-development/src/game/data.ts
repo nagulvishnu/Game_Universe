@@ -27,6 +27,7 @@ export interface CarDef {
 }
 
 export const CARS: CarDef[] = [
+  { id: "ryusei", name: "Ryusei R-13", cat: "Concept", blurb: "Team Dawn’s hybrid endurance prototype. Designed to bring both drivers home.", price: 2400, mass: 1.05, stats: { speed: 7, accel: 8, handling: 8, drift: 7, nitro: 8, braking: 8 }, paint: ["#65ffd6", "#172c40"], engine: "hybrid", nitroColor: "#a5ffeb" },
   { id: "kitsune", name: "Kitsune GT", cat: "Street Supercar", blurb: "Mid-engine wedge with razor balance.", price: 0, mass: 1.2, stats: { speed: 7, accel: 7, handling: 7, drift: 6, nitro: 6, braking: 7 }, paint: ["#ff5a1f", "#101010"], engine: "v8", nitroColor: "#ff8a1f" },
   { id: "aurora", name: "Aurora S1", cat: "Street Supercar", blurb: "Long-hood grand tourer, ultra stable.", price: 3000, mass: 1.4, stats: { speed: 8, accel: 6, handling: 6, drift: 5, nitro: 7, braking: 7 }, paint: ["#2f7bff", "#f4f4f4"], engine: "v10", nitroColor: "#4fb0ff" },
   { id: "phantom", name: "Phantom Zero", cat: "Hypercar", blurb: "Ground-hugging aero monster.", price: 9000, mass: 1.15, stats: { speed: 10, accel: 9, handling: 5, drift: 4, nitro: 7, braking: 6 }, paint: ["#14161c", "#ffd21f"], engine: "hybrid", nitroColor: "#ffe14f" },
@@ -147,6 +148,9 @@ export interface TrackDef {
 }
 
 export const TRACKS: TrackDef[] = [
+  { id: "dawn", name: "Dawn Harbor", sub: "Team Dawn home circuit", theme: "coast", accent: "#65ffd6", accent2: "#ffc27a", desc: "A sunrise endurance circuit past harbor cranes, tidal bridges and the Team Dawn pit crew. Slow to a crawl on the start line and hold brake for repairs once each lap.",
+    pts: [[0,2,-200],[0,2,0],[30,4,180],[160,12,300],[340,14,330],[490,10,220],[520,4,40],[430,3,-130],[480,5,-300],[350,8,-460],[160,3,-480],[20,2,-350]],
+    halfW: 10, wallExtra: 3, shoulder: "grass", laps: 3, tod: "sunset", weather: "clear", wet: 0.1, zones: [{k0:3.3,k1:5.3,kind:"bridge"}], music: {bpm:132,root:57,scale:"dor",wave:"triangle"}, ambient:"petals" },
   {
     id: "tokyo", name: "Neon Tokyo", sub: "Midnight expressway", theme: "tokyo", accent: "#ff2fd0", accent2: "#17e0ff",
     desc: "Wet neon expressway through a futuristic skyline. Elevated roads, a tunnel and tight sweepers.",

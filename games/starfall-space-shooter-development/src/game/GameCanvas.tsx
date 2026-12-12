@@ -4,7 +4,7 @@ import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore, effectiveStats, type MissionConfig } from './store';
 import { WEAPONS, ENEMIES, BOSSES, ABILITY_INFO, ENVIRONMENTS, MISSIONS, type WeaponDef, type EnemyDef, type BossDef } from '../data/gameData';
-import { applyDamage, homeVelocity, bossPhase, missionRating, resolveObjective, chargeCap, chargeShot, clamp, rand, type HealthState } from './engine';
+import { fieldRepair, applyDamage, homeVelocity, bossPhase, missionRating, resolveObjective, chargeCap, chargeShot, clamp, rand, type HealthState } from './engine';
 import { audio } from './audio';
 import { PlayerShipModel, EnemyShipModel, BossModel, StationModel, TransportModel, DroneModel } from './ShipModels';
 
@@ -114,7 +114,7 @@ function Scene() {
       boss: null as null | { def: BossDef; pos: THREE.Vector3; vel: THREE.Vector3; hp: HealthState; patternT: number; patternIdx: number; fireT: number; phase: number; telegraph: number; lastDamageAt: number; dead: boolean },
       ally: null as null | { pos: THREE.Vector3; hp: HealthState; angle: number },
       station: null as null | { pos: THREE.Vector3; hp: HealthState },
-      drones: [] as { id: number; pos: THREE.Vector3; fireCd: number; life: number }[],
+      drones: [] as { id: number; pos: THREE.Vector3; fireCd: number; life: number; support?: boolean }[],
       wave: 0, waveState: 'pending', kills: 0, score: 0, combo: 0, comboT: 0, creditsEarned: 0,
       shake: 0, timeScale: 1, timeFracture: 0, gravityWell: null as null | { pos: THREE.Vector3; t: number },
       hudT: 0, fpsAcc: 0, fpsN: 0, fps: 60, dialogueShown: false, bossQueue: [] as string[],
@@ -651,6 +651,12 @@ function Scene() {
         }
         notify('ORBITAL STRIKE INBOUND', '#fb923c'); break;
       }
+      case 'triage': {
+        const ids: number[] = [];
+        for (let i = 0; i < 2; i++) { const id = w.nextId++; w.drones.push({ id, pos: p.pos.clone(), fireCd: 0, life: 16, support: true }); ids.push(id); }
+        setDroneIds(prev => [...prev, ...ids]);
+        notify('MERCY WING: KEEP FRIENDLIES WITHIN 100m', '#65ffd6'); break;
+      }
       case 'drones': {
         const ids: number[] = [];
         for (let i = 0; i < 3; i++) { const id = w.nextId++; w.drones.push({ id, pos: p.pos.clone().add(new THREE.Vector3(rand(-6, 6), rand(-4, 4), rand(-6, 6))), fireCd: rand(0.2, 0.8), life: 20 }); ids.push(id); }
@@ -879,6 +885,12 @@ function Scene() {
       d.pos.lerp(anchor, 0.06);
       const g = droneRefs.current.get(d.id);
       if (g) { g.position.copy(d.pos); g.rotation.y += dt * 3; }
+      if (d.support) {
+        p.hp = fieldRepair(p.hp, dt, 2);
+        if (w.ally && w.ally.pos.distanceTo(p.pos) < 100) w.ally.hp = fieldRepair(w.ally.hp, dt, 3);
+        if (w.station && w.station.pos.distanceTo(p.pos) < 100) w.station.hp = fieldRepair(w.station.hp, dt, 3);
+        return;
+      }
       d.fireCd -= dt;
       if (d.fireCd <= 0) {
         const tgt = nearestEnemyTo(d.pos, 240);

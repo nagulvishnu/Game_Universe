@@ -1,14 +1,15 @@
 {
   "name": "react-vite-tailwind",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck"
+    "check": "npm run typecheck && npm run test",
+    "test": "./node_modules/.bin/esbuild src/game/__tests__/v2.test.ts --bundle --platform=node --format=esm --outfile=/tmp/last-drop.test.mjs && node --test /tmp/last-drop.test.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

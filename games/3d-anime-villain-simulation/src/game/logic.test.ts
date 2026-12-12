@@ -249,9 +249,9 @@ describe('3D weapon, character rig & vehicle builders', async () => {
   const { buildRig, defaultAnim, resolveLook, setAura, setWeapon, updateRig } = await import('./rig');
   const { VTYPES, buildVehicle } = await import('./vehicles');
 
-  it('builds bespoke 3D meshes for all 12 weapons including dual fangs & forged levels', () => {
+  it('builds bespoke 3D meshes for all 13 weapons including dual fangs & forged levels', () => {
     const weapons = ITEMS.filter((i) => i.cat === 'Weapons');
-    expect(weapons).toHaveLength(12);
+    expect(weapons).toHaveLength(13);
     for (const w of weapons) {
       const built = buildWeaponMesh({
         weaponId: w.id,

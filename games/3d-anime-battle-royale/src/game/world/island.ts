@@ -6,6 +6,14 @@ import { fbm, mulberry32, smoothstep, lerp } from '../util';
 
 let cached: World | null = null;
 
+function medic(b: Builder, x: number, z: number) {
+  const y = b.h(x, z);
+  b.box(x - 3, y, z - 3, x + 3, y + 0.15, z + 3, 0x164b48, false);
+  b.cyl(x, y, z, 0.3, 1.15, 0x65ffd6);
+  b.cyl(x, y + 1.15, z, 0.22, 0.42, 0xf4cda7, false);
+  b.win(x, y + 0.75, z + 0.31, 0.4, 0.12, 0.06, 0xffffff);
+  b.box(x - 3.2, y + 3, z - 3.2, x + 3.2, y + 3.25, z + 3.2, 0x65ffd6, false);
+}
 function emptyRender(): RenderData { return { boxes: [], emis: [], cyl: [], cones: [], trees: [], props: [] }; }
 
 export function getIslandWorld(): World {
@@ -30,6 +38,8 @@ export function getIslandWorld(): World {
 
   genIron(b); genPower(b); genHarbor(b); genNeon(b); genResort(b); genFrost(b); genDust(b); genGreen(b);
   const vehicleSpots = genVehicles(b);
+
+  for (const d of DISTRICTS.filter(d => d.id === 'green' || d.id === 'frost')) medic(b, d.x, d.z);
 
   // apply terrain stamps
   for (const s of b.stamps) {
@@ -129,6 +139,7 @@ export function getTrainingWorld(): World {
   const grid = new ColliderGrid(half);
   const render = emptyRender();
   const b = new Builder(grid, render, mulberry32(5), (x, z) => sampleHF(hf, n, half, res, x, z));
+  medic(b, 12, 12);
   const gy = 2;
   b.district = 'training';
   const wc = 0x5b6b8a;

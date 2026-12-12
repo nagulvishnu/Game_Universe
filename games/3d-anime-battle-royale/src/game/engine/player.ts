@@ -174,6 +174,7 @@ export function playerControl(g: Game, f: Fighter, inp: Input, dt: number) {
 function interact(g: Game, f: Fighter) {
   if (f.state === 'vehicle') { exitVehicle(g, f); return; }
   if (f.state !== 'ground') return;
+  if (g.aid(f)) return;
   const t = g.nearestInteract(f);
   if (!t) return;
   if (t.loot) {

@@ -5,10 +5,25 @@
   "genre": "Shooter",
   "category": "3D",
   "entry": "dist/index.html",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "developer": "Game Universe",
-  "tags": ["Space", "Shooter", "Flight", "Bosses", "Waves", "3D"],
-  "controls": ["WASD", "Mouse", "LMB", "RMB", "Q", "E", "Space"],
+  "tags": [
+    "Space",
+    "Shooter",
+    "Flight",
+    "Bosses",
+    "Waves",
+    "3D"
+  ],
+  "controls": [
+    "WASD",
+    "Mouse",
+    "LMB",
+    "RMB",
+    "Q",
+    "E",
+    "Space"
+  ],
   "featured": false,
   "status": "playable"
 }

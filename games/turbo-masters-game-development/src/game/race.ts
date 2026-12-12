@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { pitService } from "./support";
 import { Scene3D, host } from "./host";
 import { CARS, Custom, Gfx, Mode, RaceSettings, carById, trackById, EFFECT_MULT } from "./data";
 import { buildWorld, World } from "./world";
@@ -85,6 +86,8 @@ export function awardResults(res: RaceResult) {
 const H = 1 / 120;
 
 export class Race implements Scene3D {
+  pitTimer = [0, 0];
+  pitLap = [-1, -1];
   cfg: RaceConfig;
   world: World;
   vfx: Vfx;
@@ -200,6 +203,13 @@ export class Race implements Scene3D {
       },
     };
 
+    // Aiko's roadside pit crew, visible and interactive through the service zone.
+    for (let i = 0; i < 3; i++) {
+      const crew = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.6, 3, 8), new THREE.MeshStandardMaterial({ color: i === 0 ? "#65ffd6" : "#f4c56a" })); body.position.y = 0.9; crew.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 6), new THREE.MeshStandardMaterial({ color: "#efc7a1" })); head.position.y = 1.55; crew.add(head);
+      crew.position.set(track.px[0] + track.nx[0] * (track.halfW + 2), track.py[0], track.pz[0] + i * 2.2); this.world.scene.add(crew);
+    }
     // cars
     const N = track.N;
     this.startGrid = N - Math.round(10 / track.ds);
@@ -339,6 +349,20 @@ export class Race implements Scene3D {
       if (c.stuckT > 5) { c.respawn(this.world.track); c.stuckT = 0; this.toast(p, "RECOVERED", "#ffffff"); }
     }
 
+    // Pit service: stop near the timing line and hold brake. Once per lap.
+    if (this.phase === "racing") this.cars.forEach((c, i) => {
+      const track = this.world.track;
+      const nearPit = Math.hypot(c.x - track.px[0], c.z - track.pz[0]) < 22;
+      const eligible = nearPit && c.speed < 2.5 && c.input.brake > 0.5 && this.pitLap[i] !== c.lap && !c.finished;
+      this.pitTimer[i] = eligible ? this.pitTimer[i] + dt : 0;
+      if (this.pitTimer[i] >= 2) {
+        const result = pitService(c.damage, c.nitro, c.d.nitroCap);
+        c.damage = result.damage; c.nitro = result.nitro; this.pitLap[i] = c.lap; this.pitTimer[i] = 0;
+        this.toast(i, "AIKO: REPAIRED & REFUELED — GO!", "#65ffd6");
+        this.vfx.ring(c.x, c.y, c.z, "#65ffd6", 5, 0.7);
+      }
+    });
+
     // phase logic
     if (this.phase === "countdown") {
       const k = this.t < 0.6 ? -1 : this.t < 1.6 ? 3 : this.t < 2.6 ? 2 : this.t < 3.6 ? 1 : 0;
@@ -350,7 +374,7 @@ export class Race implements Scene3D {
           this.phase = "racing";
           this.raceTime = 0;
           audio.startMusic(trackById(this.cfg.settings.track).music, "race");
-          this.cars.forEach((c, i) => { this.toast(i, "GO!", "#7affc0"); c.lapStart = 0; });
+          this.cars.forEach((c, i) => { const launch = c.input.throttle > 0.9; if (launch) c.boostT = 0.9; this.toast(i, launch ? "PERFECT LAUNCH!" : "GO!", "#7affc0"); c.lapStart = 0; });
         }
       }
       this.cars.forEach((c) => { c.rpm = damp(c.rpm, 0.2 + c.input.throttle * 0.55, 8, dt); });

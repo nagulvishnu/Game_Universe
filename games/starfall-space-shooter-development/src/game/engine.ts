@@ -24,6 +24,12 @@ export function applyDamage(state: HealthState, raw: number, shieldMult = 1, hul
   return { next: { ...state, shield, hull: Math.max(0, hull) }, shieldDamage, hullDamage, killed: hull <= 0 };
 }
 
+/** Repair never resurrects destroyed objectives, never overfills hull. */
+export function fieldRepair(state: HealthState, dt: number, rate: number): HealthState {
+  if (state.hull <= 0) return state;
+  return { ...state, hull: Math.min(state.maxHull, state.hull + Math.max(0, dt) * Math.max(0, rate)) };
+}
+
 export function shieldRegen(state: HealthState, dt: number, ratePerSec: number, delayOk: boolean): HealthState {
   if (!delayOk || state.hull <= 0) return state;
   return { ...state, shield: Math.min(state.maxShield, state.shield + ratePerSec * dt) };

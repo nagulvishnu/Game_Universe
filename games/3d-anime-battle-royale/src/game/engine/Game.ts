@@ -28,6 +28,16 @@ export interface MatchResult {
 }
 
 export class Game {
+  medicReady = 0;
+  medicSpots() { return this.mode === 'training' ? [{ x: 12, z: 12 }] : this.world.districts.filter(d => d.id === 'green' || d.id === 'frost').map(d => ({ x: d.x, z: d.z })); }
+  nearMedic(f: Fighter) { return this.medicSpots().some(s => Math.hypot(f.pos.x - s.x, f.pos.z - s.z) < 6 && Math.abs(f.pos.y - this.world.heightAt(s.x, s.z)) < 4); }
+  aid(f: Fighter) {
+    if (!this.nearMedic(f)) return false;
+    if (this.time < this.medicReady) { this.toast('Oracle: supplies recharge in ' + Math.ceil(this.medicReady - this.time) + 's'); return true; }
+    this.medicReady = this.time + 60; f.hp = Math.min(100, f.hp + 35);
+    this.toast('Oracle: Hold the line. +35 health'); this.sound({ k: 'pickup' }); return true;
+  }
+
   world: World;
   mode: 'match' | 'training';
   rng: Rng;
@@ -492,6 +502,7 @@ export class Game {
     if (p.state === 'freefall') { this.prompt = { text: 'SPACE  Open parachute', color: '#38bdf8' }; return; }
     if (p.state === 'vehicle') { this.prompt = { text: 'F  Exit vehicle', color: '#38bdf8' }; return; }
     if (p.state !== 'ground') return;
+    if (this.nearMedic(p)) { this.prompt = { text: 'F  Oracle Field Medic · Aid (60s recharge)', color: '#65ffd6' }; return; }
     const t = this.nearestInteract(p);
     if (t?.loot) {
       const def = ITEMS[t.loot.item];

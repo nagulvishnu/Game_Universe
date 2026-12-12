@@ -15,6 +15,9 @@ interface Spec {
 }
 
 const SPECS: Record<string, Spec> = {
+  ryusei: { L: 4.7, W: 2.04, wb: 2.82, wr: 0.35, ww: 0.33, cabW: 0.72, spoiler: "triple", head: "led", tail: "strip", exh: 2, ex: ["lightstrip", "splitter", "fins", "diffuser"],
+    prof: [[-2.3,.3],[-2.35,.7],[-1.5,.88],[-.5,.9],[.7,.78],[1.8,.52],[2.35,.36]],
+    cab: [[-1.15,.87],[-.65,1.2],[.3,1.18],[1.0,.72]], roof: [-.6,.25,1.2] },
   kitsune: { L: 4.4, W: 1.95, wb: 2.7, wr: 0.34, ww: 0.3, cabW: 0.86, spoiler: "lip", head: "slit", tail: "bar", exh: 2, ex: ["splitter", "diffuser", "scoops"],
     prof: [[-2.15, .32], [-2.2, .62], [-2.0, .9], [-1.1, 1.0], [-.3, .95], [.7, .82], [1.5, .64], [2.15, .5], [2.22, .38], [2.0, .3]],
     cab: [[-1.3, .95], [-.8, 1.34], [.1, 1.34], [1.0, .86]], roof: [-.75, .05, 1.35] },

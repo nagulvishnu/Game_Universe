@@ -1,5 +1,6 @@
-@import "tailwindcss";
-@source not "../dist";
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./";
 
 :root {
   --accent: #ff2e57;

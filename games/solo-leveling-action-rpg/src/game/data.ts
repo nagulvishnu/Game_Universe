@@ -65,6 +65,8 @@ export interface ItemDef {
 }
 const I = (d: ItemDef) => d;
 export const ITEMS: Record<string, ItemDef> = {
+  eclipse_fang: I({ id: 'eclipse_fang', name: 'Eclipse Fang', kind: 'equip', slot: 'weapon', wtype: 'dagger', look: 'venom', rarity: 'legendary', atk: 42, agi: 5, crit: 0.06, color: 0x69ffda, price: 4200, shop: true, desc: 'A relic recovered from the Eclipse Vault. Swift strikes carry the oath of fallen hunters.' }),
+  sovereign_mantle: I({ id: 'sovereign_mantle', name: 'Sovereign Mantle', kind: 'equip', slot: 'armor', look: 'knight', rarity: 'epic', def: 20, hp: 110, mp: 45, price: 3400, shop: true, desc: 'Woven from shadow-silk. A monarch survives so their soldiers may rise again.' }),
   rusty_dagger: I({
     id: 'rusty_dagger',
     name: 'Rusty Dagger',
@@ -610,6 +612,8 @@ export const SHADOWS: Record<string, ShadowDef> = {
   },
 };
 export const SHADOW_CODEX: { name: string; role: string; arc: string; desc: string }[] = [
+  { name: 'The Eclipse Vault', role: 'Monarch Chronicle', arc: 'Sovereign Oath', desc: 'Beneath the repeatable Raid Gate lies the Eclipse Vault, an arena marked by six emerald oathstones. Every fifth wave brings an elite assault. Fallen hunters left the Eclipse Fang and Sovereign Mantle with the city merchants.' },
+  { name: 'Oathbound Formation', role: 'Army Tactics', arc: 'v2.0', desc: 'Order living shadows to Defend within eight meters. Their combined ward restores up to 2% of the monarch’s health every three seconds. Casting Monarch’s Domain rallies nearby living soldiers, restoring 20% of their health.' },
   {
     name: 'Iron',
     role: 'Heavy armored warrior',

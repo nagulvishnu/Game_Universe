@@ -150,7 +150,7 @@ export function MainMenu() {
     <div className="relative z-10 h-full flex flex-col justify-center px-6 md:px-16 max-w-2xl">
       <div className="text-[11px] tracking-[0.5em] text-cyan-400 mb-1">UNITED EARTH FLEET · STARFALL SQUADRON</div>
       <h1 className="text-6xl md:text-7xl font-black leading-[0.95] tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white via-cyan-200 to-cyan-600 drop-shadow-[0_0_30px_rgba(34,211,238,0.3)]">STARFALL</h1>
-      <div className="text-2xl md:text-3xl font-bold tracking-[0.45em] text-amber-300 drop-shadow-[0_0_14px_rgba(251,191,36,0.45)] mt-1">GALACTIC WAR</div>
+      <div className="text-2xl md:text-3xl font-bold tracking-[0.45em] text-amber-300 drop-shadow-[0_0_14px_rgba(251,191,36,0.45)] mt-1">v2.0 · AURORA RESCUE</div>
       <p className="text-slate-300/90 text-sm mt-3 max-w-md font-sans">The Seal is broken. An empire that slept for a million years is pouring into the galaxy. You are the last line of starfighters standing in its way.</p>
 
       <div className="flex items-center gap-3 mt-4 text-xs">
@@ -264,6 +264,7 @@ export function Arsenal() {
         <div className="flex items-center gap-4"><BackBtn /><ScreenTitle title="ARSENAL" sub="WEAPONS & SHIP UPGRADES" /></div>
         <div className="flex items-center gap-1.5 text-amber-300 bg-slate-900/80 border border-amber-400/30 px-3 py-1.5 font-bold"><Coins className="w-4 h-4" /> {save.credits.toLocaleString()} CR</div>
       </div>
+      <details className="mt-3 border border-emerald-300/30 p-3 text-xs text-emerald-100"><summary className="cursor-pointer font-bold">Aurora Chronicle · Captain Iona’s Mercy Wing</summary><p className="mt-2">After the Emperor’s fall, the rescue corps follows a single rule: nobody gets left behind. Seraph support frigates deploy two nanite tenders for sixteen seconds. Remain within 100 meters of friendly transports or stations to repair them. Tenders cannot resurrect a destroyed ship. The new Dawnlance array trades energy efficiency for a wide three-lance spread.</p></details>
       <div className="flex gap-2 mt-5 flex-wrap">
         {([['primary', 'PRIMARY WEAPONS'], ['secondary', 'SECONDARY WEAPONS'], ['upgrades', 'SHIP UPGRADES']] as const).map(([id, label]) => (
           <button key={id} onClick={() => { audio.click(); setTab(id); }} className={`px-4 py-2 text-xs font-bold tracking-[0.18em] [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] ${tab === id ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800/80 text-cyan-200 hover:bg-cyan-400/15'}`}>{label}</button>
@@ -336,7 +337,7 @@ export function Campaign() {
   const maxUnlocked = Math.max(...save.completedMissions, 0) + 1;
   return (
     <div className="relative z-10 h-full overflow-y-auto sf-scroll p-4 md:p-8">
-      <div className="flex items-center gap-4"><BackBtn /><ScreenTitle title="CAMPAIGN" sub="THE SHATTERED SEAL — A GALACTIC WAR IN 9 OPERATIONS" /></div>
+      <div className="flex items-center gap-4"><BackBtn /><ScreenTitle title="CAMPAIGN" sub="THE SHATTERED SEAL — A GALACTIC WAR IN 10 OPERATIONS" /></div>
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3 mt-6">
         {MISSIONS.map(m => {
           const done = save.completedMissions.includes(m.id);

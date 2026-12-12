@@ -83,7 +83,7 @@ export function Menu({ canvas }: { canvas: RefObject<HTMLCanvasElement | null> }
             <span>Leveling</span>
           </h1>
           <div className="menu-subtitle">The Shadow Monarch</div>
-          <p className="menu-tag">START AS THE WEAKEST. RISE AS THE MONARCH.</p>
+          <p className="menu-tag">v2.0 · SOVEREIGN OATH · ECLIPSE VAULT</p>
           <nav className="menu-nav" aria-label="Main menu">
             {items.map((item, i) => (
               <button

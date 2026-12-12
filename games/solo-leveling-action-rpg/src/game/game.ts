@@ -854,7 +854,17 @@ export class Game {
     else if (id === 'job' || id === 'raid') {
       z = buildArena();
       z.id = id;
-      if (id === 'raid') z.name = 'C-Rank Raid Gate';
+      if (id === 'raid') {
+        z.name = 'Eclipse Vault — C-Rank Raid Gate';
+        z.fog = [0x071c24, 20, 150]; z.hemi = [0x65ffd6, 0x10162d];
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3;
+          const stone = new THREE.Mesh(new THREE.OctahedronGeometry(1.5), new THREE.MeshStandardMaterial({ color: 0x65ffd6, emissive: 0x126d62, emissiveIntensity: 1.5 }));
+          stone.position.set(Math.cos(a) * 39, 4, Math.sin(a) * 39); z.group.add(stone);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(2, 0.08, 6, 24), new THREE.MeshBasicMaterial({ color: 0x9af5ed }));
+          ring.position.copy(stone.position); ring.rotation.x = Math.PI / 2; z.group.add(ring);
+        }
+      }
     } else z = buildPenalty();
     this.zone = z;
     this.scene.add(z.group);
@@ -1517,6 +1527,10 @@ export class Game {
       this.fx.flash(p.x, 1.4, p.z, 0x9a5aff, 4.2, 0.4);
       this.fx.shock(p.x, 0, p.z, 0xd4a0ff, 13, 1.1);
       bus.emit('sfx', 'domain');
+      for (const ally of this.allies) if (ally.state !== 'dead' && this.inDomain(ally.pos)) {
+        ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * 0.2);
+        this.fx.shock(ally.pos.x, 0.1, ally.pos.z, 0x65ffd6, 2.5, 0.5);
+      }
       this.banner("MONARCH'S DOMAIN", 'Shadows empowered. Enemies slowed.', '#b26bff', 2);
       this.shake = 0.35;
       P.ps.cast = 1;

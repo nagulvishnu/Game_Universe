@@ -22,6 +22,7 @@ export interface Skill {
 const S = (id: string, name: string, cat: Cat, fx: FxKind, c1: string, c2: string, dmg: number, range: number, cd: number, cost: number, rarity: Rarity, lvl: number, desc: string, ult = false, req?: string): Skill =>
   ({ id, name, cat, fx, c1, c2, dmg, range, cd, cost, rarity, lvl, desc, ult, req });
 export const SKILLS: Skill[] = [
+  S('eclipse_mend', 'Eclipse Covenant', 'Shadow', 'heal', '#65ffd6', '#c4b5fd', 0, 0, 24, 38, 'Epic', 9, 'A pact with the forgotten medics restores 38% health. Nearby allied Medics also passively mend you.'),
   S('shadow_bolt', 'Shadow Bolt', 'Shadow', 'bolt', '#7c3aed', '#1a0033', 28, 60, 1.6, 10, 'Common', 1, 'Hurls a screaming orb of condensed shadow that rips through the target.'),
   S('shadow_blade', 'Shadow Blade', 'Shadow', 'blade', '#a78bfa', '#2e1065', 55, 7, 2.4, 14, 'Uncommon', 2, 'A crescent of living darkness slashes everything in front of you.'),
   S('shadow_dash', 'Shadow Dash', 'Shadow', 'dash', '#6d28d9', '#0f0020', 40, 16, 4, 16, 'Rare', 4, 'Dissolve into shadow and reappear through your enemies, cutting them as you pass.'),
@@ -85,6 +86,7 @@ const I = (id: string, name: string, cat: ICat, rarity: Rarity, icon: string, co
 const W = (id: string, name: string, wtype: WType, rarity: Rarity, atk: number, speed: number, range: number, color: string, price: number, desc: string, special?: string): Item =>
   I(id, name, 'Weapons', rarity, wtype, color, price, desc, { wtype, atk, special, stats: { Attack: atk, Speed: speed, Range: range }, effects: special ? [special] : [] });
 export const ITEMS: Item[] = [
+  W('covenant', 'Covenant Edge', 'sword', 'Epic', 36, 1.25, 2.6, '#65ffd6', 9200, 'A luminous relic of the neutral medics. Its bearer chooses which lives to spare.'),
   W('knife', 'Street Knife', 'dagger', 'Common', 9, 1.6, 1.6, '#c8ced8', 80, 'A chipped blade from a back-alley pawn shop.'),
   W('katana', 'Steel Katana', 'sword', 'Uncommon', 18, 1.2, 2.4, '#dbe4ff', 900, 'Folded steel with an edge that sings.'),
   W('fangs', 'Twin Fang Blades', 'dual', 'Rare', 15, 1.7, 2.0, '#ff5d7a', 2600, 'Two serrated blades wielded as one.', 'Bleed: attacks add bleeding damage'),
@@ -191,7 +193,7 @@ export interface Region {
   lvl: number; ground: string; road: string; accent: string; desc: string; income: number; garrison: number;
 }
 export const REGIONS: Region[] = [
-  { id: 'shadow', name: 'Shadow District', gx: 0, gy: 0, theme: 'shadow', state: 'Contested', boss: 'nyx', bossKind: 'rival', bossName: 'Nyx', lvl: 20, ground: '#1b1230', road: '#0c0a14', accent: '#a855f7', desc: 'Neon-drenched slums ruled by the Nightveil Cult. Hidden underground black market.', income: 900, garrison: 6 },
+  { id: 'shadow', name: 'Eclipse Quarter', gx: 0, gy: 0, theme: 'shadow', state: 'Contested', boss: 'nyx', bossKind: 'rival', bossName: 'Nyx', lvl: 20, ground: '#1b1230', road: '#0c0a14', accent: '#65ffd6', desc: 'The Eclipse Covenant shelters forgotten medics beneath jade-lit towers. Nyx hunts the keepers of its neutral sanctuary.', income: 900, garrison: 6 },
   { id: 'capital', name: 'Hero Capital', gx: 1, gy: 0, theme: 'capital', state: 'Hero-Controlled', boss: 'solaris', bossKind: 'hero', bossName: 'Paragon Solaris', lvl: 40, ground: '#6e7a88', road: '#2a2f38', accent: '#fff3b0', desc: 'Gleaming white towers around the World Hero Alliance headquarters.', income: 3000, garrison: 10 },
   { id: 'research', name: 'Research Zone', gx: 2, gy: 0, theme: 'research', state: 'Contested', boss: 'zerath', bossKind: 'rival', bossName: 'Zerath', lvl: 28, ground: '#8aa0b0', road: '#202a33', accent: '#22d3ee', desc: 'Glass labs and domes experimenting with ascension technology.', income: 1800, garrison: 8 },
   { id: 'industrial', name: 'Industrial City', gx: 0, gy: 1, theme: 'industrial', state: 'Contested', boss: 'ragnar', bossKind: 'rival', bossName: 'Ragnar', lvl: 18, ground: '#59544c', road: '#1d1d20', accent: '#ff8a3c', desc: 'Smokestacks, warehouses and the Ironfist Syndicate.', income: 1200, garrison: 7 },

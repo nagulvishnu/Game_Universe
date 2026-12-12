@@ -185,6 +185,7 @@ function PlayerHud({ hud, p, rect, map, post, carId }: { hud: HudState; p: numbe
               </div>
             </div>
           )}
+          <div className="max-w-[230px] mb-2 rounded border border-emerald-300/20 bg-slate-950/70 p-1.5 text-[10px] text-emerald-200">AIKO · {hp.damage > 0.3 ? 'Damage high. Stop at the timing line and hold brake for 2s.' : 'Pit crew ready at the timing line. One service per lap.'}</div>
           <div className="flex items-center gap-2">
             {hp.shield > 0 && <span className="text-xs px-1.5 py-0.5 bg-emerald-400/20 border border-emerald-300 text-emerald-200 font-display">SHIELD</span>}
             {hp.flare > 0 && <span className="text-xs px-1.5 py-0.5 bg-orange-400/20 border border-orange-300 text-orange-200 font-display">FLARE</span>}

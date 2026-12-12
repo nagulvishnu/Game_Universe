@@ -1,10 +1,10 @@
 {
   "id": "stickverse",
   "title": "Stickverse: Rise of the Dark Empire",
-  "description": "Rise as the dark lord of a vast anime open world — battle heroes, grow your power, and conquer the empire in this 3D villain simulation.",
+  "description": "Rise as the dark lord of a vast anime open world \u2014 battle heroes, grow your power, and conquer the empire in this 3D villain simulation.",
   "genre": "Action",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,

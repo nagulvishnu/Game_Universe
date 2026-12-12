@@ -1,0 +1,237 @@
+{
+  "algorithm": "sha256",
+  "gamesVerified": 33,
+  "results": [
+    {
+      "game": "3d-anime-battle-royale",
+      "version": "2.0.0",
+      "sha256": "dd3674ed61b2dd78da8b000dd25ea5a9ad3d1ff621b86697d66138bfd5fe17c1",
+      "bytes": 1438873,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "3d-anime-villain-simulation",
+      "version": "2.0.0",
+      "sha256": "fa36fe45f10a6a5a2d430e4cf6b7ef6895a48f7f961fee73f97625783b69be62",
+      "bytes": 1531366,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "3d-battle-royale-game",
+      "version": "2.0.0",
+      "sha256": "81c5829aa39180c50834046a8b0a182e6cbf9dff6dfc644f495c67a5a076bd20",
+      "bytes": 969690,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "3d-browser-horror-game",
+      "version": "2.0.0",
+      "sha256": "f46f956e77a569c0657d1ed9c716042fe48fc453d988f79caa430794dc71e579",
+      "bytes": 997754,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "3d-car-racing-game",
+      "version": "2.0.0",
+      "sha256": "73be09b1c855efd4a8cedb59537e92147b381db770d2fa66a23d28dc07c8ca12",
+      "bytes": 964484,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "anime-action-rpg-development",
+      "version": "2.0.0",
+      "sha256": "282eb9adecfd646e032dd7ca48991f8318ec7c5439a403159ca5787d6f06a792",
+      "bytes": 1107586,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "anime-clash-game-development",
+      "version": "2.0.0",
+      "sha256": "11a2de96742438345758061bc1764dc1164370d82e33c0519a53497b96d6b102",
+      "bytes": 1050196,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "anime-dungeon-action-rpg",
+      "version": "2.0.0",
+      "sha256": "14be1d7dcb1d3e87fb7f58a188be52059c57d909631cb89050678f3b217e71d2",
+      "bytes": 1124925,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "anime-superhero-action-game",
+      "version": "2.0.0",
+      "sha256": "375d147f60513d7f5666d382b783563a2eac65341660b51f07e50f257c3097b5",
+      "bytes": 1412338,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "beyclash-arena-game-vision",
+      "version": "2.0.0",
+      "sha256": "f8a216cf2bd1f785d8735ca6f7307c8a4dd16671b098ab0b8151bea9895c6230",
+      "bytes": 1398643,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "bike-taxi-life-simulation",
+      "version": "2.0.0",
+      "sha256": "6ffa8c728787f0844d7aee6bc67dad7c605144cb939b5273f6c8a834c86f8867",
+      "bytes": 1525410,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "build-3d-badminton-game",
+      "version": "2.0.0",
+      "sha256": "94ab751a2b21b6d3c5cf5b8af922861ffdd5b9541eb5bb6345cdee736a95a60d",
+      "bytes": 978551,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "build-3d-flight-simulator",
+      "version": "2.0.0",
+      "sha256": "0415079b66781a9ceb74dac87f9d97854a64073287d699b33b008da454d487f2",
+      "bytes": 1030594,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "build-3d-sniper-game",
+      "version": "2.0.0",
+      "sha256": "708f9971da476a8af03a0b39abee238258d98bdfc0d897bebb120b0516f8ae9e",
+      "bytes": 1441157,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "build-ai-beast-world-rpg",
+      "version": "2.0.0",
+      "sha256": "a38984a67c7604e9aa4fb74e2204e202cc67d0e15ec49e393eea23c07f22652c",
+      "bytes": 1037499,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "build-pokemon-inspired-browser-game",
+      "version": "2.0.0",
+      "sha256": "daf51fd923dfde7d23898a8e99335e35c4c0316802e16f2890c1549ce880206e",
+      "bytes": 354499,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "build-stylized-tennis-game",
+      "version": "2.0.0",
+      "sha256": "c3b95d8ca477ca016d52bcfadcb87cdddcae0d6baef39acf3fc19e2ebf6f0d4e",
+      "bytes": 933723,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "chaos-breaker-game-development",
+      "version": "2.0.0",
+      "sha256": "23e9c32f187db313f194aaba145f73b34e13e2b94f91d8f0a83c464c03fbf914",
+      "bytes": 1519072,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "colossus-mech-combat-game",
+      "version": "2.0.0",
+      "sha256": "ca8931baa926b22eaf53ef581e0961c19e78fb940786c7f5d309263add6d2609",
+      "bytes": 1700978,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "demon-lord-simulator-development",
+      "version": "2.0.0",
+      "sha256": "4367581b022811e3954dc6f3f3c6dad4564d24aab02d907ed720f3f52c7bfeec",
+      "bytes": 1456372,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "demon-slayer-rpg-development",
+      "version": "2.0.0",
+      "sha256": "9edf158feb8254452d2caff2b44b292ace8e02d6949e2b35d90dda3f6d7da2ca",
+      "bytes": 1457916,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "develop-advanced-open-world-game",
+      "version": "2.0.0",
+      "sha256": "cf67ba38c4c440aa731888663b6eb957da1615a9defd7ad99d893ab3bc1a662d",
+      "bytes": 1044649,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "develop-chess-infinity-game",
+      "version": "2.0.0",
+      "sha256": "4869658bc2efb73345e0c9890efd67330bcb2a7cc9220ab2532450caf696dc79",
+      "bytes": 411768,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "eclipse-master-development-directive",
+      "version": "2.0.0",
+      "sha256": "f89a59e3800ecef1f5e2e6fe326322bc3694cc4377704628bbf86a5ff76cc424",
+      "bytes": 1400344,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "feature-rich-2d-game-ideas",
+      "version": "2.0.0",
+      "sha256": "be5cda96c26b394fbdffe8bda3aaca1477ea4fa7d909edac8b083ae134322240",
+      "bytes": 350349,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "godverse-open-world-simulator",
+      "version": "2.0.0",
+      "sha256": "c541c6ba7c463261e93c4415c8f2783c2e48196aad044ad97ca586a1792232eb",
+      "bytes": 1171483,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "multi-level-interactive-strategy-game",
+      "version": "2.0.0",
+      "sha256": "979e911de9f4eeff629f96241a18f77580b31d2899f94a65f6b00258b906a0c1",
+      "bytes": 305961,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "naruto-action-rpg-development",
+      "version": "2.0.0",
+      "sha256": "89821422cad6073658ddfcb7b8e7d7636901e89ccbbaf7f7913912fde66b7d08",
+      "bytes": 1470452,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "shadowstrike-2d-combat-game",
+      "version": "2.0.0",
+      "sha256": "1e5dbf9f591587a57d02480a9e1100485fb031a535e03f878d9831dcc8cfe2ee",
+      "bytes": 1799095,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "skybreakers-game-development-prompt",
+      "version": "2.0.0",
+      "sha256": "2231268b62ca9e98aabd60b174f637d3d5a765cd24e540f771293d15bda61ada",
+      "bytes": 1634050,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "solo-leveling-action-rpg",
+      "version": "2.0.0",
+      "sha256": "da6e6597cc9c8c488e69c6a8806ad5df50e86d17b1cd7e8c4e1e553240d2c985",
+      "bytes": 1121655,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "starfall-space-shooter-development",
+      "version": "2.0.0",
+      "sha256": "675ee506d746691eaa71b4d5e693b5350bb3c2e8acc4924a49b7eb2b35e5712a",
+      "bytes": 1358875,
+      "consecutiveBuilds": 2
+    },
+    {
+      "game": "turbo-masters-game-development",
+      "version": "2.0.0",
+      "sha256": "dd2670e74a0a613d7ea8169c0734dd71895bcf30f44276965b6651a913493c15",
+      "bytes": 1020044,
+      "consecutiveBuilds": 2
+    }
+  ]
+}

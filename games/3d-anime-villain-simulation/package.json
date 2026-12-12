@@ -1,8 +1,8 @@
 {
   "name": "stickverse",
   "private": true,
-  "version": "1.0.0",
-  "description": "STICKVERSE — Rise of the Dark Empire. A 3D open-world villain-simulation action game in the browser.",
+  "version": "2.0.0",
+  "description": "STICKVERSE \u2014 Rise of the Dark Empire. A 3D open-world villain-simulation action game in the browser.",
   "type": "module",
   "scripts": {
     "dev": "vite",

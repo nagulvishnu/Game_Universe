@@ -9,6 +9,7 @@ export interface ShipDef {
 }
 
 export const SHIPS: ShipDef[] = [
+  { id:'seraph', name:'Seraph Lifeguard', role:'Fleet Support', desc:'The Helios rescue corps rebuilt these frigates from civilian lifeboats. Keep your convoy alive with autonomous nanite tenders.', hull:145, shield:120, armor:4, speed:46, accel:38, maneuver:2, damage:0.95, energy:140, boost:100, ability:'triage', abilityName:'Mercy Wing', abilityDesc:'Deploy two repair drones for 16s. They restore nearby friendly hulls.', color:'#65ffd6', accent:'#e2fff7', cost:1800, scale:1.2, wingSpan:4.1 },
   { id:'viper', name:'Viper Interceptor', role:'Interceptor', desc:'Blindingly fast lightweight fighter built for dogfights and hit-and-run strikes.', hull:90, shield:60, armor:2, speed:64, accel:52, maneuver:2.6, damage:1.0, energy:100, boost:120, ability:'overdrive', abilityName:'Afterburner Overdrive', abilityDesc:'Extreme speed + fire-rate surge for 5s.', color:'#38bdf8', accent:'#e0f2fe', cost:0, scale:1, wingSpan:2.6 },
   { id:'aegis', name:'Aegis Defender', role:'Heavy Defender', desc:'A flying fortress. Massive shields and armor shrug off fire that would vaporize lesser craft.', hull:200, shield:160, armor:8, speed:40, accel:30, maneuver:1.5, damage:1.1, energy:130, boost:80, ability:'barrier', abilityName:'Barrier Dome', abilityDesc:'Invulnerable energy dome for 4s.', color:'#f59e0b', accent:'#fef3c7', cost:2500, scale:1.35, wingSpan:3.4 },
   { id:'phantom', name:'Phantom Striker', role:'Stealth Striker', desc:'Cloaking fields and precision cannons. Strikes from nowhere, vanishes before retaliation.', hull:85, shield:70, armor:2, speed:58, accel:46, maneuver:2.3, damage:1.35, energy:110, boost:110, ability:'cloak', abilityName:'Tactical Cloak', abilityDesc:'Become untargetable for 5s; next hits crit.', color:'#a78bfa', accent:'#ede9fe', cost:4000, scale:1.05, wingSpan:2.2 },
@@ -29,6 +30,7 @@ export interface WeaponDef {
 }
 
 export const WEAPONS: WeaponDef[] = [
+  { id:'dawnlance', name:'Dawnlance Array', slot:'primary', kind:'projectile', desc:'Three emerald ion lances fan outward. Wide coverage, moderate energy draw.', damage:8, fireRate:4, speed:380, range:760, spread:0.07, projectiles:3, energyCost:5, ammo:-1, color:'#65ffd6', size:0.4, aoe:2, homing:0, shieldMult:1.4, hullMult:0.9, cost:1700 },
   { id:'pulse', name:'Pulse Laser Cannons', slot:'primary', kind:'projectile', desc:'Reliable twin pulse lasers. The backbone of the fleet.', damage:9, fireRate:7, speed:340, range:700, spread:0.012, projectiles:2, energyCost:2, ammo:-1, color:'#38bdf8', size:0.32, aoe:0, homing:0, shieldMult:1.1, hullMult:1, cost:0 },
   { id:'plasma', name:'Rapid Plasma Guns', slot:'primary', kind:'projectile', desc:'Superheated plasma at a blistering rate of fire.', damage:6, fireRate:13, speed:300, range:600, spread:0.03, projectiles:1, energyCost:2.5, ammo:-1, color:'#4ade80', size:0.36, aoe:0, homing:0, shieldMult:1.2, hullMult:0.9, cost:1200 },
   { id:'autocannon', name:'Twin Autocannons', slot:'primary', kind:'projectile', desc:'Kinetic slugs that chew through armor plating.', damage:13, fireRate:5, speed:420, range:800, spread:0.018, projectiles:2, energyCost:1, ammo:-1, color:'#fbbf24', size:0.28, aoe:0, homing:0, shieldMult:0.6, hullMult:1.5, cost:2000 },
@@ -88,9 +90,10 @@ export interface MissionDef {
   dialogue: { speaker: string; text: string }[];
 }
 
-export type EnvId = 'nebula'|'redstar'|'frozen'|'volcanic'|'graveyard'|'shipyard'|'blackhole'|'deepfield';
+export type EnvId = 'nebula'|'redstar'|'frozen'|'volcanic'|'graveyard'|'shipyard'|'blackhole'|'deepfield'|'aurora';
 
 export const ENVIRONMENTS: Record<EnvId, { name:string; sky:string; fog:string; nebulaA:string; nebulaB:string; planet:string; planetRing:boolean; light:string; asteroidCount:number; hazard:string }> = {
+  aurora: { name:'Aurora Refuge — Dawn Corridor', sky:'#021b21', fog:'#063b42', nebulaA:'#15a98e', nebulaB:'#8a6ddb', planet:'#78e4cc', planetRing:true, light:'#c5fff0', asteroidCount:55, hazard:'Refugee corridor under siege' },
   nebula:    { name:'Cerulean Nebula', sky:'#020617', fog:'#0b1e3a', nebulaA:'#2563eb', nebulaB:'#7c3aed', planet:'#38bdf8', planetRing:false, light:'#93c5fd', asteroidCount:60, hazard:'Sensor interference in dense gas pockets' },
   redstar:   { name:'Ember Reach — Red Dwarf System', sky:'#0f0505', fog:'#2a0d05', nebulaA:'#dc2626', nebulaB:'#f97316', planet:'#f97316', planetRing:false, light:'#fca5a5', asteroidCount:70, hazard:'Solar flare radiation zones' },
   frozen:    { name:'Glacies Ring Worlds', sky:'#020a12', fog:'#082f3a', nebulaA:'#0891b2', nebulaB:'#38bdf8', planet:'#a5f3fc', planetRing:true, light:'#bae6fd', asteroidCount:90, hazard:'Ice shard collisions' },
@@ -140,6 +143,12 @@ export const MISSIONS: MissionDef[] = [
     dialogue:[{speaker:'Void Emperor',text:'A MILLION YEARS I WAITED. YOU WILL WAIT UPON MY THRONE.'},{speaker:'Cmdr. Voss',text:'For Helios. For the Lost Fleet. Starfall — FIRE EVERYTHING.'}] },
 ];
 
+MISSIONS.push({ id:10, name:'A Light to Come Home To', sector:'Aurora Refuge — Dawn Corridor', env:'aurora', type:'escort', killTarget:22, timeLimit:0, waves:5, difficulty:4.8, reward:9000, xp:1100,
+ objectiveText:'Protect the last refugee transport through five waves', optionalText:'Optional: Bring a Seraph and keep the convoy hull above 70%',
+ brief:'The Emperor has fallen, but his scattered warbands still prey on the evacuation lanes. Captain Iona is guiding the final transport toward Aurora Refuge. The war ends only when everyone comes home.',
+ debrief:'Aurora beacon online. The last children of Helios are safe. This time the victory transmission carries no coordinates, no orders — just a song.',
+ dialogue:[{speaker:'Captain Iona',text:'Starfall, I have civilians aboard. Keep your Mercy Wing close and guide us through.'},{speaker:'Cmdr. Voss',text:'Aurora is in sight. Nobody gets left behind.'}] });
+
 export interface ModeDef { id: string; name: string; desc: string; env: EnvId; icon: string; }
 export const MODES: ModeDef[] = [
   { id:'quick', name:'Quick Battle', desc:'Instant action: 3 waves, mixed factions, no briefings.', env:'nebula', icon:'Zap' },
@@ -179,6 +188,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 ];
 
 export const ABILITY_INFO: Record<string, { cooldown: number; desc: string }> = {
+  triage: { cooldown: 32, desc:'Two nanite tenders repair nearby player, transport and station hulls for 16 seconds.' },
   overdrive: { cooldown: 18, desc:'+80% speed and +60% fire rate for 5s.' },
   barrier: { cooldown: 22, desc:'Invulnerable for 4s.' },
   cloak: { cooldown: 20, desc:'Enemies cannot target you for 5s; your shots crit.' },

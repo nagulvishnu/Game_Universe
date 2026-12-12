@@ -23,8 +23,8 @@ function ArmoryCodex({ onBack }: { onBack: () => void }) {
     <div className="glass rounded-2xl p-5 w-[min(940px,95vw)] max-h-[88vh] flex flex-col fadein pointer-events-auto">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.28em] text-rose-400 font-bold">Dark Empire Archives</div>
-          <div className="title-font text-2xl text-white">3D ARMORY &amp; THREAT DOSSIERS</div>
+          <div className="text-[10px] uppercase tracking-[0.28em] text-rose-400 font-bold">v2.0 · Eclipse Covenant Archives</div>
+          <div className="title-font text-2xl text-white">COVENANT ARMORY &amp; THREAT DOSSIERS</div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Chip on={tab === 'weapons'} onClick={() => setTab('weapons')}>3D Weapons ({WEAPON_ITEMS.length})</Chip>
@@ -34,6 +34,7 @@ function ArmoryCodex({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
+      <p className="mb-3 text-xs text-emerald-200">The Eclipse Quarter shelters neutral medics. Recruit members with the Medic skill and keep them within ten meters to regenerate health. Covenant Edge and Eclipse Covenant bring the sanctuary’s jade light into battle.</p>
       {tab === 'weapons' && (
         <div className="grid grid-cols-1 md:grid-cols-[1.08fr_1fr] gap-4 min-h-0 overflow-y-auto scroll pr-1">
           <div className="space-y-3">

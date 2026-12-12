@@ -24,6 +24,7 @@ export function PlayerShipModel({ color, accent, scale = 1, wingSpan = 2.6, thru
         <coneGeometry args={[0.3, 1.6, 6]} />
         <meshStandardMaterial color={color} metalness={0.7} roughness={0.25} emissive={color} emissiveIntensity={0.15} />
       </mesh>
+      {wingSpan > 4 && <group position={[0, 0.6, 1.1]}><mesh><torusGeometry args={[0.35, 0.06, 6, 24]} /><meshStandardMaterial color="#65ffd6" emissive="#65ffd6" emissiveIntensity={2} /></mesh><mesh position={[0, -0.2, 0]}><boxGeometry args={[0.08, 0.6, 0.08]} /><meshStandardMaterial color={accent} /></mesh></group>}
       {/* cockpit */}
       <mesh position={[0, 0.28, 0.15]} scale={[0.32, 0.22, 0.8]}>
         <sphereGeometry args={[0.5, 12, 10]} />

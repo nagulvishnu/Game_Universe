@@ -35,6 +35,7 @@ export interface WeaponDef {
 }
 
 export const WEAPONS: Record<string, WeaponDef> = {
+  dawn: { id: 'dawn', name: 'DAWN-9', cat: 'AR', ammo: 'rifle', mode: 'burst', burst: 3, dmg: 24, pellets: 1, rpm: 620, mag: 27, reload: 2.1, range: 125, recoil: 0.6, spread: 0.024, adsMul: 0.32, hs: 1.7, speed: 570, moveMul: 0.95, zoom: 1.4, rarity: 'epic', color: '#65ffd6', tracer: '#b5ffeb', loud: 200, sfx: { f: 170, len: 0.09, noise: 0.7, pitch: 1.1 }, grip: 0.4, len: 1.02 },
   ar01: {
     id: 'ar01', name: 'AR-01', cat: 'AR', ammo: 'rifle', mode: 'auto', dmg: 21, pellets: 1, rpm: 640, mag: 30, reload: 2.2,
     range: 110, recoil: 0.65, spread: 0.028, adsMul: 0.35, hs: 1.6, speed: 520, moveMul: 0.95, zoom: 1.35, rarity: 'uncommon',

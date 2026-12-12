@@ -18,7 +18,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: 'akira', name: 'AKIRA', title: 'The Balanced Fighter', personality: 'Calm, determined, never backs down.',
     desc: 'A modern anime hero in a tactical combat outfit. Reliable in every situation.', outfit: 'Urban Tactical',
     look: { skin: '#f6d2b0', hair: '#14141c', hairStyle: 'spiky', eye: '#3a7bff', top: '#2d3748', bottom: '#1f2733', accent: '#e53e3e', vest: '#3c4658', glove: '#171923', boots: '#171923', accessory: 'scarf', glow: null },
-    skins: [{ name: 'Urban Tactical', look: {} }, { name: 'Crimson Operative', look: { top: '#5a1f2a', accent: '#f6ad55', vest: '#2d3748' } }],
+    skins: [{ name: 'Dawnwarden', look: { top: '#174d49', accent: '#65ffd6', glow: '#65ffd6', accessory: 'headset' } }, { name: 'Urban Tactical', look: {} }, { name: 'Crimson Operative', look: { top: '#5a1f2a', accent: '#f6ad55', vest: '#2d3748' } }],
   },
   {
     id: 'shadow', name: 'SHADOW', title: 'The Phantom', personality: 'Silent, mysterious, always one step ahead.',
