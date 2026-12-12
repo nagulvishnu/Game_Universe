@@ -85,6 +85,7 @@ export function MainMenu() {
           <div className="mb-2 inline-block bg-black/50 px-3 py-1 text-[11px] font-black uppercase tracking-[.3em] text-orange-300">Fan-made 3D Action RPG</div>
           <h1 className="anime-title text-5xl leading-none text-orange-400 sm:text-6xl md:text-7xl">Naruto</h1>
           <h2 className="anime-title shine-text text-3xl sm:text-4xl md:text-5xl">Shinobi Legacy</h2>
+          <p className="text-xs tracking-[0.3em] text-emerald-200">v2.0 • WILL OF FIRE • MOONSEAL SANCTUARY</p>
           <div className="mt-2 inline-block -skew-x-12 bg-orange-500 px-4 py-1 text-sm font-black uppercase tracking-[.25em] text-black"><span className="inline-block skew-x-12">Expanded Edition</span></div>
           <p className="mt-5 max-w-md text-sm text-slate-100/90 drop-shadow">Run the rooftops of Konoha, master the Rasengan, and fight your way from the Academy to the bridge in the mist. Unofficial fan project — not affiliated with Masashi Kishimoto, Shueisha or Pierrot.</p>
         </div>

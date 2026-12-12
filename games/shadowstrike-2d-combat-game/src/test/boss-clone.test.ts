@@ -111,7 +111,6 @@ describe('clone skill rebalance — max two active clones', () => {
   });
 
   it('level 5 clone damage multiplier exceeds level 1', () => {
-    const { p1, exec } = makeWorld();
     const def = SKILL_BY_ID.shadow_clone!;
     const lvl1 = def.levels[0];
     const lvl5 = def.levels[4];
@@ -188,9 +187,9 @@ describe('boss AI state machine', () => {
   });
 
   it('boss telegraph fires a ground marker during wind-up', () => {
-    const { p1, p2, boss, ai } = makeBossWorld('iron_tyrant');
-    ai.state = 'idle';
-    ai.stateTime = 0;
+    const { p1, p2, ai } = makeBossWorld('iron_tyrant');
+    Reflect.set(ai, 'state', 'idle');
+    Reflect.set(ai, 'stateTime', 0);
     p2.x = 700; p1.x = 400; // close enough to attack
     // Force the boss into idle decision
     ai.update(0);
@@ -204,8 +203,8 @@ describe('boss AI state machine', () => {
 
   it('boss transitions phases at health thresholds', () => {
     const { p2, boss, ai } = makeBossWorld('void_reaper');
-    ai.state = 'idle';
-    ai.stateTime = 0;
+    Reflect.set(ai, 'state', 'idle');
+    Reflect.set(ai, 'stateTime', 0);
     // void_reaper phase 2 triggers at 0.45 health
     const phase2Threshold = boss.phases[1].threshold;
     p2.health = boss.maxHealth * phase2Threshold - 1;
@@ -216,22 +215,22 @@ describe('boss AI state machine', () => {
 
   it('boss does not re-trigger the same phase transition', () => {
     const { p2, boss, ai } = makeBossWorld('iron_tyrant');
-    ai.state = 'idle';
-    ai.stateTime = 0;
+    Reflect.set(ai, 'state', 'idle');
+    Reflect.set(ai, 'stateTime', 0);
     const t = boss.phases[1].threshold;
     p2.health = boss.maxHealth * t - 1;
     ai.update(0);
     expect(ai.phaseIndexRead).toBe(1);
     // Further damage below threshold should not re-trigger
     p2.health = boss.maxHealth * 0.2;
-    ai.state = 'idle';
-    ai.stateTime = 0;
+    Reflect.set(ai, 'state', 'idle');
+    Reflect.set(ai, 'stateTime', 0);
     ai.update(0);
     expect(ai.phaseIndexRead).toBe(1);
   });
 
   it('boss stagger triggers on heavy hits', () => {
-    const { p2, ai } = makeBossWorld('iron_tyrant');
+    const { ai } = makeBossWorld('iron_tyrant');
     ai.onHit(40);
     expect(ai.stateName).toBe('stagger');
     // Small hit does not stagger
@@ -263,5 +262,23 @@ describe('boss integration with skill catalogue preservation', () => {
         expect(SKILL_BY_ID[id]).toBeTruthy();
       }
     }
+  });
+});
+
+describe('Dawnkeeper v2 support NPC', () => {
+  it('pulses bounded healing and expires without leaving an immortal healer', () => {
+    const { p1, exec } = makeWorld();
+    p1.health = 50;
+    const def = SKILL_BY_ID.sum_dawn_sentry;
+    exec.cast(p1, def, def.levels[0]);
+    exec.update(2000);
+    expect(p1.health).toBe(54);
+    exec.update(2000);
+    expect(p1.health).toBe(58);
+    for (let i = 0; i < 300; i++) exec.update(16);
+    expect(exec.activeCount).toBe(0);
+    const hp = p1.health;
+    exec.update(3000);
+    expect(p1.health).toBe(hp);
   });
 });

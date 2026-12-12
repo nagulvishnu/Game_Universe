@@ -5,10 +5,25 @@
   "genre": "Fighting",
   "category": "2D",
   "entry": "dist/index.html",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "developer": "Game Universe",
-  "tags": ["Fighting", "Stickman", "Combos", "Shadow", "Versus", "2D"],
-  "controls": ["A/D", "W", "S", "F", "E", "R", "V"],
+  "tags": [
+    "Fighting",
+    "Stickman",
+    "Combos",
+    "Shadow",
+    "Versus",
+    "2D"
+  ],
+  "controls": [
+    "A/D",
+    "W",
+    "S",
+    "F",
+    "E",
+    "R",
+    "V"
+  ],
   "featured": false,
   "status": "playable"
 }

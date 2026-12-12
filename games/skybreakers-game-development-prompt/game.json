@@ -1,10 +1,10 @@
 {
   "id": "skybreakers",
   "title": "Skybreakers: Lost Kingdoms",
-  "description": "Explore the floating kingdom of Aetheria — fly between islands, charge your blade, and begin your journey as a skybreaker.",
+  "description": "Explore the floating kingdom of Aetheria \u2014 fly between islands, charge your blade, and begin your journey as a skybreaker.",
   "genre": "Adventure",
   "category": "3D",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,

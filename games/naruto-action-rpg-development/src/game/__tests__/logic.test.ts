@@ -151,3 +151,25 @@ describe('data integrity', () => {
   it('rooftop run has 5 reachable checkpoints and rooftop chests exist', () => { expect(ROOF_RUN.length).toBe(5); expect(LOW_HOUSES.length).toBeGreaterThan(15); ROOF_RUN.forEach((c) => expect(c[2]).toBeLessThan(4.5)); });
   it('npc and collectible ids are unique', () => { expect(new Set(NPCS.map((n) => n.id)).size).toBe(NPCS.length); expect(new Set(COLLECTIBLES.map((n) => n.id)).size).toBe(COLLECTIBLES.length); });
 });
+
+describe('Will of Fire v2 expansion', () => {
+  it('gates the sanctuary defense and completes all tagged hunter objectives', () => {
+    const m = MISSIONS.find(m => m.id === 'moonseal_patrol')!;
+    expect(missionAvailable(m, 1, 2, []).ok).toBe(false);
+    expect(missionAvailable(m, 1, 3, []).ok).toBe(true);
+    const s = m.stages[1]; let p = newProgress(s);
+    for (let i = 0; i < 5; i++) p = applyEvent(s, p, { t: 'kill', def: 'rogue', tag: 'moonseal' });
+    expect(stageComplete(s, p)).toBe(true);
+    expect(m.stages[0].companions).toEqual(['sasuke', 'sakura']);
+    expect(NPCS.find(n => n.id === 'sealkeeper')?.pos).toEqual([0, -150]);
+  });
+  it('supports new gear scaling, skill modifiers and technique unlocks', () => {
+    const base = computeStats(CHARACTERS.naruto, 5, [], { weapon: null, armor: null, accessory: null });
+    const geared = computeStats(CHARACTERS.naruto, 5, ['squadOath'], { weapon: 'moonBlade', armor: 'wardenMantle', accessory: null });
+    expect(geared.atk).toBeGreaterThan(base.atk);
+    expect(geared.maxHp).toBeGreaterThan(base.maxHp);
+    expect(geared.mods.cloneCount).toBe(1);
+    expect(isAbilityUnlocked('spiralTempest', 3, {})).toBe(true);
+    expect(CHARACTERS.sasuke.abilities).toContain('phoenixVolley');
+  });
+});

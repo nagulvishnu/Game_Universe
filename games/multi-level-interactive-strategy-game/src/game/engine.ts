@@ -118,7 +118,22 @@ interface SpawnEntry {
 
 export type MsgTone = 'info' | 'good' | 'bad';
 
-export const ABILITY_CD = { meteor: 28, freeze: 45, repair: 80 };
+export interface Knight {
+  id: number;
+  x: number;
+  y: number;
+  dist: number;
+  path: PathData;
+  hp: number;
+  maxHp: number;
+  dmg: number;
+  atkCd: number;
+  bob: number;
+  elite: boolean;
+  src?: Tower;
+}
+
+export const ABILITY_CD = { meteor: 28, freeze: 45, repair: 80, knights: 34 };
 
 export class Game {
   level: LevelDef;
@@ -131,6 +146,7 @@ export class Game {
   obstacles = new Map<number, string>();
   towers: Tower[] = [];
   enemies: Enemy[] = [];
+  knights: Knight[] = [];
   projs: Proj[] = [];
   parts: Part[] = [];
   queue: SpawnEntry[] = [];
@@ -151,7 +167,7 @@ export class Game {
   leaked = 0;
   stars = 0;
   shake = 0;
-  cd = { meteor: 0, freeze: 0, repair: 0 };
+  cd = { meteor: 0, freeze: 0, repair: 0, knights: 0 };
 
   hover: { c: number; r: number; x: number; y: number } | null = null;
   buildType: TowerType | null = null;
@@ -161,7 +177,7 @@ export class Game {
   onMsg: (text: string, tone: MsgTone) => void = () => {};
   onEnd: () => void = () => {};
 
-  private bg: HTMLCanvasElement;
+  private bg: HTMLCanvasElement | null;
   private nextId = 1;
 
   // modifiers
@@ -464,6 +480,55 @@ export class Game {
     return true;
   }
 
+  spawnKnightOnPath(path: PathData, startDist: number, elite = false, src?: Tower) {
+    if (this.knights.length >= 14) return;
+    const hp = (elite ? 150 : 95) * (1 + this.levelIdx * 0.14);
+    const dmg = (elite ? 34 : 20) * (1 + this.levelIdx * 0.12);
+    const k: Knight = {
+      id: this.nextId++,
+      x: 0,
+      y: 0,
+      dist: Math.max(0, Math.min(path.len, startDist)),
+      path,
+      hp,
+      maxHp: hp,
+      dmg,
+      atkCd: 0.1,
+      bob: Math.random() * 6,
+      elite,
+      src,
+    };
+    this.placeKnight(k);
+    this.knights.push(k);
+    this.ring(k.x, k.y, 24, '#fde047');
+  }
+
+  private placeKnight(k: Knight) {
+    const p = k.path;
+    const d = Math.max(0, Math.min(k.dist, p.len));
+    let i = 1;
+    while (i < p.cum.length - 1 && p.cum[i] < d) i++;
+    const seg = p.cum[i] - p.cum[i - 1];
+    const t = seg > 0 ? (d - p.cum[i - 1]) / seg : 0;
+    k.x = p.pts[i - 1][0] + (p.pts[i][0] - p.pts[i - 1][0]) * t;
+    k.y = p.pts[i - 1][1] + (p.pts[i][1] - p.pts[i - 1][1]) * t;
+  }
+
+  castKnights(): boolean {
+    if (this.cd.knights > 0) {
+      this.onMsg('Vanguard Knights are regrouping', 'bad');
+      return false;
+    }
+    this.cd.knights = ABILITY_CD.knights;
+    for (const p of this.paths) {
+      this.spawnKnightOnPath(p, p.len - 20, true);
+      this.spawnKnightOnPath(p, p.len - 48, false);
+    }
+    this.onMsg('🛡️ Vanguard Knights charging down every lane!', 'good');
+    sfx.wave();
+    return true;
+  }
+
   /* --------------------------- effects --------------------------- */
 
   ring(x: number, y: number, size: number, color: string) {
@@ -672,6 +737,27 @@ export class Game {
       });
       this.parts.push({ kind: 'bolt', x: t.x, y: t.y, vx: 0, vy: 0, life: 0.2, max: 0.2, color: '#c4b5fd', size: 2.5, pts });
       sfx.shoot('tesla');
+    } else if (t.type === 'prism') {
+      this.hurt(target, st.dmg, st.pierce, t);
+      const splashPx = st.splash * TILE;
+      for (const e of this.enemies) {
+        if (e.dead || e === target) continue;
+        if (Math.hypot(e.x - target.x, e.y - target.y) <= splashPx + e.def.r * 0.5) {
+          this.hurt(e, st.dmg * 0.55, st.pierce, t);
+        }
+      }
+      this.parts.push({ kind: 'line', x: t.x, y: t.y, vx: 0, vy: 0, life: 0.22, max: 0.22, color: '#f472b6', size: 4, x2: target.x, y2: target.y });
+      this.ring(target.x, target.y, splashPx, '#f472b6');
+      this.burst(target.x, target.y, '#fbcfe8', 8, 95);
+      sfx.shoot('prism');
+    } else if (t.type === 'barracks') {
+      this.projs.push({ kind: 'arrow', x: t.x, y: t.y, tx: target.x, ty: target.y, target, dmg: st.dmg, speed: 520, splash: 0, pierce: st.pierce, from: t, angle: t.angle });
+      // Deploy an allied Paladin Knight onto the target's road
+      const activeFromTower = this.knights.filter((k) => k.src?.id === t.id).length;
+      if (activeFromTower < 2 + Math.floor(t.tier / 2)) {
+        this.spawnKnightOnPath(this.paths[target.pathIdx], target.dist + 28, t.tier >= 2, t);
+      }
+      sfx.shoot('barracks');
     }
     return true;
   }
@@ -700,7 +786,7 @@ export class Game {
     this.time += dt;
     this.shake = Math.max(0, this.shake - dt);
 
-    for (const k of ['meteor', 'freeze', 'repair'] as const) this.cd[k] = Math.max(0, this.cd[k] - dt);
+    for (const k of ['meteor', 'freeze', 'repair', 'knights'] as const) this.cd[k] = Math.max(0, this.cd[k] - dt);
 
     // delayed actions
     for (let i = this.delayed.length - 1; i >= 0; i--) {
@@ -775,6 +861,37 @@ export class Game {
           this.onEnd();
         }
       } else this.placeOnPath(e);
+    }
+
+    // allied Vanguard Knights counter-marching along roads
+    for (let i = this.knights.length - 1; i >= 0; i--) {
+      const k = this.knights[i];
+      k.bob += dt * 7;
+      k.atkCd = Math.max(0, k.atkCd - dt);
+      let engaged: Enemy | null = null;
+      for (const e of this.enemies) {
+        if (e.dead || e.def.flying) continue;
+        if (Math.hypot(e.x - k.x, e.y - k.y) <= 24 + e.def.r * 0.5) {
+          engaged = e;
+          break;
+        }
+      }
+      if (engaged) {
+        engaged.slowT = Math.max(engaged.slowT, 0.45);
+        engaged.slowAmt = Math.max(engaged.slowAmt, 0.7);
+        if (k.atkCd <= 0) {
+          k.atkCd = 0.55;
+          this.hurt(engaged, k.dmg, 4, k.src);
+          k.hp -= engaged.def.dmg * (engaged.type === 'boss' ? 16 : 9);
+          this.burst((k.x + engaged.x) / 2, (k.y + engaged.y) / 2, '#fde047', 5, 80);
+        }
+      } else {
+        k.dist -= TILE * 1.15 * dt;
+        this.placeKnight(k);
+      }
+      if (k.hp <= 0 || k.dist <= 4) {
+        this.knights.splice(i, 1);
+      }
     }
 
     // towers
@@ -860,7 +977,8 @@ export class Game {
 
   /* --------------------------- rendering --------------------------- */
 
-  private renderBackground(): HTMLCanvasElement {
+  private renderBackground(): HTMLCanvasElement | null {
+    if (typeof document === 'undefined') return null;
     const cv = document.createElement('canvas');
     cv.width = W * SCALE;
     cv.height = H * SCALE;
@@ -954,7 +1072,7 @@ export class Game {
       const m = Math.min(1, this.shake * 3) * 5;
       ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
     }
-    ctx.drawImage(this.bg, 0, 0, W, H);
+    if (this.bg) ctx.drawImage(this.bg, 0, 0, W, H);
     const now = performance.now() / 1000;
 
     // spawn portals & exit
@@ -1024,10 +1142,11 @@ export class Game {
     // towers
     for (const t of this.towers) this.drawTower(ctx, t, now, t.id === this.selectedId);
 
-    // enemies: ground first (sorted by y), then flyers
+    // enemies & allied knights: ground first (sorted by y), then flyers
     const ground = this.enemies.filter((e) => !e.def.flying).sort((a, b) => a.y - b.y);
     const air = this.enemies.filter((e) => e.def.flying);
     for (const e of ground) this.drawEnemy(ctx, e);
+    for (const k of this.knights) this.drawKnight(ctx, k);
     for (const e of air) this.drawEnemy(ctx, e);
 
     // projectiles
@@ -1192,6 +1311,64 @@ export class Game {
       ctx.beginPath();
       ctx.arc(0, -6, pulse + 4, 0, Math.PI * 2);
       ctx.fill();
+    } else if (t.type === 'prism') {
+      ctx.rotate(now * 1.4);
+      ctx.fillStyle = '#831843';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(11, 0);
+      ctx.lineTo(0, 13);
+      ctx.lineTo(-11, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5 + t.recoil * 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (t.type === 'barracks') {
+      ctx.fillStyle = '#713f12';
+      ctx.fillRect(-10, -8, 20, 16);
+      ctx.fillStyle = def.color;
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.lineTo(9, -5);
+      ctx.lineTo(7, 8);
+      ctx.lineTo(0, 13);
+      ctx.lineTo(-7, 8);
+      ctx.lineTo(-9, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(-1.5, -7, 3, 14);
+      ctx.fillRect(-5, -2, 10, 3);
+    }
+    ctx.restore();
+  }
+
+  private drawKnight(ctx: CanvasRenderingContext2D, k: Knight) {
+    const bob = Math.sin(k.bob) * 2;
+    ctx.save();
+    ctx.translate(k.x, k.y + bob);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 11 - bob, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = k.elite ? '#facc15' : '#38bdf8';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, k.elite ? 11 : 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = k.elite ? '14px serif' : '12px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⚔️', 0, 0.5);
+    if (k.hp < k.maxHp) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-10, -16, 20, 3.5);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(-10, -16, 20 * Math.max(0, k.hp / k.maxHp), 3.5);
     }
     ctx.restore();
   }

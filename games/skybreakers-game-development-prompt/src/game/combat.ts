@@ -4,7 +4,7 @@ import { ARMORS, ITEMS, SPELLS, WEAPONS } from './data';
 import { fx } from './fx';
 import { at, box, cone, cyl, glow, grp, ico, sph, torus } from './gfx';
 import { sfx } from './audio';
-import { dmgMul, masteryLevel, spellMul, useStore } from './store';
+import { maxHp, dmgMul, masteryLevel, spellMul, useStore } from './store';
 import { G, input, rand, type Hostile, type Proj, clamp } from './runtime';
 import { groundAt } from './world';
 
@@ -134,6 +134,7 @@ export function castSpell(idx: number) {
     case 'lightning': { sfx('lightning'); let tp = new THREE.Vector3(); const t = p.lock && !p.lock.dead ? p.lock : aimAssist(origin, dir, 0.35, 45);
       if (t) tp.set(t.pos.x, t.pos.y, t.pos.z); else { tp.set(p.pos.x + dir.x * 14, 0, p.pos.z + dir.z * 14); tp.y = Math.max(groundAt(tp.x, tp.z, p.pos.y + 6), p.pos.y - 2); }
       fx.telegraph(tp, 4.5, 0.4, '#fff27a'); const tpc = tp.clone(); setTimeout(() => { if (!G.scene) return; fx.bolt(V1.set(tpc.x + rand(-3, 3), tpc.y + 60, tpc.z + rand(-3, 3)).clone(), tpc, '#fff6a0', 0.45); fx.pillar(tpc, 2.2, 40, '#fff6a0', 0.4); fx.explosion(tpc, 1.1, 'lightning'); sfx('lightning'); G.cam.shake = 0.35; areaDamage(V2.set(tpc.x, tpc.y + 1, tpc.z), 4.8, dmg, { elem: 'lightning', stun: 1, knock: 6, crit: false }); }, 400); break; }
+    case 'dawnward': p.hp = Math.min(maxHp(st), p.hp + 25); p.shield = Math.max(p.shield, 35); p.shieldT = 10; fx.shockwave(p.pos.clone(), 5, '#65ffd6', 0.7); sfx('earth'); break;
     case 'earth': sfx('earth'); p.shield = 70 + st.skills.spell * 8; p.shieldT = 12; fx.shockwave(V1.set(p.pos.x, p.pos.y + 0.3, p.pos.z), 5, '#c8a878', 0.6); fx.burst(V1.set(p.pos.x, p.pos.y + 0.5, p.pos.z), 20, '#b89868', 6, 0.7, 0.7, 10); break;
     case 'arcane': sfx('arcane'); { const c = new THREE.Vector3(p.pos.x, p.pos.y + 1, p.pos.z); fx.telegraph(V1.set(p.pos.x, p.pos.y, p.pos.z), 10, 0.5, '#c26bff'); setTimeout(() => { sfx('explosion'); fx.explosion(c, 2.2, 'arcane'); fx.shockwave(c.clone().setY(c.y - 0.5), 12, '#e8b0ff', 0.8); fx.pillar(c, 3, 25, '#c26bff', 0.6); G.cam.shake = 0.6; areaDamage(c, 10, dmg, { elem: 'arcane', knock: 14, stun: 0.8 }); }, 450); break; }
   }

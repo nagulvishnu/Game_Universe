@@ -324,6 +324,9 @@ export class Powers {
       case 'shadow_dragon': g.dragon.use(); break;
       case 'shadow_soldiers': this.summonShadowSoldiers(); break;
       case 'summon_beasts': this.summonShadowBeasts(); break;
+      case 'celestial_archons': this.summonCelestialArchons(); break;
+      case 'starfall_judgment': this.castStarfallJudgment(); break;
+      case 'genesis_sanctuary': this.createGenesisSanctuary(); break;
       case 'repel': {
         const c = P.center(V.clone());
         g.ents.blast(c, 110, 95, 40); g.debris.blast(c, 110, 90); g.scatter.damageSphere(c, 30); g.city.damageSphere(c, 20, 55, true);
@@ -466,6 +469,79 @@ export class Powers {
     g.audio.play('spawn');
     g.fx.shockwave(g.player.center(V.clone()), 20, 0xd080ff, 0.8, true, false);
     g.toast(`${count} shadow ${count === 1 ? 'beast' : 'beasts'} summoned`, '#d080ff');
+  }
+
+  summonCelestialArchons() {
+    const g = this.g;
+    const allies = g.ents.list.filter((e) => e.alive && e.d.summoned === 'archon');
+    const count = Math.min(4, 6 - allies.length);
+    if (count <= 0) { g.toast('Your Celestial Archon vanguard is already at full strength', '#ffd24d'); return; }
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const x = g.player.pos.x + Math.cos(angle) * 9;
+      const z = g.player.pos.z + Math.sin(angle) * 9;
+      const e = g.ents.spawnNPC(x, z, false, g.terrain.heightAt(x, z));
+      e.d.summoned = 'archon';
+      e.d.summonAngle = angle;
+      e.d.summonAttackT = rand(0, 0.6);
+      e.state = 'walk';
+      e.mode = 'free';
+      e.goal = null;
+      e.obj.scale.multiplyScalar(1.45);
+      e.obj.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        const tinted = materials.map((material) => {
+          const clone = material.clone();
+          if (clone instanceof THREE.MeshStandardMaterial) {
+            clone.color.setHex(0xffe27a);
+            clone.emissive.setHex(0xff9a00);
+            clone.emissiveIntensity = 0.85;
+          }
+          return clone;
+        });
+        object.material = Array.isArray(object.material) ? tinted : tinted[0];
+      });
+    }
+    g.audio.play('spawn');
+    g.fx.shockwave(g.player.center(V.clone()), 22, 0xffd24d, 0.9, true, true);
+    g.toast(`${count} Celestial ${count === 1 ? 'Archon' : 'Archons'} descended`, '#ffd24d');
+  }
+
+  castStarfallJudgment() {
+    const g = this.g, target = this.groundPt().clone();
+    const skyOrigin = target.clone().add(new THREE.Vector3(0, 140, 0));
+    g.disasters.spears(skyOrigin, target, PAL.gold);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const ringPt = target.clone().add(new THREE.Vector3(Math.cos(a) * 22, 0, Math.sin(a) * 22));
+      g.disasters.sword(ringPt, PAL.gold);
+    }
+    g.explode(target.clone().setY(target.y + 2), 36, { force: 60, crater: 0.6, pal: PAL.gold, sound: true, big: true });
+    g.shake(0.8);
+    g.toast('Starfall Judgment unleashed', '#ffe27a');
+  }
+
+  createGenesisSanctuary() {
+    const g = this.g, A = g.aim;
+    if (A.hit === 'sky') { g.toast('Aim at dry ground to raise a Genesis Sanctuary', '#7dffd0'); return; }
+    const c = A.point.clone();
+    if (g.terrain.heightAt(c.x, c.z) < 1) { g.toast('Genesis Sanctuary requires dry land', '#7dffd0'); return; }
+    g.city.addBuilding('temple', c.x, c.z, { flatten: true, color: 0xf5e6c4 });
+    for (const sx of [-28, 28]) {
+      g.city.addBuilding('obelisk', c.x + sx, c.z + 18, { w: 5, h: 24, flatten: true, color: 0xffe27a });
+    }
+    g.scatter.plantForest(c.x, c.z, 75, 12);
+    for (let i = 0; i < 10; i++) {
+      const e = g.ents.spawnNPC(c.x + rand(-24, 24), c.z + rand(-24, 24), false);
+      e.d.center = new THREE.Vector3(c.x, 0, c.z);
+      e.state = 'cheer';
+      e.stateT = rand(4, 7);
+    }
+    g.villagesAdded(c);
+    g.audio.play('spawn');
+    g.fx.shockwave(c, 85, 0x7dffd0, 1.2, true, true);
+    g.toast('Genesis Sanctuary consecrated — Temple, Twin Obelisks & 10 Disciples', '#7dffd0');
   }
 
   // ---- nova ----

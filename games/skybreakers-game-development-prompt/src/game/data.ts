@@ -43,6 +43,7 @@ export const CAPPED = ['wood', 'stone', 'iron', 'crystal', 'essence', 'fragment'
 
 export interface WeaponDef { id: string; name: string; icon: string; kind: 'melee' | 'ranged' | 'magic'; dmg: number; heavy: number; range: number; arc: number; cd: number; combo: number; color: string; desc: string; reqLevel: number }
 export const WEAPONS: Record<string, WeaponDef> = {
+  glaive: { id: 'glaive', name: 'Dawnwarden Glaive', icon: '🔱', kind: 'melee', dmg: 21, heavy: 2.3, range: 4.8, arc: 2.5, cd: 0.58, combo: 3, color: '#65ffd6', desc: 'A crystal-edged sweeping polearm forged at the observatory.', reqLevel: 3 },
   sword: { id: 'sword', name: 'Skyforged Sword', icon: '🗡️', kind: 'melee', dmg: 15, heavy: 2.2, range: 3.4, arc: 2.1, cd: 0.42, combo: 3, color: '#cfe8ff', desc: 'Balanced blade with a 3-hit combo.', reqLevel: 1 },
   dual: { id: 'dual', name: 'Twin Zephyrs', icon: '⚔️', kind: 'melee', dmg: 9, heavy: 2.0, range: 2.9, arc: 2.4, cd: 0.26, combo: 4, color: '#8ff7ff', desc: 'Dual blades — blistering 4-hit combos.', reqLevel: 2 },
   greatsword: { id: 'greatsword', name: 'Colossus Edge', icon: '🪓', kind: 'melee', dmg: 30, heavy: 2.0, range: 4.3, arc: 2.6, cd: 0.8, combo: 2, color: '#ffd27a', desc: 'Slow, devastating arcs. Heavy knockback.', reqLevel: 4 },
@@ -50,7 +51,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
   staff: { id: 'staff', name: 'Aether Staff', icon: '🪄', kind: 'magic', dmg: 11, heavy: 3.0, range: 40, arc: 0, cd: 0.45, combo: 1, color: '#d89bff', desc: 'Arcane bolts; +30% spell power.', reqLevel: 3 },
   spear: { id: 'spear', name: 'Stormspear', icon: '🔱', kind: 'melee', dmg: 17, heavy: 2.1, range: 5.2, arc: 0.9, cd: 0.5, combo: 2, color: '#ffe36e', desc: 'Long reach thrusts through lines of foes.', reqLevel: 2 },
 };
-export const WEAPON_ORDER = ['sword', 'dual', 'greatsword', 'bow', 'staff', 'spear'];
+export const WEAPON_ORDER = ['sword', 'dual', 'greatsword', 'bow', 'staff', 'spear', 'glaive'];
 
 export interface SpellDef { id: string; name: string; icon: string; cost: number; cd: number; dmg: number; color: string; reqLevel: number; desc: string }
 export const SPELLS: SpellDef[] = [
@@ -60,6 +61,7 @@ export const SPELLS: SpellDef[] = [
   { id: 'lightning', name: 'Lightning Strike', icon: '⚡', cost: 28, cd: 7, dmg: 55, color: '#fff27a', reqLevel: 4, desc: 'Calls a bolt on your target area.' },
   { id: 'earth', name: 'Earth Shield', icon: '🛡️', cost: 25, cd: 14, dmg: 0, color: '#b89868', reqLevel: 5, desc: 'Stone barrier absorbs 70 damage.' },
   { id: 'arcane', name: 'Arcane Explosion', icon: '💥', cost: 40, cd: 13, dmg: 70, color: '#c26bff', reqLevel: 7, desc: 'Massive blast around you.' },
+  { id: 'dawnward', name: 'Dawnward', icon: '🌅', cost: 28, cd: 18, dmg: 0, color: '#65ffd6', reqLevel: 3, desc: 'Restore 25 health and gain a 35-point ward. [7]' },
 ];
 
 export interface EnemyDef { id: string; name: string; hp: number; dmg: number; speed: number; detect: number; atkRange: number; atkCd: number; windup: number; flying: boolean; xp: number; r: number; ai: 'melee' | 'lunge' | 'ranged' | 'slam' | 'swoop' | 'blink' | 'flee'; loot: [string, number, number, number][]; color: string; scale: number }
@@ -144,6 +146,7 @@ export const KINGDOM_UPGRADES = [
 
 export interface Recipe { id: string; qty: number; cat: 'Materials' | 'Weapons' | 'Armor' | 'Potions' | 'Airship Parts' | 'Magic Items'; cost: Record<string, number>; station?: string; level?: number }
 export const RECIPES: Recipe[] = [
+  { id: 'w:glaive', qty: 1, cat: 'Weapons', cost: { ingot: 4, crystal: 5, gold: 100 }, level: 3 },
   { id: 'plank', qty: 2, cat: 'Materials', cost: { wood: 3 } },
   { id: 'brick', qty: 2, cat: 'Materials', cost: { stone: 3 } },
   { id: 'ingot', qty: 1, cat: 'Materials', cost: { iron: 3, wood: 1 } },
@@ -182,6 +185,7 @@ export const SHOP_BUY = ['hp_potion', 'mp_potion', 'sp_potion', 'food', 'wood', 
 export interface Objective { label: string; key: string; n: number }
 export interface QuestDef { id: string; title: string; cat: 'Main Story' | 'Exploration' | 'Hunting' | 'Gathering' | 'Airship' | 'Kingdom' | 'Boss'; giver: string; level: number; requires: string[]; desc: string; offer: string; ready: string; done: string; objs: Objective[]; xp: number; rewards: [string, number][]; onAccept?: string }
 export const QUESTS: QuestDef[] = [
+  { id: 'dawn_oath', title: 'The Dawnwarden Oath', cat: 'Exploration', giver: 'vesper', level: 3, requires: [], desc: 'Reach Aegis Observatory northeast of Haven and restore its crystal lantern.', offer: 'Accept the oath, skyfarer. My lantern wisp will follow you on foot, mending your wounds every eight seconds. Bring five crystals so we may relight the observatory.', ready: 'The lantern burns again. The old sky remembers your kindness.', done: 'Our light travels with you.', objs: [{ label: 'Gather crystals for the beacon', key: 'have:crystal', n: 5 }], xp: 450, rewards: [['essence', 5], ['gold', 180]] },
   { id: 'main_1', title: 'A Fallen Sky', cat: 'Main Story', giver: 'maren', level: 1, requires: [], desc: 'Elder Maren speaks of a wrecked airship at the Old Dock.', offer: "Child of the sky... Aetheria once stood whole. Then came the Shattering, and every kingdom fell apart into drifting stone. They say an airship rests at the Old Dock east of the village. Go — see if she still has the will to fly.", ready: 'You found it? Then the sky remembers us after all.', done: 'Take what you need. The world is waiting.', objs: [{ label: 'Find the airship at the Old Dock', key: 'reach:oldDock', n: 1 }], xp: 40, rewards: [['wood', 5]] },
   { id: 'main_2', title: 'Mending the Skiff', cat: 'Main Story', giver: 'maren', level: 1, requires: ['main_1'], desc: 'Gather materials and repair the Sky Scout.', offer: 'The Scout is battered. Gather 10 wood and 4 iron (chop trees, mine ore — press E near them), then repair her at the dock.', ready: 'She flies again! Remember: Space ascends, C descends, Shift boosts.', done: 'Fly safe, explorer.', objs: [{ label: 'Gather wood', key: 'have:wood', n: 10 }, { label: 'Gather iron', key: 'have:iron', n: 4 }, { label: 'Repair the airship (E at dock)', key: 'count:repair', n: 1 }], xp: 90, rewards: [['gold', 50], ['fuel_cell', 1]] },
   { id: 'main_3', title: 'First Flight', cat: 'Main Story', giver: 'maren', level: 1, requires: ['main_2'], desc: 'Fly east to Haven Isle.', offer: 'East of here lies Haven Isle, a quiet, flat island. It could be the seed of a new kingdom. Fly there and land.', ready: 'Haven Isle... a good omen.', done: 'Steward Pip is camped there to help you build.', objs: [{ label: 'Reach Haven Isle', key: 'reach:haven', n: 1 }], xp: 120, rewards: [['gold', 100], ['plank', 6]] },
@@ -210,6 +214,7 @@ export const QUESTS: QuestDef[] = [
 
 export interface NpcDef { id: string; name: string; role: 'Elder' | 'Blacksmith' | 'Merchant' | 'Farmer' | 'Explorer' | 'Guard' | 'Builder' | 'Keeper'; island: string; lx: number; lz: number; color: string; lines: string[]; shop?: boolean }
 export const NPCS: NpcDef[] = [
+  { id: 'vesper', name: 'Vesper the Dawnwarden', role: 'Keeper', island: 'aegis', lx: 0, lz: 0, color: '#65ffd6', lines: ['The stars did not abandon us. We forgot how to read them.', 'Learn Dawnward [7]. Your lantern wisp will mend wounds after you accept my oath.'] },
   { id: 'maren', name: 'Elder Maren', role: 'Elder', island: 'verdant', lx: -8, lz: 14, color: '#7a5aa8', lines: ['The sky was once whole, child.', 'Aetheria... I still dream of its bells.'] },
   { id: 'brom', name: 'Brom the Smith', role: 'Blacksmith', island: 'verdant', lx: -20, lz: 26, color: '#a35a3a', lines: ['Iron sings when struck right.', 'Need parts? Craft them yourself — press U.'] },
   { id: 'lira', name: 'Lira the Merchant', role: 'Merchant', island: 'verdant', lx: 4, lz: 28, color: '#d49a2a', lines: ['Best prices in the clouds!', 'Everything has a price.'], shop: true },

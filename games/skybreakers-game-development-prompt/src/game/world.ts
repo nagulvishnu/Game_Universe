@@ -8,6 +8,7 @@ export interface IslandDef { id: string; name: string; biome: Biome; x: number; 
 
 const mk = (o: Partial<IslandDef> & Pick<IslandDef, 'id' | 'name' | 'biome' | 'x' | 'y' | 'z' | 'r' | 'seed'>): IslandDef => ({ minLevel: 1, amp: 3, flats: [], rivers: [], falls: [], blurb: '', ...o });
 export const ISLANDS: IslandDef[] = [
+  mk({ id: 'aegis', name: 'Aegis Observatory', biome: 'celestial', x: 360, y: 90, z: -200, r: 48, seed: 107, amp: 2, minLevel: 3, blurb: 'The Dawnwardens charted the Shattering here. Their lanterns still call to lost travelers.', flats: [{ x: 0, z: 0, r: 24 }] }),
   mk({ id: 'verdant', name: 'Verdant Landing', biome: 'emerald', x: 0, y: 0, z: 0, r: 95, seed: 3, amp: 4, blurb: 'Emerald Islands — forests, lakes and the village of Dewmere.',
     flats: [{ x: 0, z: 22, r: 28 }, { x: 64, z: 18, r: 16 }, { x: 28, z: -45, r: 18 }, { x: 30, z: 55, r: 13 }, { x: -45, z: -30, r: 16, h: -3.4 }], pond: { x: -45, z: -30, r: 16, h: -1.1 } }),
   mk({ id: 'haven', name: 'Haven Isle', biome: 'emerald', x: 205, y: 10, z: -60, r: 62, seed: 11, amp: 1.2, buildable: true, blurb: 'A calm, flat island — the perfect seat for your kingdom.', flats: [{ x: 0, z: 0, r: 40 }, { x: -10, z: 30, r: 10 }] }),
@@ -120,6 +121,7 @@ function generate() {
   // Verdant Landing
   [[-14, 14, 0.5], [14, 16, -0.4], [-24, 32, 0.2], [20, 34, -0.2], [-34, 18, 1.2], [26, 8, -1], [10, 42, 0]].forEach(([x, z, r]) => struct('house', 'verdant', x, z, r));
   struct('smithy', 'verdant', -20, 22, 0.3); struct('stall', 'verdant', 4, 24, 0); struct('stall', 'verdant', 9, 26, 0.2); struct('stall', 'verdant', -2, 26, -0.2);
+  struct('temple', 'aegis', 0, -10, 0, 1.2); struct('tower', 'aegis', 15, 6, 0, 0.8);
   struct('dock', 'verdant', 64, 18, 0, 1); struct('shipyard', 'verdant', 56, 8, 0.3);
   struct('temple', 'verdant', 28, -45, 0.4, 0.8); struct('camp', 'verdant', 30, 55, 0); struct('tent', 'verdant', 26, 52, 0.5); struct('tent', 'verdant', 34, 58, -0.4); struct('tent', 'verdant', 36, 50, 1.2);
   struct('tower', 'verdant', -62, 14, 0.3, 0.9);

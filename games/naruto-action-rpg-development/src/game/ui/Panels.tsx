@@ -41,6 +41,7 @@ export function StatusPanel() {
   const collected = COLLECTIBLES.filter((x) => !x.mission);
   return (
     <Frame title="Character Status" tab="status">
+      <details className="mb-4 border border-emerald-300/30 bg-emerald-950/40 p-3"><summary className="cursor-pointer font-bold text-emerald-200">Field Chronicle — The Moonseal Oath</summary><p className="mt-2 text-sm">North of Konoha, six moon gates protect a forgotten chakra seal. Find Ayame at (0, −150) after reaching Genin level 3. Team 7 can join the sanctuary defense; Sakura prioritizes healing wounded squad leaders. Earn a chakra saber and seek the Warden Mantle at Tenten’s shop.</p></details>
       <div className="grid gap-5 md:grid-cols-3">
         <div>
           <div className="mb-3 flex h-40 items-center justify-center text-7xl" style={{ background: `linear-gradient(135deg, ${ch.color}66, #0a0e28)`, border: `2px solid ${ch.color}` }}>🥷</div>

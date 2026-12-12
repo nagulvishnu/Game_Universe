@@ -565,6 +565,7 @@ class Clone implements Entity {
 /* ---------------------------------------------------------------- summon */
 
 class Summon implements Entity {
+  private supportCd = 2000;
   private g: Phaser.GameObjects.Graphics;
   private life: number;
   private t = 0;
@@ -584,6 +585,15 @@ class Summon implements Entity {
   update(dt: number): boolean {
     this.t += dt;
     this.life -= dt;
+    if (this.owner.defeated) return false;
+    if (this.def.id === 'sum_dawn_sentry') {
+      this.supportCd -= dt;
+      if (this.supportCd <= 0) {
+        this.supportCd += 2000;
+        this.owner.heal(3 + this.cfg.level);
+        this.w.effects.ring(this.owner.x, this.owner.centerY(), 0x69ffda, 48, 400, 2);
+      }
+    }
     if (this.life <= 0) {
       this.w.effects.burst(this.x, this.y, this.def.color, 16, 240);
       return false;

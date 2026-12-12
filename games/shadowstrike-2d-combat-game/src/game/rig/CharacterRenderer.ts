@@ -334,7 +334,6 @@ export function drawShadowWarrior(
   // Obi Sash / Belt with Knot & Dangling Tails
   const obiH = 6 * s;
   const obiL = vOffset(sk.hip, torsoPerp, -9.5 * s);
-  const obiR = vOffset(sk.hip, torsoPerp, 9.5 * s);
   g.fillStyle(0x181a24, style.alpha);
   g.fillRoundedRect(obiL.x, obiL.y - obiH * 0.5, 19 * s, obiH, 2 * s);
   g.lineStyle(1.4 * s, style.outline, style.alpha * 0.9);
@@ -353,7 +352,7 @@ export function drawShadowWarrior(
   g.strokePath();
 
   // Shoulder Pauldrons (Spike or tiered plate)
-  const drawPauldron = (sh: Joint, facingSide: number) => {
+  const drawPauldron = (sh: Joint, _facingSide: number) => {
     const pW = (fId === 'raze' ? 14 : 11) * s;
     const pH = (fId === 'raze' ? 16 : 10) * s;
     g.fillStyle(armorCol, style.alpha);
@@ -571,7 +570,7 @@ function drawMaskEnhanced(g: G, sk: Skeleton, m: EquipmentDef, s: number, alpha:
   }
 }
 
-function drawHeadgearEnhanced(g: G, sk: Skeleton, h: EquipmentDef, s: number, alpha: number, rimCol: number) {
+function drawHeadgearEnhanced(g: G, sk: Skeleton, h: EquipmentDef, s: number, alpha: number, _rimCol: number) {
   const { x, y } = sk.head;
   switch (h.style) {
     case 'hood':

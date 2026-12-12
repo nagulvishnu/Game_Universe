@@ -196,6 +196,20 @@ export class Game {
     this.audio.init(); hud.set({ started: true }); this.lock();
     this.toast('Your divine war begins. Challenge a rival god to claim their region and powers.', '#ffd24d');
   }
+  unlockAllPowers() {
+    const allIds = POWERS.map((p) => p.id);
+    hud.set({ unlockedPowers: allIds });
+    this.audio.play('transform');
+    this.toast(`Omnipotence awakened — all ${allIds.length} divine powers unlocked!`, '#ffe27a');
+  }
+  startOmnipotent() {
+    this.audio.init();
+    const allIds = POWERS.map((p) => p.id);
+    hud.set({ started: true, unlockedPowers: allIds });
+    this.setForm('celestial');
+    this.lock();
+    this.toast(`Omnipotence Mode: all ${allIds.length} divine powers unlocked from the first second!`, '#ffe27a');
+  }
   saveState() {
     const state = hud.get();
     const save: GameSave = {

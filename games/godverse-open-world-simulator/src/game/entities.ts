@@ -489,9 +489,10 @@ export class Entities {
       e.heading = angleLerp(e.heading, Math.atan2(dx, dz), 1 - Math.exp(-dt * 5));
       e.d.summonAttackT = (e.d.summonAttackT ?? 0) - dt;
       if (e.d.summonAttackT <= 0) {
-        e.d.summonAttackT = e.kind === 'animal' ? 1.3 : 1.05;
-        g.godWars.damageRival(e.kind === 'animal' ? 9 : 6);
-        g.fx.flash(rival.humanoid.root.position.clone().add(new THREE.Vector3(0, 5, 0)), 0xb58aff, 4, 70);
+        const isArchon = e.d.summoned === 'archon';
+        e.d.summonAttackT = isArchon ? 0.95 : e.kind === 'animal' ? 1.3 : 1.05;
+        g.godWars.damageRival(isArchon ? 18 : e.kind === 'animal' ? 9 : 6);
+        g.fx.flash(rival.humanoid.root.position.clone().add(new THREE.Vector3(0, 5, 0)), isArchon ? 0xffd24d : 0xb58aff, isArchon ? 7 : 4, 80);
       }
     } else {
       const offsetAngle = e.d.summonAngle as number;

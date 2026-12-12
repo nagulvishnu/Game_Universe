@@ -115,12 +115,17 @@ export function MainMenu() {
         ))}
       </div>
 
+      <details className="absolute bottom-3 left-3 z-30 max-w-sm rounded-xl border border-emerald-300/30 bg-slate-950/95 p-3 text-xs text-slate-200">
+        <summary className="cursor-pointer font-bold text-emerald-200">Dawnkeeper Chronicle & Field Guide</summary>
+        <p className="mt-2">Before the Void Dojo fell, the Dawnkeepers sealed their weapons within Eclipse Citadel. Its aurora still lights the last oath: no shadow fights alone.</p>
+        <p className="mt-2">Unlock the Dawnkeeper Glaive at level 3 for sweeping midrange pressure. Equip the Dawnkeeper Sentry summon for ranged support and a healing pulse every two seconds. Its brief lifetime and long cooldown reward careful timing.</p>
+      </details>
       {/* ------------------------------------------------- hero stage --- */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col lg:min-h-0">
         {/* logo */}
         <div className="ss-fade pointer-events-none absolute left-6 top-6 z-20 select-none">
           <h1 className="ss-wordmark text-[clamp(2.8rem,5.6vw,4.8rem)]">SHADOWSTRIKE</h1>
-          <p className="mt-1.5 text-[9px] font-bold tracking-[3.5px] text-[#8a91b4]">NEON SHADOW COMBAT</p>
+          <p className="mt-1.5 text-[9px] font-bold tracking-[3.5px] text-[#8a91b4]">v2.0 • DAWNKEEPER CHRONICLES</p>
         </div>
 
         {/* hero character */}

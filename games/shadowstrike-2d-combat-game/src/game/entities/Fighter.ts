@@ -740,7 +740,7 @@ export class Fighter {
     const g = this.gfx;
     g.clear();
     const flashT = this.flash > 0 ? this.flash / 140 : 0;
-    const arena = (this.scene as any)?.arena ?? null;
+    const arena = (this.container.scene as Phaser.Scene & { arena?: import('../../data/arenas').ArenaDef })?.arena ?? null;
     this.contrastStyle = this.contrastTracker.evaluate(
       arena,
       this.x,

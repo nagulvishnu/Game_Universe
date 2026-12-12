@@ -43,7 +43,7 @@ describe('ui smoke', () => {
     const html = renderToString(createElement(MainMenu));
     has(html, 'SHADOWSTRIKE');
     has(html, 'QUICK FIGHT');
-    has(html, 'NEON SHADOW COMBAT');
+    has(html, 'DAWNKEEPER CHRONICLES');
     has(html, 'A SHADOW STRIKES. A LEGEND RISES.');
   });
 

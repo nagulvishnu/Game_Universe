@@ -863,12 +863,12 @@
     {
       "id": "godverse",
       "title": "Godverse: God-Mode Open World",
-      "description": "Every power unlocked from the first second — fly, boost and reshape an entire open world as an all-powerful god.",
+      "description": "3D open-world god simulator with 54 divine powers, 7 celestial forms, 5 rival gods, Celestial Archon & Shadow Dragon summons, planet-scale terraforming, time reversal, and instant Omnipotence or Pantheon Conquest modes.",
       "genre": "Open World",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Open World",
         "Sandbox",
@@ -881,7 +881,8 @@
         "Space",
         "Shift",
         "Q",
-        "Tab"
+        "Tab",
+        "1-7"
       ],
       "featured": false,
       "status": "playable",
@@ -897,21 +898,26 @@
     {
       "id": "bastion-defense",
       "title": "Bastion Defense",
-      "description": "A multi-level strategy tower defence. Place and upgrade five tower types, set their targeting, sell and retool, and control the wave speed as the siege escalates.",
+      "description": "Multi-level tactical tower defense across 15 campaign maps and 7 biomes. Command 7 upgradable tower classes including Solar Prisms and Paladin Garrisons, rally allied Vanguard Knights down the lanes, and unleash Commander abilities.",
       "genre": "Strategy",
       "category": "2D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "0.1.0",
+      "version": "2.0.0",
       "tags": [
         "Tower Defense",
         "Strategy",
         "Waves",
-        "Upgrades"
+        "Upgrades",
+        "Knights"
       ],
       "controls": [
-        "1-5",
+        "1-7",
         "Space",
+        "Q",
+        "W",
+        "E",
+        "R",
         "U",
         "S",
         "T",
@@ -931,12 +937,12 @@
     {
       "id": "naruto-shinobi-legacy",
       "title": "Naruto: Shinobi Legacy",
-      "description": "Step into the shinobi world — fight with light and heavy attacks, charge chakra, and unleash specials and ultimates.",
+      "description": "Will of Fire v2: seven shinobi, new elemental techniques, Moonseal Sanctuary squad missions, legendary equipment and a field chronicle.",
       "genre": "Action",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Anime",
         "Ninja",
@@ -970,7 +976,7 @@
       "category": "2D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Fighting",
         "Stickman",
@@ -1006,7 +1012,7 @@
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tags": [
         "Adventure",
         "Open World",

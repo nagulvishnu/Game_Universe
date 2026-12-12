@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./";
 
 :root { --gold:#e8c46a; --gold2:#a9822c; --cyan:#5ae6ff; --violet:#a46bff; --navy:#070c24; --navy2:#0d1740; }
 html, body, #root { height: 100%; margin: 0; background: #02030a; overflow: hidden; overscroll-behavior: none; touch-action: none; }

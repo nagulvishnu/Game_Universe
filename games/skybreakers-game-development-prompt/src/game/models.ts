@@ -37,6 +37,7 @@ export function buildWeapon(id: string, color = '#cfe8ff') {
     case 'sword': g.add(hilt(), blade(0.95, 0.11)); break;
     case 'dual': g.add(hilt(0.22), blade(0.6, 0.09)); break;
     case 'greatsword': g.add(cyl(0.04, 0.04, 0.55, '#4a2e1c', [0, 0.05, 0]), box(0.5, 0.08, 0.12, gold, [0, 0.35, 0], { metal: 0.6 }), blade(1.7, 0.26, color)); break;
+    case 'glaive': g.add(cyl(0.04, 0.04, 2.3, '#3b5a60', [0, 0.65, 0]), at(blade(0.7, 0.2, '#65ffd6'), 0, 1.7, 0), torus(0.16, 0.035, gold, [0, 1.8, 0]), glow('#65ffd6', 0.7, [0, 2.3, 0])); break;
     case 'spear': g.add(cyl(0.035, 0.035, 2.4, '#7a5a3a', [0, 0.7, 0]), cone(0.1, 0.5, color, [0, 2.15, 0], { metal: 0.7, em: color, ei: 0.35 }, 4), box(0.25, 0.04, 0.04, gold, [0, 1.9, 0]), at(grp(box(0.02, 0.4, 0.15, '#d94a4a')), 0, 1.75, 0)); break;
     case 'staff': g.add(cyl(0.04, 0.05, 1.8, '#6a4a8a', [0, 0.5, 0]), torus(0.13, 0.03, gold, [0, 1.5, 0], { metal: 0.6 }), sph(0.1, color, [0, 1.5, 0], { em: color, ei: 2 }), glow(color, 0.9, [0, 1.5, 0])); break;
     case 'bow': { const b = new THREE.Group(); b.add(torus(0.55, 0.035, '#8a5a34', [0, 0, 0], undefined, [0, 0, -Math.PI / 2], Math.PI), box(0.012, 1.1, 0.012, '#f0f0e0', [0, 0, 0])); b.rotation.y = -Math.PI / 2; g.add(b); break; }

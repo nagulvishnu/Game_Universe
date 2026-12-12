@@ -26,6 +26,15 @@ export interface ArenaDef {
 }
 
 export const ARENAS: ArenaDef[] = [
+  { id: 'eclipse_citadel', name: 'Eclipse Citadel', description: 'The last sanctuary of the Dawnkeepers. Duel under aurora-lit arches where the first shadows learned to fight.',
+    floorY: 600, leftBound: 60, rightBound: 1220, skyTop: 0x061e28, skyBottom: 0x21334c, accent: 0x69ffda, floorColor: 0x112b35,
+    particle: { color: 0x8affdc, count: 65, speed: 20, kind: 'mote' },
+    layers: [
+      { parallax: 0.05, kind: 'sky', color: 0x061621, alt: 0x123a40, alpha: 1 },
+      { parallax: 0.16, kind: 'mountains', color: 0x15303c, alt: 0x285463, alpha: 0.95 },
+      { parallax: 0.38, kind: 'arches', color: 0x245563, alt: 0x3e7980, alpha: 0.8 },
+      { parallax: 0.6, kind: 'runes', color: 0x69ffda, alt: 0xd2fff1, alpha: 0.6 },
+    ] },
   {
     id: 'void_dojo',
     name: 'Void Dojo',

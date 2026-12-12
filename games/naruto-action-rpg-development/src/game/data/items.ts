@@ -9,6 +9,8 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'kunai', name: 'Kunai', desc: 'Throwing ninja tool (Z). Quick ranged damage.', icon: '🗡️', type: 'tool', price: 6, rarity: 'common' }),
   I({ id: 'xpScroll', name: 'Technique Scroll', desc: 'Study it to gain 160 XP.', icon: '📜', type: 'scroll', price: 150, rarity: 'uncommon', use: { xp: 160 } }),
   I({ id: 'focusScroll', name: 'Focus Scroll', desc: '+30% jutsu damage for 90 seconds.', icon: '📃', type: 'scroll', price: 180, rarity: 'uncommon', use: { jutsuBuff: 0.3 } }),
+  I({ id: 'moonBlade', name: 'Moonseal Chakra Saber', desc: 'A sanctuary-forged blade that conducts wind chakra.', icon: '⚔️', type: 'weapon', price: 1800, rarity: 'epic', stats: { atk: 18, chakra: 25 } }),
+  I({ id: 'wardenMantle', name: 'Sanctuary Warden Mantle', desc: 'Protective robes from the forgotten seal keepers.', icon: '🥋', type: 'armor', price: 1600, rarity: 'epic', stats: { def: 12, hp: 90 } }),
   // Equipment
   I({ id: 'academyKunai', name: 'Academy Kunai', desc: 'A standard issue kunai.', icon: '🔪', type: 'weapon', price: 0, rarity: 'common', stats: { atk: 2 } }),
   I({ id: 'steelKunai', name: 'Steel Fang Kunai', desc: 'Balanced steel kunai.', icon: '🔪', type: 'weapon', price: 320, rarity: 'uncommon', stats: { atk: 5 } }),

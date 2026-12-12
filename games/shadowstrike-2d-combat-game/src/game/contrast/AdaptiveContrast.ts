@@ -77,9 +77,9 @@ export class ContrastTracker {
    */
   evaluate(
     arena: ArenaDef | null,
-    x: number,
+    _x: number,
     y: number,
-    baseBodyColor: number,
+    _baseBodyColor: number,
     baseEyeColor: number,
     baseAuraColor: number,
     dt = 16

@@ -28,6 +28,7 @@ const E = (
 ): EquipmentDef => ({ id, name, slot, rarity, description, color, glow, style, unlock: { level, cost }, mods });
 
 export const EQUIPMENT: EquipmentDef[] = [
+  E('aura_dawn', 'Dawnkeeper Aurora', 'aura', 'rare', 'flame', 0x69ffda, 0xc8fff1, 'The sanctuary oath made visible. A ward against the void.', 3, 700, { guard: 5 }),
   // ----- head (6)
   E('head_none', 'Bare', 'head', 'common', 'none', 0x000000, 0x000000, 'No headgear.', 1, 0),
   E('head_hood', 'Shade Hood', 'head', 'common', 'hood', 0x1a1a24, 0x5a4aff, 'A drawn hood of woven night.', 1, 0),

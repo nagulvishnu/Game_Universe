@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./";
 
 :root { --orange: #ff8a1a; --navy: #0d1230; --blue: #2f7bff; --gold: #ffd24a; --red: #e03a2a; --ink: #05070f; }
 html, body, #root { height: 100%; margin: 0; background: var(--ink); overflow: hidden; font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; color: #f4f1ea; user-select: none; -webkit-user-select: none; }

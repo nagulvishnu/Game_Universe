@@ -59,6 +59,11 @@ export function updateAllies(dt: number) {
     if (a.kind === 'clone') { a.life -= dt; if (a.life <= 0) { burst(a.pos.x, 1, a.pos.z, { n: 14, color: '#ffffff', speed: 3.5, life: 0.5, size: 0.4 }); rt.allies.splice(i, 1); removed = true; continue; } }
     a.atkCd -= dt; a.spCd -= dt; a.pose.t += dt; a.pose.form = 'base';
     if (a.pose.flash > 0) a.pose.flash = Math.max(0, a.pose.flash - dt * 5);
+    if (a.charId === 'sakura' && a.kind === 'companion' && a.spCd <= 0 && p.hp < p.stats.maxHp * 0.65) {
+      p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.16); a.spCd = 12;
+      ring(p.pos.x, 0.3, p.pos.z, { color: '#7cffb0', r1: 3.5, life: 0.7 });
+      floater(p.pos.x, 2.7, p.pos.z, 'Squad heal', '#7cffb0');
+    }
     if (a.target && (a.target.state === 'dead' || a.target.vanish > 0.3)) a.target = null;
     if (a.kind !== 'escort' && (!a.target || Math.random() < dt * 0.8)) a.target = pickTarget(a) ?? a.target;
     const dpx = p.pos.x - a.pos.x, dpz = p.pos.z - a.pos.z; const dp = Math.hypot(dpx, dpz);

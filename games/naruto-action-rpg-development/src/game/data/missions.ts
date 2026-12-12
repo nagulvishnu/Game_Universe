@@ -17,6 +17,16 @@ const PLAN = (chapter: number, id: string, name: string, summary: string): Missi
 });
 
 export const MISSIONS: MissionDef[] = [
+  { id: 'moonseal_patrol', name: 'Moonseal Sanctuary — Squad Oath', kind: 'side', status: 'playable', giver: 'sealkeeper', minRank: 1, minLevel: 3, zone: 'wilds',
+    summary: 'Team 7 joins a defense of the forgotten Moonseal Sanctuary north of Konoha. Earn the Moonseal Chakra Saber.',
+    offer: [{ speaker: 'Ayame', text: 'Rogue seal hunters have followed the old road north. Stand with Team 7 beneath the moon gates.' }],
+    stages: [
+      { objectives: [{ type: 'reach', pos: [0, -150], radius: 12, label: 'Rally at Moonseal Sanctuary (north of Konoha)' }], companions: ['sasuke', 'sakura'] },
+      { objectives: [{ type: 'kill', tag: 'moonseal', count: 5, label: 'Repel the seal hunters with your squad' }], spawn: [{ def: 'rogue', pos: [0, -165], count: 3, spread: 8, tag: 'moonseal', lv: 4 }, { def: 'fireNin', pos: [12, -155], count: 2, spread: 6, tag: 'moonseal', lv: 4 }], hint: 'Sakura can restore health when you are hurt. Prioritize the ranged fire shinobi.' },
+      { objectives: [{ type: 'talk', npc: 'sealkeeper', label: 'Report to Ayame' }], clearCompanions: true }
+    ], outro: [{ speaker: 'Ayame', text: 'The seal endures because you trusted each other. Carry this blade as a reminder of that oath.' }],
+    rewards: { xp: 850, ryo: 800, items: [['moonBlade', 1]], flag: 'moonsealSaved' }, checkpoint: [0, -130]
+  },
   // ------------------------------------------------------------ STORY (playable)
   {
     id: 'ch1_academy', name: 'Chapter 1 — Naruto\'s Academy Days', kind: 'story', chapter: 1, status: 'playable', giver: 'iruka', minRank: 0, zone: 'konoha',

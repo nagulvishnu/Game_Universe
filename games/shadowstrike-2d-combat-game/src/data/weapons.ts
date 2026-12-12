@@ -147,6 +147,8 @@ function weapon(
 }
 
 export const WEAPONS: WeaponDef[] = [
+  weapon({ id: 'dawn_glaive', name: 'Dawnkeeper Glaive', category: 'polearm', shape: 'glaive', grip: 'two', rarity: 'rare', description: 'A sanctuary relic. Sweeping reach and a lunging thrust reward deliberate spacing.', length: 98, color: 0x9fe4dc, glow: 0x69ffda, trail: 0xc8fff1, moveSpeedMul: 0.97, chargeTime: 540, fullChargeTime: 1100, unlock: { level: 3, cost: 850 }, tags: ['reach', 'sweep', 'dawnkeeper'],
+    spec: { dmg: [7, 9, 15, 28], startup: [125, 140, 180, 380], active: [90, 95, 120, 150], recovery: [170, 185, 300, 480], reach: 100, arcs: ['sweep', 'thrust', 'spin', 'thrust'], kb: [90, 110, 240, 350], lunge: [15, 38, 30, 92], guard: 12, hitstun: 250, launch3: 100 } }),
   weapon({
     id: 'iron_fists', name: 'Iron Fists', category: 'unarmed', shape: 'none', grip: 'dual',
     rarity: 'common', description: 'Bare-handed shadow boxing. Fast, short, relentless close pressure.',

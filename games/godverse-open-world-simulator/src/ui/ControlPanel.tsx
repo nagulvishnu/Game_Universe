@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { useHud, ref, hud } from '../game/store';
 import type { HudState } from '../game/store';
 import {
-  CATS, POWERS, FORMS, WEATHERS, BUILDING_KINDS, STRUCTURE_KINDS, VEHICLE_KINDS, ANIMAL_KINDS, WEAPON_KINDS, DISASTER_KINDS, TERRAFORM_MODES, TELEPORT_DESTS, POWER_MAP,
+  CATS, POWERS, FORMS, WEATHERS, BUILDING_KINDS, STRUCTURE_KINDS, VEHICLE_KINDS, ANIMAL_KINDS, WEAPON_KINDS, DISASTER_KINDS, TERRAFORM_MODES, TELEPORT_DESTS, POWER_MAP, MYTHOS_CODEX,
 } from '../game/types';
+import { RIVAL_GODS } from '../game/godwars';
 import { SPEED_NAMES } from '../game/player';
 import { Icon } from './icons';
 
@@ -60,9 +61,14 @@ function PowersTab() {
   const list = POWERS.filter((p) => unlocked.includes(p.id) && (cat === 'all' || p.cat === cat));
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Chip active={cat === 'all'} onClick={() => setCat('all')}>Owned · {unlocked.length}</Chip>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Chip active={cat === 'all'} onClick={() => setCat('all')}>Owned · {unlocked.length}/{POWERS.length}</Chip>
         {CATS.filter((c) => unlocked.some((id) => POWER_MAP[id]?.cat === c.id)).map((c) => (<Chip key={c.id} active={cat === c.id} color={c.color} onClick={() => setCat(c.id)}><Icon name={c.icon} size={13} className="mr-1 inline -mt-0.5" />{c.name}</Chip>))}
+        {unlocked.length < POWERS.length && (
+          <div className="ml-auto">
+            <Btn small color="#ffe27a" icon="Crown" onClick={() => G().unlockAllPowers()}>Awaken Omnipotence ({POWERS.length} Powers)</Btn>
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {list.map((p) => (
@@ -93,6 +99,7 @@ function FormsTab() {
               <svg width="76" height="130" viewBox="0 0 76 130" className="relative z-10" style={{ filter: `drop-shadow(0 0 10px ${f.color})` }} aria-hidden="true">
                 <circle cx="38" cy="16" r="11" fill={f.color2} />
                 {f.id === 'supreme' && <ellipse cx="38" cy="3" rx="14" ry="3.5" fill="none" stroke="#ffe27a" strokeWidth="2.5" />}
+                {f.id === 'celestial' && <><ellipse cx="38" cy="3" rx="15" ry="3.5" fill="none" stroke="#ffe27a" strokeWidth="2.5" /><path d="M26 40 L-2 22 L6 54 L26 52Z M50 40 L78 22 L70 54 L50 52Z" fill="#78dcff" opacity="0.65" /><circle cx="38" cy="50" r="31" fill="none" stroke="#ffe27a" strokeDasharray="3 4" /></>}
                 {f.id === 'destruction' && <><path d="M26 10 L20 -2 L30 6Z M50 10 L56 -2 L46 6Z" fill={f.color2} /></>}
                 {f.id === 'shadow' && <path d="M26 40 L0 30 L8 60 L26 56Z M50 40 L76 30 L68 60 L50 56Z" fill="#150826" stroke={f.color} strokeWidth="1" />}
                 {f.id === 'infinite' && <path d="M26 40 L-2 24 L6 54 L26 52Z M50 40 L78 24 L70 54 L50 52Z" fill="#aaffff" opacity="0.6" />}
@@ -288,15 +295,56 @@ function SettingsTab() {
       </Section>
       <Section title="CONTROLS">
         <div className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[13px]">
-          {[['WASD', 'Move / fly'], ['Space ×2', 'Toggle flight'], ['Shift', 'Boost'], ['C / Ctrl', 'Descend'], ['L-Click', 'Use power'], ['Scroll', 'Cycle powers'], ['Q', 'Power wheel'], ['Tab / P', 'This panel'], ['1–6', 'Forms'], ['Z / X', 'Freeze / rewind'], ['T', 'Teleport'], ['R', 'Speed mode'], ['H', 'Help']].map(([k, v]) => (<><kbd key={k} className="rounded bg-white/10 px-1.5 py-0.5 text-center font-bold text-amber-100">{k}</kbd><span key={v} className="text-white/70">{v}</span></>))}
+          {[['WASD', 'Move / fly'], ['Space ×2', 'Toggle flight'], ['Shift', 'Boost'], ['C / Ctrl', 'Descend'], ['L-Click', 'Use power'], ['Scroll', 'Cycle powers'], ['Q', 'Power wheel'], ['Tab / P', 'This panel'], ['1–7', 'Forms'], ['Z / X', 'Freeze / rewind'], ['T', 'Teleport'], ['R', 'Speed mode'], ['H', 'Help']].map(([k, v]) => (<><kbd key={k} className="rounded bg-white/10 px-1.5 py-0.5 text-center font-bold text-amber-100">{k}</kbd><span key={v} className="text-white/70">{v}</span></>))}
         </div>
       </Section>
     </div>
   );
 }
 
+function PantheonTab() {
+  const s = useHud((x) => x);
+  return (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4 text-[13px] text-amber-100">
+        <b className="text-amber-300">PANTHEON CHRONICLES · v2.0 SOVEREIGN EDITION</b> — Conquer all 5 Rival Deities across the continents to claim their domains, or invoke Omnipotence at any time.
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {RIVAL_GODS.map((god) => {
+          const hex = `#${god.color.toString(16).padStart(6, '0')}`;
+          const owned = s.ownedRegions.includes(god.region);
+          return (
+            <div key={god.id} className="rounded-2xl border border-white/12 bg-white/[0.03] p-4" style={{ borderTop: `3px solid ${hex}` }}>
+              <div className="flex items-center justify-between">
+                <span className="display text-[15px] font-bold" style={{ color: hex }}>{god.name}</span>
+                <span className="text-[11px] font-bold text-white/60">{owned ? '✔ CLAIMED' : `${god.hp} HP`}</span>
+              </div>
+              <div className="text-[12px] text-white/55">{god.title} · {god.region}</div>
+              <div className="mt-2 text-[11px] text-white/70">Grants <b>{god.powers.length}</b> divine powers</div>
+              {!owned && (
+                <div className="mt-3">
+                  <Btn small color={hex} icon="Sword" disabled={s.warActive} onClick={() => { G().godWars.challenge(god.id); G().setPanel(false); }}>Challenge Deity</Btn>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {MYTHOS_CODEX.map((entry) => (
+          <div key={entry.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" style={{ borderLeft: `4px solid ${entry.color}` }}>
+            <div className="text-[10px] font-bold tracking-[0.22em]" style={{ color: entry.color }}>{entry.era}</div>
+            <h4 className="display mt-1 text-[14px] font-bold text-white">{entry.title}</h4>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-white/70">{entry.summary}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const TABS = [
-  { id: 'powers', name: 'Powers', icon: 'Zap', C: PowersTab }, { id: 'forms', name: 'Forms', icon: 'Crown', C: FormsTab }, { id: 'create', name: 'Create', icon: 'Sparkles', C: CreateTab },
+  { id: 'powers', name: 'Powers', icon: 'Zap', C: PowersTab }, { id: 'forms', name: 'Forms', icon: 'Crown', C: FormsTab }, { id: 'pantheon', name: 'Pantheon', icon: 'Stars', C: PantheonTab }, { id: 'create', name: 'Create', icon: 'Sparkles', C: CreateTab },
   { id: 'world', name: 'World', icon: 'Globe', C: WorldTab }, { id: 'disasters', name: 'Disasters', icon: 'Biohazard', C: DisasterTab }, { id: 'weather', name: 'Weather', icon: 'CloudRain', C: WeatherTab },
   { id: 'time', name: 'Time', icon: 'Clock', C: TimeTab }, { id: 'travel', name: 'Travel', icon: 'Compass', C: TravelTab }, { id: 'settings', name: 'Settings', icon: 'Settings', C: SettingsTab },
 ];

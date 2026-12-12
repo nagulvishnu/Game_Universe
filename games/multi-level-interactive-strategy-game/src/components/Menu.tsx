@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ENEMIES, LEVELS, TOWERS, TOWER_ORDER } from '../game/data';
+import { BASTION_CODEX, ENEMIES, LEVELS, TOWERS, TOWER_ORDER } from '../game/data';
 import { totalStars, type Progress } from '../game/storage';
 import { sfx } from '../game/sfx';
 
@@ -9,10 +9,11 @@ interface Props {
   onReset: () => void;
 }
 
-const FLOATERS = ['🏹', '💣', '❄️', '⚡', '🎯', '🧟', '🦇', '👹', '🐺', '🦏', '🧙', '🏰'];
+const FLOATERS = ['🏹', '💣', '🛡️', '❄️', '🔆', '⚡', '🎯', '🧟', '🦇', '👹', '🐺', '🏰'];
 
 export default function Menu({ progress, onPlay, onReset }: Props) {
   const [help, setHelp] = useState(false);
+  const [codex, setCodex] = useState(false);
   const stars = totalStars(progress);
   const started = Object.keys(progress.stars).length > 0;
 
@@ -38,11 +39,12 @@ export default function Menu({ progress, onPlay, onReset }: Props) {
 
       <div className="relative w-full max-w-xl text-center">
         <div className="mb-2 text-6xl">🏰</div>
+        <div className="mb-1 text-xs font-bold uppercase tracking-[0.4em] text-amber-300/80">v2.0 AEGIS VANGUARD</div>
         <h1 className="bg-gradient-to-b from-amber-200 to-amber-500 bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-6xl">
           BASTION DEFENSE
         </h1>
         <p className="mt-2 text-slate-300">
-          A strategy tower-defense with {LEVELS.length} levels, 4 difficulties and ever-changing battlefield conditions.
+          Tactical tower defense across {LEVELS.length} campaign maps, 7 tower classes, allied Vanguard Knights, and 4 difficulties.
         </p>
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -68,16 +70,41 @@ export default function Menu({ progress, onPlay, onReset }: Props) {
           >
             {started ? '▶ Continue Campaign' : '▶ Play'}
           </button>
-          <button
-            onClick={() => {
-              sfx.click();
-              setHelp((h) => !h);
-            }}
-            className="w-64 rounded-2xl bg-slate-800 py-3 font-bold hover:bg-slate-700"
-          >
-            {help ? 'Hide' : '📖 How to Play'}
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={() => {
+                sfx.click();
+                setHelp((h) => !h);
+                setCodex(false);
+              }}
+              className="w-32 rounded-2xl bg-slate-800 py-3 text-sm font-bold hover:bg-slate-700"
+            >
+              {help ? 'Hide' : '📖 Guide'}
+            </button>
+            <button
+              onClick={() => {
+                sfx.click();
+                setCodex((c) => !c);
+                setHelp(false);
+              }}
+              className="w-32 rounded-2xl bg-slate-800 py-3 text-sm font-bold text-amber-200 hover:bg-slate-700"
+            >
+              {codex ? 'Hide' : '📜 Codex'}
+            </button>
+          </div>
         </div>
+
+        {codex && (
+          <div className="pop-in mt-5 space-y-2.5 rounded-2xl border border-amber-500/30 bg-slate-900/95 p-5 text-left text-sm">
+            {BASTION_CODEX.map((entry) => (
+              <div key={entry.id} className="rounded-xl bg-slate-800/80 p-3" style={{ borderLeft: `3px solid ${entry.color}` }}>
+                <div className="text-[10px] font-bold tracking-widest" style={{ color: entry.color }}>{entry.era}</div>
+                <div className="font-bold text-white">{entry.title}</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">{entry.summary}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         {help && (
           <div className="pop-in mt-5 rounded-2xl border border-slate-700 bg-slate-900/90 p-5 text-left text-sm leading-relaxed">
@@ -85,10 +112,10 @@ export default function Menu({ progress, onPlay, onReset }: Props) {
               <li>🏗️ <b>Build</b> towers on free tiles beside the road. Click a tower to <b>upgrade</b> (4 levels), <b>sell</b>, or change its <b>targeting</b>.</li>
               <li>🎯 <b>Mix your defenses.</b> Cannons crush armored ground units but can't hit 🦇 bats. Frost slows runners. Tesla chains through swarms. Snipers ignore armor.</li>
               <li>🚩 <b>Take risks.</b> Send the next wave early (even mid-wave) for bonus gold.</li>
-              <li>☄️ <b>Commander powers:</b> Meteor (Q), Freeze (W), Repair (E) — they recharge, so use them!</li>
+              <li>☄️ <b>Commander powers:</b> Meteor (Q), Freeze (W), Repair (E), Vanguard Knights (R) — use them freely!</li>
               <li>⚠️ Read the <b>battlefield conditions</b> of each level: fog, regenerating foes, air raids, hordes…</li>
               <li>⭐ Keep your lives high for 3 stars. Win to unlock the next level and new towers.</li>
-              <li>⌨️ Keys: 1–5 towers · Space send wave · U upgrade · S sell · T targeting · F speed · P pause · Esc cancel</li>
+              <li>⌨️ Keys: 1–7 towers · Space send wave · Q/W/E/R powers · U upgrade · S sell · T targeting · F speed · P pause</li>
             </ul>
             <div className="mt-4 grid grid-cols-4 gap-2 text-center">
               {Object.values(ENEMIES).map((e) => (

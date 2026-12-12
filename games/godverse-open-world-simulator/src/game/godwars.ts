@@ -21,14 +21,15 @@ export const RIVAL_GODS: RivalGod[] = [
   { id: 'vael', name: 'Vael', title: 'The Frost Sovereign', region: 'Frost Reach', x: 100, z: -640, color: 0x7adfff, color2: 0xd8f7ff, hp: 520, powers: ['ice', 'tsunami', 'shield', 'teleport', 'freeze', 'portal', 'c_vehicle', 'c_animal', 'c_npc', 'tornado'] },
   { id: 'thorn', name: 'Thorn', title: 'Warden of the Verdant', region: 'Hollow Forest', x: -800, z: -150, color: 0x59e88a, color2: 0xc6ff77, hp: 640, powers: ['terraform', 'quake', 'attract', 'c_settlement', 'c_building', 'c_structure', 'c_weapon', 'matter', 'speed'] },
   { id: 'nyx', name: 'Nyx', title: 'The Storm Beyond', region: 'Storm Isles', x: 1500, z: 650, color: 0xb273ff, color2: 0x5cdcff, hp: 780, powers: ['lightning', 'beam', 'laser_eyes', 'divine_beam', 'blackhole', 'distort', 'rewind', 'gravity', 'planet', 'accel', 'telekinesis', 'jump', 'repel', 'd_env', 'shockwave', 'shadow_dragon', 'shadow_soldiers', 'summon_beasts'] },
+  { id: 'kronos', name: 'Kronos', title: 'The Astral Architect', region: 'Celestial Citadel', x: -1450, z: -800, color: 0xffe27a, color2: 0x78dcff, hp: 980, powers: ['starfall_judgment', 'celestial_archons', 'genesis_sanctuary'] },
 ];
 
 const DAMAGE: Record<string, number> = {
   divine_bolt: 34, fire: 15, lightning: 28, ice: 20, wind: 14, beam: 11,
   strength: 42, blast: 38, nova: 65, blackhole: 30, gravity: 18, meteor: 36,
   tsunami: 24, quake: 32, terraform: 12, distort: 26, shockwave: 29,
-  shadow_dragon: 40, laser_eyes: 48, divine_beam: 62,
-  shadow_soldiers: 12, summon_beasts: 16,
+  shadow_dragon: 40, laser_eyes: 48, divine_beam: 62, starfall_judgment: 58,
+  shadow_soldiers: 12, summon_beasts: 16, celestial_archons: 22, genesis_sanctuary: 18,
 };
 
 interface RivalActor {

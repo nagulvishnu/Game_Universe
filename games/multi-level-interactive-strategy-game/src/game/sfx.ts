@@ -65,6 +65,8 @@ export const sfx = {
     else if (kind === 'frost') tone(900, 0.2, 'sine', 0.03, 500);
     else if (kind === 'tesla') tone(300, 0.12, 'sawtooth', 0.03, 600);
     else if (kind === 'sniper') tone(220, 0.25, 'square', 0.05, -160);
+    else if (kind === 'prism') tone(820, 0.14, 'sine', 0.04, 420);
+    else if (kind === 'barracks') tone(340, 0.12, 'triangle', 0.04, 180);
   },
   boom() {
     if (!throttle('boom', 80)) return;

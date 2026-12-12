@@ -56,6 +56,8 @@ export const ABILITIES: Record<string, AbilityDef> = Object.fromEntries([
   A({ id: 'sandWave', name: 'Sand Tsunami', desc: 'A wide wave of sand sweeps forward.', kind: 'projectile', element: 'earth', cost: 30, cooldown: 7, power: 2.4, speed: 16, radius: 3, range: 24, count: 5, spread: 0.9, castTime: 0.5, pierce: true, size: 1, color: '#e6c887', icon: '🌊', unlockLevel: 3, category: 'ninjutsu', status: 'slow', statusDur: 3 }),
   A({ id: 'sandBurial', name: 'Desert Funeral', desc: 'Ultimate: bury everything nearby in sand.', kind: 'aoe', element: 'earth', cost: 55, cooldown: 3, power: 14, radius: 12, range: 6, castTime: 0.9, color: '#e8c070', icon: '⚰️', unlockLevel: 1, category: 'special', ult: true, visual: 'sand', status: 'stun', statusDur: 2.2 }),
 
+  A({ id: 'spiralTempest', name: 'Spiral Tempest', desc: 'A piercing fan of wind blades. Control space while your squad advances.', kind: 'projectile', element: 'wind', cost: 28, cooldown: 7, power: 2.4, count: 5, spread: 0.7, speed: 27, range: 32, radius: 1.5, pierce: true, castTime: 0.4, color: '#86ffe0', icon: '🌪️', unlockLevel: 3, category: 'ninjutsu', status: 'slow', statusDur: 2 }),
+  A({ id: 'phoenixVolley', name: 'Phoenix Flower Volley', desc: 'Three burning fire petals fan out to break enemy formations.', kind: 'projectile', element: 'fire', cost: 26, cooldown: 6, power: 2.8, count: 3, spread: 0.55, speed: 25, range: 30, radius: 2, castTime: 0.4, color: '#ffb15a', icon: '🔥', unlockLevel: 3, category: 'ninjutsu', status: 'burn', statusDur: 4 }),
   // ---------------- Shared ----------------
   A({ id: 'substitution', name: 'Substitution Jutsu', desc: 'Swap with a log and reappear behind your foe.', kind: 'substitution', element: 'none', cost: 18, cooldown: 6, power: 0, castTime: 0, color: '#c9a36a', icon: '🪵', unlockLevel: 1, category: 'defense' }),
 ]);
@@ -64,6 +66,7 @@ export const getAbility = (id: string): AbilityDef | undefined => ABILITIES[id];
 
 const N = (n: SkillNode): [string, SkillNode] => [n.id, n];
 export const SKILLS: Record<string, SkillNode> = Object.fromEntries([
+  N({ id: 'squadOath', name: 'Squad Oath', desc: '+1 clone and +15% defense training HP.', category: 'special', cost: 2, minLevel: 5, mods: { cloneCount: 1, hp: 0.15 }, icon: '🤝' }),
   N({ id: 'tai1', name: 'Iron Fist', desc: '+12% taijutsu damage.', category: 'taijutsu', cost: 1, minLevel: 2, mods: { dmgPhys: 0.12 }, icon: '👊' }),
   N({ id: 'tai2', name: 'Combo Mastery', desc: '+15% taijutsu damage and +4% crit.', category: 'taijutsu', cost: 1, minLevel: 4, requires: 'tai1', mods: { dmgPhys: 0.15, crit: 0.04 }, icon: '🥋' }),
   N({ id: 'tai3', name: 'Gate Conditioning', desc: '+3 attack and +10% HP.', category: 'taijutsu', cost: 2, minLevel: 9, requires: 'tai2', mods: { atk: 3, hp: 0.1 }, icon: '💪' }),

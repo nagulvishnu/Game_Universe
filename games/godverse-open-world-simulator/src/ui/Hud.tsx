@@ -351,9 +351,9 @@ function StartScreen() {
   return (
     <div className="pointer-events-auto absolute inset-0 z-30 grid place-items-center overflow-hidden" style={{ background: 'radial-gradient(ellipse at 50% 40%, rgba(40,50,110,0.55), rgba(3,4,12,0.92) 70%)', backdropFilter: 'blur(3px)' }}>
       <div className="relative mx-4 max-w-[760px] text-center">
-        <div className="tiny-label mb-2" style={{ letterSpacing: '0.5em' }}>The ultimate god-mode simulator</div>
+        <div className="tiny-label mb-2" style={{ letterSpacing: '0.5em' }}>The ultimate god-mode simulator · v2.0 Pantheon Sovereign</div>
         <h1 className="display text-[clamp(44px,9vw,92px)] font-black leading-none" style={{ background: 'linear-gradient(180deg,#fff,#ffd24d 55%,#ff7a2a)', WebkitBackgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 30px rgba(255,190,70,0.45))' }}>GODVERSE</h1>
-        <p className="mx-auto mt-4 max-w-[600px] text-[17px] text-white/75">Begin with a handful of divine skills. Challenge the gods who rule the regions, defeat them in direct combat, and claim their powers and lands.</p>
+        <p className="mx-auto mt-4 max-w-[640px] text-[17px] text-white/75">Command 54 divine powers, 7 celestial forms, and Seraphim Archon legions. Conquer the 5 Rival Gods region by region — or awaken instant Omnipotence from the very first second.</p>
         <div className="mt-8">
           {!s.ready ? (
             <div className="mx-auto w-[320px]">
@@ -361,21 +361,24 @@ function StartScreen() {
               <div className="mt-2 text-sm tracking-widest text-white/60">{msg}</div>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <div className="flex flex-col flex-wrap items-center gap-3 sm:flex-row sm:justify-center">
               {hasSave && (
-                <button onClick={continueGame} autoFocus className="display group relative rounded-full px-10 py-4 text-lg font-bold tracking-[0.25em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#a8ffd2,#43d69b)', boxShadow: '0 0 50px rgba(80,230,160,0.35)' }}>
+                <button onClick={continueGame} autoFocus className="display group relative rounded-full px-8 py-3.5 text-base font-bold tracking-[0.22em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#a8ffd2,#43d69b)', boxShadow: '0 0 50px rgba(80,230,160,0.35)' }}>
                   CONTINUE REIGN
                 </button>
               )}
-              <button onClick={() => ref.game?.start()} autoFocus={!hasSave} className="display group relative rounded-full px-10 py-4 text-lg font-bold tracking-[0.25em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#ffe27a,#ff9a3a)', boxShadow: '0 0 50px rgba(255,170,60,0.55)' }}>
-                BEGIN NEW REIGN
+              <button onClick={() => ref.game?.startOmnipotent()} autoFocus={!hasSave} className="display group relative rounded-full px-8 py-3.5 text-base font-bold tracking-[0.22em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#ffe27a,#ff9a3a)', boxShadow: '0 0 50px rgba(255,170,60,0.55)' }}>
+                OMNIPOTENT SANDBOX (54 POWERS)
+              </button>
+              <button onClick={() => ref.game?.start()} className="display group relative rounded-full border border-amber-300/50 bg-amber-300/15 px-8 py-3.5 text-base font-bold tracking-[0.22em] text-amber-100 transition hover:scale-105 hover:bg-amber-300/25">
+                PANTHEON CONQUEST
               </button>
             </div>
           )}
         </div>
         {saveError && <p role="alert" className="mt-3 text-sm text-rose-200">{saveError}</p>}
         <div className="mx-auto mt-8 grid max-w-[640px] grid-cols-2 gap-x-6 gap-y-1 text-left text-[13px] text-white/60 sm:grid-cols-3">
-          {[['WASD', 'move / fly'], ['Space ×2', 'toggle flight'], ['Shift', 'boost'], ['Mouse L-click', 'use power'], ['Q', 'power wheel'], ['Tab', 'god panel'], ['1–6', 'transform'], ['Z / X', 'freeze / rewind'], ['R', 'speed mode']].map(([k, v]) => (
+          {[['WASD', 'move / fly'], ['Space ×2', 'toggle flight'], ['Shift', 'boost'], ['Mouse L-click', 'use power'], ['Q', 'power wheel'], ['Tab', 'god panel'], ['1–7', 'transform'], ['Z / X', 'freeze / rewind'], ['R', 'speed mode']].map(([k, v]) => (
             <div key={k}><span className="font-bold text-amber-200">{k}</span> · {v}</div>
           ))}
         </div>

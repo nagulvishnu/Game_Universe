@@ -18,7 +18,9 @@ const BlobShadow = ({ r = 0.7 }: { r?: number }) => <mesh geometry={GEO.circle} 
 export function PlayerView() {
   const g = useRef<THREE.Group>(null); const orb = useRef<THREE.Group>(null); const aura = useRef<THREE.Mesh>(null); const light = useRef<THREE.PointLight>(null);
   const rings = useRef<THREE.Group>(null); const blades = useRef<THREE.Group>(null);
-  const char = useGame((s) => s.profile.charId); const look = CHARACTERS[char].look;
+  const char = useGame((s) => s.profile.charId);
+  const weapon = useGame((s) => s.profile.equipment.weapon);
+  const look = useMemo(() => ({ ...CHARACTERS[char].look, ...(weapon === 'moonBlade' ? { weapon: 'sword' as const } : {} ) }), [char, weapon]);
   const orbCore = useMemo(() => new THREE.MeshBasicMaterial({ color: '#7fd8ff' }), []); const orbGlow = useMemo(() => addMat('#7fd8ff', 0.35), []);
   const auraMat = useMemo(() => addMat('#5ce0ff', 0.22), []);
   useFrame((st) => {

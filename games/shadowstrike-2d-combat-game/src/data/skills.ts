@@ -309,6 +309,7 @@ const MOBILITY: Spec[] = [
 
 /* --------------------------------------------------------------- SUMMONS */
 const SUMMONS: Spec[] = [
+  ['sum_dawn_sentry', 'Dawnkeeper Sentry', 'summon', 6, 16000, 520, 7000, 0, 0x69ffda, ['extend', 'shield', 'multishot'], 'common', 'A sanctuary construct fires bolts and pulses healing to its summoner every two seconds.', 'Pressure the caster before the healing pulses accumulate.'],
   ['sum_wolf', 'Shadow Wolf', 'summon', 8, 12000, 520, 8000, 0, 0x7a5aff, ['extend', 'multishot', 'lifesteal'], 'uncommon', 'Summons a shadow wolf that chases and bites.', 'Kill the wolf or outlast it.'],
   ['sum_sentry', 'Arc Sentry', 'summon', 6, 13000, 560, 9000, 0, 0xffe066, ['extend', 'chain', 'multishot'], 'rare', 'A stationary sentry that fires energy bolts.', 'Destroy the sentry.'],
   ['sum_raven', 'Void Ravens', 'summon', 5, 11000, 540, 7000, 0, 0x8a4aff, ['multishot', 'extend', 'lifesteal'], 'uncommon', 'A flock of ravens harasses the opponent.', 'Area attacks clear them.'],

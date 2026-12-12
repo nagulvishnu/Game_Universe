@@ -20,6 +20,7 @@ const LOOK: Record<string, FormLook> = {
   destruction: { skin: 0x8a2a1a, skinE: 0xff3010, suit: 0x2a1010, suitE: 0xff4010, pants: 0x1a0a0a, trim: 0xff5a1a, trimE: 0xff3000, eye: 0xffe000, cape: 0x3a0a0a, capeE: 0xff2000, light: 0xff5020, pal: PAL.lava, scale: 1.2 },
   elemental: { skin: 0xd8b090, skinE: 0x103020, suit: 0x2a8a6a, suitE: 0x20ffaa, pants: 0x205040, trim: 0xffd24d, trimE: 0xffa000, eye: 0x88ffee, cape: 0x1a6a4a, capeE: 0x30ff90, light: 0x40ffb0, pal: PAL.green, scale: 1.12 },
   infinite: { skin: 0xe8ffff, skinE: 0x60f0ff, suit: 0xffffff, suitE: 0x80f8ff, pants: 0xc0f8ff, trim: 0xffffff, trimE: 0xffffff, eye: 0xffffff, cape: 0xe0ffff, capeE: 0x60f0ff, light: 0x80f4ff, pal: PAL.cyan, scale: 1.14 },
+  celestial: { skin: 0xfff3d4, skinE: 0x886218, suit: 0x192550, suitE: 0xffd24d, pants: 0x121b3d, trim: 0xffe27a, trimE: 0x78dcff, eye: 0xfff8b0, cape: 0xfff3c4, capeE: 0x78dcff, light: 0xffe27a, pal: PAL.gold, scale: 1.18 },
 };
 const RAINBOW = pal(0xff40a0, 0x40ffff);
 
@@ -129,8 +130,8 @@ export class Player {
     m.eye.color.set(L.eye); m.eye.emissive.set(L.eye); m.eye.emissiveIntensity = 3;
     this.capeMat.color.set(L.cape); this.capeMat.emissive.set(L.capeE); this.capeMat.emissiveIntensity = id === 'supreme' ? 0.25 : 0.45;
     this.capeMat.transparent = id === 'shadow' || id === 'infinite'; this.capeMat.opacity = id === 'shadow' ? 0.92 : id === 'infinite' ? 0.7 : 1; this.capeMat.needsUpdate = true;
-    this.halo.visible = id === 'supreme'; this.horns.visible = id === 'destruction'; this.spikes.visible = id === 'destruction';
-    this.wings.visible = id === 'infinite'; this.darkWings.visible = id === 'shadow'; this.orbs.visible = id === 'elemental'; this.rings.visible = id === 'cosmic' || id === 'infinite';
+    this.halo.visible = id === 'supreme' || id === 'celestial'; this.horns.visible = id === 'destruction'; this.spikes.visible = id === 'destruction';
+    this.wings.visible = id === 'infinite' || id === 'celestial'; this.darkWings.visible = id === 'shadow'; this.orbs.visible = id === 'elemental'; this.rings.visible = id === 'cosmic' || id === 'infinite' || id === 'celestial';
     this.light.color.set(L.light);
     if (!instant) this.transformT = 1.2;
     this.hum.root.scale.setScalar(L.scale);

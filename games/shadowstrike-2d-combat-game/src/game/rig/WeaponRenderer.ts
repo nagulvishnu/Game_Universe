@@ -69,7 +69,6 @@ export function drawWeaponArt(
   const baseCol = w.color;
   const glowCol = w.glow;
   const darkSteel = 0x1b1e28;
-  const medSteel = 0x3d4354;
   const goldBrass = 0xd4af37;
   const darkWood = 0x3e2c1e;
   const leatherWrap = 0x221a14;
@@ -763,7 +762,6 @@ export function drawWeaponArt(
     }
 
     case 'hammer': {
-      const isGrave = w.id === 'gravebreaker_maul';
       const shaftBack = pExt(hand, dir + Math.PI, L * 0.28);
 
       // Haft with metal langets (straps)
@@ -782,11 +780,7 @@ export function drawWeaponArt(
 
       // Massive block hammer head
       const hBase = pExt(hand, dir, L * 0.72);
-      const hW = (isGrave ? 26 : 22) * s;
-      const hH = (isGrave ? 30 : 24) * s;
 
-      const pFront = pOffset(hBase, perp, hW * 0.5);
-      const pBack = pOffset(hBase, perp, -hW * 0.5);
 
       // Heavy head block
       g.fillStyle(shadeColor(baseCol, 0.4), alpha);

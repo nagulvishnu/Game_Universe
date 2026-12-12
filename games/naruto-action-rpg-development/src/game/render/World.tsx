@@ -268,6 +268,13 @@ function Valley() {
 export function World() {
   return (<group>
     <Ground />
+    <Gate c={[0, -150]} r={180}><group position={[0, 0, -150]}>
+      {[0, 1, 2, 3, 4, 5].map(i => <group key={i} rotation={[0, i * Math.PI / 3, 0]}>
+        <mesh position={[0, 3, 17]} castShadow><boxGeometry args={[1.4, 6, 1.4]} /><meshToonMaterial color="#51407f" /></mesh>
+        <mesh position={[0, 6.3, 17]}><boxGeometry args={[5, 0.8, 2]} /><meshToonMaterial color="#a6f5e6" /></mesh>
+      </group>)}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.08, 0]}><ringGeometry args={[10, 11, 64]} /><meshBasicMaterial color="#91f5db" /></mesh>
+    </group></Gate>
     <Gate c={[0, 0]} r={215}><Konoha /></Gate>
     <Gate c={[0, 215]} r={250}><Forest /></Gate>
     <Gate c={[-240, 0]} r={220}><Waves /></Gate>

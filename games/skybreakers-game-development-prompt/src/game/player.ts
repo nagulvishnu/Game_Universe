@@ -12,11 +12,13 @@ import { ISLAND_MAP, collide, groundAt, inLava, pondAt } from './world';
 import { shipInst } from './airship';
 import { shipStats } from './store';
 
+let wisp: THREE.Group | null = null; let wispCd = 0;
 const V1 = new THREE.Vector3(), C = { x: 0, z: 0 };
 let hero: THREE.Group | null = null; let heroArmor = ''; let heroWeapon = ''; let shieldObj: THREE.Group | null = null; let walkPh = 0; let footT = 0; let buffer = 0; let safeT = 0; let wasSwim = false;
 export const heroObj = () => hero;
 
 export function buildPlayerModel() {
+  if (wisp) { G.scene?.remove(wisp); wisp = null; } wispCd = 0;
   const st = useStore.getState(); if (hero) G.scene!.remove(hero);
   hero = buildHero(st.armor); heroArmor = st.armor; heroWeapon = st.weapon; G.scene!.add(hero); attachWeapon(); hero.position.copy(G.player.pos);
   if (!shieldObj) { shieldObj = grp(); for (let i = 0; i < 5; i++) { const r = sph(0.38, '#b89868', [Math.cos(i * 1.256) * 1.6, 0, Math.sin(i * 1.256) * 1.6], undefined, 5); r.scale.set(1, 1.3, 1); shieldObj.add(r); } shieldObj.add(cyl(1.7, 1.7, 2.2, '#d8b888', [0, 0, 0], { opacity: 0.18, em: '#d8b888', ei: 0.4 }, 16)); shieldObj.visible = false; G.scene!.add(shieldObj); }
@@ -62,6 +64,16 @@ hooks.onPlayerDeath = () => {
 };
 
 export function updatePlayer(dt: number) {
+  const state = useStore.getState();
+  const activeWisp = !!state.quests.dawn_oath && !G.player.inShip && !G.player.dead;
+  if (activeWisp && !wisp) { wisp = grp(sph(0.23, '#65ffd6', [0, 0, 0], { em: '#65ffd6', ei: 2 }), cyl(0.4, 0.4, 0.05, '#e5fff8', [0, -0.3, 0])); G.scene?.add(wisp); }
+  if (wisp) {
+    wisp.visible = activeWisp;
+    wisp.position.set(G.player.pos.x + Math.cos(G.t * 1.3) * 1.8, G.player.pos.y + 2.5 + Math.sin(G.t * 3) * 0.25, G.player.pos.z + Math.sin(G.t * 1.3) * 1.8);
+    wisp.rotation.y += dt * 2;
+    if (activeWisp) { wispCd -= dt; if (wispCd <= 0) { wispCd = 8; G.player.hp = Math.min(maxHp(state), G.player.hp + 8); fx.shockwave(G.player.pos.clone(), 2, '#65ffd6', 0.5); } }
+  }
+
   const p = G.player; const st = useStore.getState(); const cam = G.cam; const maxH = maxHp(st);
   if (!hero || st.armor !== heroArmor) buildPlayerModel(); else if (st.weapon !== heroWeapon) { heroWeapon = st.weapon; attachWeapon(); }
   const parts = hero!.userData.parts as Record<string, THREE.Object3D>;
@@ -93,7 +105,7 @@ export function updatePlayer(dt: number) {
   if (p.lock && (p.lock.dead || Math.hypot(p.lock.pos.x - p.pos.x, p.lock.pos.z - p.pos.z) > 60)) p.lock = null;
   // weapon switching
   if (input.hit('KeyQ') || input.hit('KeyX')) { const o = st.weapons; const i = o.indexOf(st.weapon); st.equipWeapon(o[(i + 1) % o.length]); sfx('click'); }
-  for (let i = 0; i < 6; i++) if (input.hit('Digit' + (i + 1))) castSpell(i);
+  for (let i = 0; i < SPELLS.length; i++) if (input.hit('Digit' + (i + 1))) castSpell(i);
   if (input.hit('KeyH')) useItemImpl('hp_potion'); if (input.hit('KeyB')) useItemImpl('mp_potion'); if (input.hit('KeyG')) useItemImpl('food');
 
   const w = WEAPONS[st.weapon]; const busy = p.atkT > 0 || p.castT > 0;

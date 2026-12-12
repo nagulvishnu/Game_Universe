@@ -1,12 +1,14 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "godverse",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "./node_modules/.bin/esbuild src/game/__tests__/godverse.test.ts --bundle --platform=node --format=esm --outfile=/tmp/godverse.test.mjs && node --test /tmp/godverse.test.mjs",
+    "check": "npm run test && npx tsc --noEmit"
   },
   "dependencies": {
     "clsx": "2.1.1",

@@ -144,7 +144,7 @@ export default function GameScreen({ level, diffId, onExit, onRetry, onNext, onW
       if (briefingRef.current) return;
       const k = e.key.toLowerCase();
       const n = parseInt(k, 10);
-      if (n >= 1 && n <= 5) selectBuild(TOWER_ORDER[n - 1]);
+      if (n >= 1 && n <= TOWER_ORDER.length) selectBuild(TOWER_ORDER[n - 1]);
       else if (k === ' ') {
         e.preventDefault();
         sendWave();
@@ -158,6 +158,7 @@ export default function GameScreen({ level, diffId, onExit, onRetry, onNext, onW
       else if (k === 'q') toggleMeteor();
       else if (k === 'w') game.castFreeze();
       else if (k === 'e') game.castRepair();
+      else if (k === 'r') game.castKnights();
       else if (k === 'p') togglePause();
       else if (k === 'f') cycleSpeed();
     };
@@ -455,7 +456,7 @@ export default function GameScreen({ level, diffId, onExit, onRetry, onNext, onW
           {/* Abilities */}
           <section className="rounded-xl border border-slate-800 bg-slate-900 p-3">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Commander Powers</h3>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-4 gap-2">
               <Ability
                 icon="☄️"
                 name="Meteor"
@@ -483,6 +484,15 @@ export default function GameScreen({ level, diffId, onExit, onRetry, onNext, onW
                 max={ABILITY_CD.repair}
                 onClick={() => game.castRepair()}
                 tip="Restore 3 lives."
+              />
+              <Ability
+                icon="🛡️"
+                name="Knights"
+                hotkey="R"
+                cd={snap.cd.knights}
+                max={ABILITY_CD.knights}
+                onClick={() => game.castKnights()}
+                tip="Rally allied Vanguard Knights from the gates to clash with foes."
               />
             </div>
           </section>

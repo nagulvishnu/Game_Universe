@@ -3,7 +3,7 @@ export const COLS = 16;
 export const ROWS = 10;
 
 export type Pt = [number, number];
-export type TowerType = 'archer' | 'cannon' | 'frost' | 'tesla' | 'sniper';
+export type TowerType = 'archer' | 'barracks' | 'cannon' | 'frost' | 'prism' | 'tesla' | 'sniper';
 export type EnemyType =
   | 'grunt'
   | 'runner'
@@ -13,7 +13,7 @@ export type EnemyType =
   | 'flyer'
   | 'splitter'
   | 'boss';
-export type ThemeKey = 'meadow' | 'forest' | 'snow' | 'desert' | 'lava' | 'night';
+export type ThemeKey = 'meadow' | 'forest' | 'snow' | 'desert' | 'lava' | 'night' | 'celestial';
 export type ModKey = 'swift' | 'tough' | 'poor' | 'windfall' | 'fog' | 'regen' | 'horde' | 'air';
 
 /* ------------------------------ Towers ------------------------------ */
@@ -50,6 +50,20 @@ export const TOWERS: Record<TowerType, TowerDef> = {
     unlock: 0,
     desc: 'Fast and cheap. Hits ground and air.',
   },
+  barracks: {
+    id: 'barracks',
+    name: 'Paladin Garrison',
+    icon: '🛡️',
+    color: '#facc15',
+    cost: 115,
+    range: 2.9,
+    dmg: 24,
+    rate: 2.0,
+    air: false,
+    pierce: 3,
+    unlock: 1,
+    desc: 'Deploys allied Paladin Knights onto the road and hurls radiant lances.',
+  },
   cannon: {
     id: 'cannon',
     name: 'Cannon',
@@ -78,6 +92,21 @@ export const TOWERS: Record<TowerType, TowerDef> = {
     slow: 0.4,
     unlock: 2,
     desc: 'Pulses around itself, slowing every enemy in range.',
+  },
+  prism: {
+    id: 'prism',
+    name: 'Solar Prism',
+    icon: '🔆',
+    color: '#f472b6',
+    cost: 160,
+    range: 4.3,
+    dmg: 44,
+    rate: 0.95,
+    air: true,
+    pierce: 4,
+    splash: 0.65,
+    unlock: 3,
+    desc: 'Fires an armor-searing solar beam that burns ground and air targets.',
   },
   tesla: {
     id: 'tesla',
@@ -109,7 +138,7 @@ export const TOWERS: Record<TowerType, TowerDef> = {
   },
 };
 
-export const TOWER_ORDER: TowerType[] = ['archer', 'cannon', 'frost', 'tesla', 'sniper'];
+export const TOWER_ORDER: TowerType[] = ['archer', 'cannon', 'barracks', 'frost', 'prism', 'tesla', 'sniper'];
 export const MAX_TIER = 3;
 const UPGRADE_MULT = [0.7, 1.1, 1.7];
 
@@ -182,6 +211,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
   desert: { g1: '#e2c680', g2: '#e8cf8d', path: '#b07d46', edge: '#86592b', obst: ['🌵', '🪨', '🌵'], card: 'from-amber-400 to-orange-600', label: 'Desert' },
   lava: { g1: '#3d2b2b', g2: '#463131', path: '#7b4a36', edge: '#f97316', obst: ['🪨', '🔥', '🌋'], card: 'from-red-700 to-orange-900', label: 'Volcano' },
   night: { g1: '#1f2b4d', g2: '#243157', path: '#4b5d8c', edge: '#7c8fc4', obst: ['🌲', '🪨', '🦉'], card: 'from-indigo-700 to-slate-900', label: 'Nightfall' },
+  celestial: { g1: '#1b1442', g2: '#231b54', path: '#6d5bbd', edge: '#facc15', obst: ['💎', '✨', '🏛️'], card: 'from-fuchsia-600 to-indigo-900', label: 'Starlight' },
 };
 
 /* ------------------------------ Modifiers ------------------------------ */
@@ -246,7 +276,49 @@ export const LEVELS: LevelDef[] = [
   { id: 9, name: 'Three Fangs', theme: 'lava', desc: 'Three lanes converge at the gate.', paths: [[[-1, 1], [12, 1], [12, 5], [16, 5]], [[-1, 5], [12, 5]], [[-1, 9], [12, 9], [12, 5]]], waves: 16, gold: 500, rocks: 12, mods: ['swift', 'poor'], seed: 99 },
   { id: 10, name: 'Skyfall', theme: 'night', desc: 'The sky is black with wings.', paths: [[[-1, 2], [5, 2], [5, 7], [10, 7], [10, 2], [16, 2]]], waves: 16, gold: 540, rocks: 14, mods: ['air', 'fog'], seed: 110 },
   { id: 11, name: "Warlord's Keep", theme: 'desert', desc: 'Regenerating brutes march on the keep.', paths: [[[-1, 8], [3, 8], [3, 2], [7, 2], [7, 7], [12, 7], [12, 1], [16, 1]]], waves: 18, gold: 580, rocks: 14, mods: ['regen', 'tough'], seed: 121 },
-  { id: 12, name: 'Final Stand', theme: 'lava', desc: 'Everything you have learned. Survive.', paths: [[[-1, 1], [9, 1], [9, 4], [16, 4]], [[-1, 8], [6, 8], [6, 6], [16, 6]]], waves: 20, gold: 650, rocks: 12, mods: ['tough', 'horde', 'air'], seed: 132 },
+  { id: 12, name: 'Volcanic Breach', theme: 'lava', desc: 'Hold the inner caldera against armored warlords.', paths: [[[-1, 1], [9, 1], [9, 4], [16, 4]], [[-1, 8], [6, 8], [6, 6], [16, 6]]], waves: 20, gold: 650, rocks: 12, mods: ['tough', 'horde', 'air'], seed: 132 },
+  { id: 13, name: 'Astral Bridge', theme: 'celestial', desc: 'Cross the shimmering starlight span with Solar Prisms and Paladins.', paths: [[[-1, 2], [6, 2], [6, 7], [11, 7], [11, 4], [16, 4]], [[-1, 8], [6, 8], [6, 7], [16, 7]]], waves: 20, gold: 690, rocks: 12, mods: ['swift', 'windfall'], seed: 143 },
+  { id: 14, name: 'Void Convergence', theme: 'celestial', desc: 'Three astral rifts pour regenerating legions toward the royal sanctum.', paths: [[[-1, 1], [8, 1], [8, 5], [16, 5]], [[-1, 5], [16, 5]], [[-1, 9], [8, 9], [8, 5], [16, 5]]], waves: 22, gold: 740, rocks: 10, mods: ['regen', 'horde', 'air'], seed: 154 },
+  { id: 15, name: 'Sovereign Citadel', theme: 'celestial', desc: 'The ultimate siege of Bastion Keep. Marshal every tower and Vanguard Knight!', paths: [[[-1, 1], [4, 1], [4, 8], [11, 8], [11, 3], [16, 3]], [[-1, 8], [8, 8], [8, 2], [14, 2], [14, 6], [16, 6]]], waves: 24, gold: 800, rocks: 10, mods: ['tough', 'swift', 'horde', 'air'], seed: 165 },
+];
+
+export interface CodexEntry {
+  id: string;
+  title: string;
+  era: string;
+  color: string;
+  summary: string;
+}
+
+export const BASTION_CODEX: CodexEntry[] = [
+  {
+    id: 'oath',
+    title: 'The Royal Bastion Pact',
+    era: 'CHRONICLE I',
+    color: '#f59e0b',
+    summary: 'Seven frontier citadels guard the High Realm from Meadow Trail to the Sovereign Citadel. Every fallen gate brings the Warlord\'s host closer to the crown.',
+  },
+  {
+    id: 'paladins',
+    title: 'Order of the Vanguard Knights',
+    era: 'CHRONICLE II',
+    color: '#facc15',
+    summary: 'Trained in the Paladin Garrisons and summoned by the Royal Horn ([R]), Vanguard Knights march directly into oncoming enemy columns, stalling Juggernauts and Warlords in steel-on-steel melee.',
+  },
+  {
+    id: 'solar_prisms',
+    title: 'Arcane Solar Prisms & Tesla Spires',
+    era: 'CHRONICLE III',
+    color: '#f472b6',
+    summary: 'High-arcanists of the Starlight Sanctum forged crystalline Solar Prisms whose focused beams melt Juggernaut plate armor and sweep flying Bat swarms from the night sky.',
+  },
+  {
+    id: 'astral_siege',
+    title: 'The Starlight Sanctum Campaign',
+    era: 'CHRONICLE IV',
+    color: '#a78bfa',
+    summary: 'Beyond the Volcanic Breach lie three celestial battlegrounds — Astral Bridge, Void Convergence, and the 24-wave Sovereign Citadel.',
+  },
 ];
 
 /* ------------------------------ Waves ------------------------------ */

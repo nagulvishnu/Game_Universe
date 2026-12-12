@@ -37,6 +37,7 @@ export const POWERS: PowerDef[] = [
   P('beam', 'Cosmic Beam', 'cosmic', 'Radiation', '#5ad1ff', 'hold', 'Hold LMB', 'A continuous beam of pure cosmic energy that carves through anything in its path.'),
   P('laser_eyes', 'Abyssal Eye Beams', 'cosmic', 'Eye', '#ff526e', 'hold', 'Hold LMB', 'Fire focused red beams from your eyes. Sweep across the skyline to cut through buildings and targets.'),
   P('divine_beam', 'Divine Energy Wave', 'cosmic', 'Orbit', '#83eeff', 'hold', 'Hold LMB', 'Unleash a massive continuous wave of divine energy that tears through structures and targets along its path.'),
+  P('starfall_judgment', 'Starfall Judgment', 'cosmic', 'Stars', '#ffe27a', 'click', 'Click', 'Call down a ring of seven celestial star-spears and a radiant supernova shockwave upon the target.'),
   // REALITY
   P('freeze', 'Time Freeze', 'reality', 'Pause', '#7de8ff', 'toggle', 'Click / Z', 'Stop time for the whole world. Only you can move. Click again to resume.'),
   P('rewind', 'Time Reversal', 'reality', 'Rewind', '#ffb86b', 'toggle', 'Click / X', 'Rewind the last seconds: destroyed buildings reassemble, people and vehicles retrace their steps.'),
@@ -66,10 +67,12 @@ export const POWERS: PowerDef[] = [
   P('c_weapon', 'Create Weapons', 'creation', 'Sword', '#ffe8a0', 'click', 'Click', 'Conjure divine arsenal: rain of swords, spear volleys, homing missiles or a titan hammer.'),
   P('c_structure', 'Create Structure', 'creation', 'Landmark', '#ffcf8a', 'click', 'Click', 'Raise walls, arches, temples and stairways to heaven out of nothing.'),
   P('c_settlement', 'Create Settlement', 'creation', 'Home', '#9aff8a', 'click', 'Click', 'Found an entire village: houses, roads, trees, farm animals and a living population.'),
+  P('genesis_sanctuary', 'Genesis Sanctuary', 'creation', 'Landmark', '#7dffd0', 'click', 'Click', 'Raise a sacred Pantheon Temple flanked by golden obelisks, verdant groves, and devoted disciples.'),
   P('terraform', 'Terraform', 'creation', 'Layers', '#8aff6b', 'hold', 'Hold LMB', 'Sculpt the planet: raise mountains, dig lakes, flatten land or grow forests.'),
   // SUMMONING
   P('shadow_soldiers', 'Shadow Soldiers', 'summoning', 'Users', '#a97aff', 'click', 'Click', 'Summon a squad of loyal shadow warriors. They follow you and attack rival gods during challenges.'),
   P('summon_beasts', 'Shadow Beasts', 'summoning', 'PawPrint', '#d080ff', 'click', 'Click', 'Summon a pack of shadow wolves. They follow you and fight at your side against rival gods.'),
+  P('celestial_archons', 'Celestial Archons', 'summoning', 'Crown', '#ffd24d', 'click', 'Click', 'Summon radiant golden Archon champions who guard your flank and smite rival gods with heavy solar strikes.'),
   // DESTRUCTION
   P('d_vehicle', 'Destroy Vehicles', 'destruction', 'Truck', '#ff8a4d', 'click', 'Click', 'Detonate every vehicle in a wide radius with chain-reaction explosions.'),
   P('d_building', 'Demolish Buildings', 'destruction', 'Hammer', '#ff5a4d', 'click', 'Click', 'Collapse the targeted buildings and their neighbours floor by floor.'),
@@ -79,7 +82,7 @@ export const POWERS: PowerDef[] = [
   P('disaster', 'Large-Scale Disaster', 'destruction', 'Biohazard', '#ff3d6a', 'click', 'Click', 'Trigger the disaster selected in the control panel: apocalypse, volcano, tornado outbreak…'),
 ];
 export const POWER_MAP: Record<string, PowerDef> = Object.fromEntries(POWERS.map(p => [p.id, p]));
-export const STARTER_POWERS = ['divine_bolt', 'divine_guard', 'divine_dash', 'flight'];
+export const STARTER_POWERS = ['divine_bolt', 'divine_guard', 'divine_dash', 'flight', 'celestial_archons'];
 
 export interface FormDef { id: string; name: string; tagline: string; color: string; color2: string; desc: string; icon: string }
 export const FORMS: FormDef[] = [
@@ -89,6 +92,7 @@ export const FORMS: FormDef[] = [
   { id: 'destruction', name: 'Destruction God', tagline: 'Herald of the end', color: '#ff3d2a', color2: '#ffb02a', icon: 'Skull', desc: 'Molten armor, burning horns and spikes. Everything you touch erupts in hellfire.' },
   { id: 'elemental', name: 'Elemental God', tagline: 'Master of the four forces', color: '#38d6a0', color2: '#ffd24d', icon: 'Droplets', desc: 'Fire, water, wind and earth orbit you in living orbs. Your powers keep their natural elements.' },
   { id: 'infinite', name: 'Infinite Energy God', tagline: 'Limitless radiance', color: '#4df0ff', color2: '#ffffff', icon: 'Infinity', desc: 'A being of pure white-cyan energy with wings of light. Your aura streams in prismatic colour.' },
+  { id: 'celestial', name: 'Astral Sovereign', tagline: 'Architect of Pantheons', color: '#ffe27a', color2: '#78dcff', icon: 'Orbit', desc: 'Ascended sovereign uniting blazing halo, wings of starlight, and orbiting worlds in supreme harmony.' },
 ];
 export const FORM_MAP: Record<string, FormDef> = Object.fromEntries(FORMS.map(f => [f.id, f]));
 
@@ -150,4 +154,52 @@ export const TELEPORT_DESTS = [
   { id: 'moon', name: 'The Moon', x: -2200, y: 5800, z: -2300 },
   { id: 'mars', name: 'Mars', x: 3500, y: 8400, z: 3300 },
   { id: 'saturn', name: 'Gas Giant', x: -4000, y: 11500, z: 5400 },
+  { id: 'citadel', name: 'Celestial Citadel', x: -1450, y: 95, z: -800 },
 ];
+
+export interface MythosEntry {
+  id: string;
+  era: string;
+  title: string;
+  color: string;
+  summary: string;
+}
+
+export const MYTHOS_CODEX: MythosEntry[] = [
+  {
+    id: 'sundering',
+    era: 'FIRST EPOCH',
+    title: 'The Sundering of the Five Realms',
+    color: '#ffd24d',
+    summary: 'When the Prime World crystallized from cosmic dust, five rival deities carved its continents into sovereign dominions — leaving only the Aether Sanctum unclaimed.',
+  },
+  {
+    id: 'ashara_vael',
+    era: 'SECOND EPOCH',
+    title: 'Twin Thrones of Fire and Rime',
+    color: '#ff7a3d',
+    summary: 'Ashara scorched the southern basin into the Ember Wastes with solar supernovas, while Vael froze the northern peaks into eternal glaciers.',
+  },
+  {
+    id: 'thorn_nyx',
+    era: 'THIRD EPOCH',
+    title: 'The Verdant Wilds & Storm Beyond',
+    color: '#59e88a',
+    summary: 'Thorn wove living forests and stone citadels across the western frontier as Nyx bent singularities, shadow dragons, and tempests over the eastern archipelagos.',
+  },
+  {
+    id: 'kronos',
+    era: 'FOURTH EPOCH',
+    title: 'Kronos & The Celestial Citadel',
+    color: '#78dcff',
+    summary: 'Oldest of the Five, Kronos watches from the outer Celestial Citadel, commanding Starfall Judgments, Genesis Sanctuaries, and golden Seraphim Archons.',
+  },
+  {
+    id: 'sovereign',
+    era: 'FIFTH EPOCH',
+    title: 'Ascent of the Astral Sovereign',
+    color: '#c49bff',
+    summary: 'Whether you conquer the Pantheon duel by duel or awaken instant Omnipotence over all 54 powers, mortals, cities, oceans, time, and distant worlds bend to your hand.',
+  },
+];
+
