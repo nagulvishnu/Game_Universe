@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Marvel Heroes: Open World">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0%" stop-color="hsla(355, 78%, 22%, 1)"/><stop offset="100%" stop-color="hsla(230, 62%, 10%, 1)"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="62%"><stop offset="0%" stop-color="hsla(8, 92%, 58%, 1)" stop-opacity="0.55"/><stop offset="100%" stop-color="hsla(230, 62%, 10%, 1)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="hsla(8, 92%, 58%, 1)" stop-opacity="0"/><stop offset="50%" stop-color="hsla(8, 92%, 58%, 1)" stop-opacity="0.6"/><stop offset="100%" stop-color="hsla(45, 96%, 60%, 1)" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g opacity="0.5" fill="hsla(220, 40%, 30%, 0.55)">
+    <rect x="40" y="230" width="90" height="200"/><rect x="150" y="170" width="70" height="260"/><rect x="240" y="260" width="110" height="170"/><rect x="860" y="190" width="80" height="240"/><rect x="960" y="140" width="100" height="290"/><rect x="1080" y="240" width="80" height="190"/>
+  </g>
+  <g fill="hsla(45, 96%, 62%, 0.35)">
+    <rect x="56" y="250" width="10" height="14"/><rect x="78" y="280" width="10" height="14"/><rect x="170" y="195" width="10" height="14"/><rect x="190" y="235" width="10" height="14"/><rect x="265" y="285" width="10" height="14"/><rect x="300" y="310" width="10" height="14"/><rect x="880" y="215" width="10" height="14"/><rect x="910" y="260" width="10" height="14"/><rect x="985" y="170" width="10" height="14"/><rect x="1020" y="220" width="10" height="14"/><rect x="1100" y="270" width="10" height="14"/>
+  </g>
+  <circle cx="600" cy="248" r="118" fill="hsla(8, 92%, 58%, 0.12)" stroke="hsla(45, 96%, 60%, 0.8)" stroke-width="5"/>
+  <path d="M600 168 L624 200 L664 200 L632 226 L644 266 L600 242 L556 266 L568 226 L536 200 L576 200 Z" fill="hsla(45, 96%, 60%, 1)"/>
+  <path d="M120 400 Q 360 350 600 380 T 1080 350" stroke="hsla(8, 92%, 58%, 1)" stroke-width="4" fill="none" stroke-dasharray="18 14" opacity="0.55"/>
+  <rect x="18" y="18" width="1164" height="384" rx="18" fill="none" stroke="hsla(45, 96%, 60%, 0.3)" stroke-width="2"/>
+  <rect x="0" y="430" width="1200" height="200" fill="#02030b" opacity="0.4"/>
+  <rect x="120" y="455" width="960" height="3" rx="2" fill="url(#bar)"/>
+  <text x="600" y="535" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="54" font-weight="800" letter-spacing="1" fill="#f8fafc">MARVEL HEROES: OPEN WORLD</text>
+  <text x="600" y="582" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="24" font-weight="700" letter-spacing="8" fill="hsla(45, 96%, 60%, 1)">ACTION  &#8226;  SUPERHERO  &#8226;  3D</text>
+  <rect x="1.5" y="1.5" width="1197" height="627" fill="none" stroke="hsla(8, 92%, 58%, 0.6)" stroke-width="3"/>
+</svg>

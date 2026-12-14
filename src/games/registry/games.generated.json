@@ -891,6 +891,39 @@
       "bannerUrl": null
     },
     {
+      "id": "marvel-open-world-simulator",
+      "title": "Marvel Heroes: Open World",
+      "description": "Swing, soar and fight across a living 3D superhero city. Pick your hero, master unique powers, complete missions and take on bosses in an open-world Marvel simulator.",
+      "genre": "Action",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Superhero",
+        "Open World",
+        "Adventure",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Space",
+        "Shift",
+        "Esc"
+      ],
+      "featured": true,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-14",
+      "flagship": false,
+      "folder": "marvel-open-world-simulator",
+      "external": false,
+      "launchUrl": "/play/marvel-open-world-simulator/dist/index.html",
+      "thumbnailUrl": "/play/marvel-open-world-simulator/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
       "id": "bastion-defense",
       "title": "Bastion Defense",
       "description": "A multi-level strategy tower defence. Place and upgrade five tower types, set their targeting, sell and retool, and control the wave speed as the siege escalates.",
@@ -956,6 +989,39 @@
       "external": false,
       "launchUrl": "/play/naruto-action-rpg-development/dist/index.html",
       "thumbnailUrl": "/play/naruto-action-rpg-development/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "pokemon-open-world-adventure",
+      "title": "Pokemon World: The Living Realms",
+      "description": "Explore a connected 3D open world as an independent Charmander. Free your allies, build a sanctuary, battle wild creatures and stop the Obsidian Order across living, streaming biomes.",
+      "genre": "Adventure",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Open World",
+        "Exploration",
+        "Creatures",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Space",
+        "Shift",
+        "Esc"
+      ],
+      "featured": true,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-14",
+      "flagship": false,
+      "folder": "pokemon-open-world-adventure",
+      "external": false,
+      "launchUrl": "/play/pokemon-open-world-adventure/dist/index.html",
+      "thumbnailUrl": "/play/pokemon-open-world-adventure/thumbnail.svg",
       "bannerUrl": null
     },
     {
@@ -1314,6 +1380,13 @@
       "messages": []
     },
     {
+      "folder": "marvel-open-world-simulator",
+      "id": "marvel-open-world-simulator",
+      "title": "Marvel Heroes: Open World",
+      "level": "ok",
+      "messages": []
+    },
+    {
       "folder": "multi-level-interactive-strategy-game",
       "id": "bastion-defense",
       "title": "Bastion Defense",
@@ -1324,6 +1397,13 @@
       "folder": "naruto-action-rpg-development",
       "id": "naruto-shinobi-legacy",
       "title": "Naruto: Shinobi Legacy",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "pokemon-open-world-adventure",
+      "id": "pokemon-open-world-adventure",
+      "title": "Pokemon World: The Living Realms",
       "level": "ok",
       "messages": []
     },

@@ -1,0 +1,16 @@
+{
+  "id": "marvel-open-world-simulator",
+  "title": "Marvel Heroes: Open World",
+  "description": "Swing, soar and fight across a living 3D superhero city. Pick your hero, master unique powers, complete missions and take on bosses in an open-world Marvel simulator.",
+  "genre": "Action",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": true,
+  "tags": ["Superhero", "Open World", "Adventure", "3D"],
+  "controls": ["WASD", "Mouse", "Space", "Shift", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-14"
+}
