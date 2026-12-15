@@ -970,6 +970,39 @@
       "bannerUrl": null
     },
     {
+      "id": "pokemon-open-world-adventure",
+      "title": "Pokemon World: The Living Realms",
+      "description": "Explore a connected 3D open world as an independent Charmander. Free your allies, build a sanctuary, battle wild creatures and stop the Obsidian Order across living, streaming biomes.",
+      "genre": "Adventure",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Open World",
+        "Exploration",
+        "Creatures",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Space",
+        "Shift",
+        "Esc"
+      ],
+      "featured": true,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-14",
+      "flagship": false,
+      "folder": "pokemon-open-world-adventure",
+      "external": false,
+      "launchUrl": "/play/pokemon-open-world-adventure/dist/index.html",
+      "thumbnailUrl": "/play/pokemon-open-world-adventure/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
       "id": "shadowstrike",
       "title": "ShadowStrike",
       "description": "A 2D shadow-combat fighter. Play the stickman campaign against AI rivals, chain combos and charged attacks, unleash supernatural skills, train in the lab, or go local versus.",
@@ -1335,6 +1368,13 @@
       "folder": "naruto-action-rpg-development",
       "id": "naruto-shinobi-legacy",
       "title": "Naruto: Shinobi Legacy",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "pokemon-open-world-adventure",
+      "id": "pokemon-open-world-adventure",
+      "title": "Pokemon World: The Living Realms",
       "level": "ok",
       "messages": []
     },

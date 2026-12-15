@@ -1,0 +1,16 @@
+{
+  "id": "pokemon-open-world-adventure",
+  "title": "Pokemon World: The Living Realms",
+  "description": "Explore a connected 3D open world as an independent Charmander. Free your allies, build a sanctuary, battle wild creatures and stop the Obsidian Order across living, streaming biomes.",
+  "genre": "Adventure",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": true,
+  "tags": ["Open World", "Exploration", "Creatures", "3D"],
+  "controls": ["WASD", "Mouse", "Space", "Shift", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-14"
+}

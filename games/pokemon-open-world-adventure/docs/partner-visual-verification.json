@@ -1,0 +1,108 @@
+{
+  "scope": "Pok\u00e9mon-only visual plus campaign, combat, exploration, expansion roster, mobile rendering and persistence upgrades",
+  "sourceImport": "origin/main at 4f28d85",
+  "artifact": "dist/index.html",
+  "sha256": "f64c83e5a65a801c417a944596c2994bdd44477e59842439bc63c2fe4823d715",
+  "bytes": 1700038,
+  "consecutiveIdenticalBuilds": 2,
+  "saveVersion": 5,
+  "verification": {
+    "typecheck": "pass",
+    "nodeTests": 72,
+    "browserSuite": {
+      "passed": 19,
+      "failed": 0,
+      "wallTimeMinutes": 7.4,
+      "note": "Full run before final legacy-checkpoint/Journal refinements and lifecycle test. Final focused suite below."
+    },
+    "finalPhoneSpacingRegression": "pass after full suite; includes action-group non-overlap",
+    "hubTests": 91,
+    "hubLint": "pass",
+    "hubTypecheck": "pass",
+    "hubProductionBuild": "pass",
+    "modelStudio": [
+      "middle evolutions",
+      "final evolutions",
+      "Mega and Bond",
+      "Pikachu/Eevee/Bulbasaur/Vulpix",
+      "partner Gigantamax",
+      "all 18 expansion species in five studio views"
+    ],
+    "productionBrowser": [
+      "38 partner/evolved/special/wild/expansion gallery selections",
+      "new game",
+      "save/reload",
+      "emulated phone jump",
+      "touch pause/resume without pointer lock",
+      "touch map open/close",
+      "HTTP-served artifact matches local build"
+    ],
+    "productionPageAndConsoleErrors": 0,
+    "productionExternalRequests": 0,
+    "explorationCircuit": "Two visits to each of six regions, bounded entities and finite player/camera state; approximately 100 seconds wall time",
+    "movementSimulation": [
+      "takeoff",
+      "boosted flight",
+      "landing",
+      "underwater dive",
+      "hillside motion"
+    ],
+    "progressionRoundtrip": [
+      "active UID",
+      "team slots",
+      "owned Pok\u00e9mon UIDs",
+      "coins",
+      "flags",
+      "underwater reward",
+      "fishing catch"
+    ],
+    "resourceRegressions": [
+      "model clone disposal",
+      "immutable template geometry",
+      "reef object stable across HUD ticks",
+      "transient instance buffers",
+      "pooled effects immediate reset"
+    ],
+    "finalReliabilitySuite": {
+      "passed": 5,
+      "failed": 0,
+      "wallTimeMinutes": 1.1,
+      "totalTestsNow": 20,
+      "note": "Before final isolated previous-slot quota fallback; afterward TypeScript, all 72 Node checks, identical builds and production browser smoke passed again."
+    },
+    "campaignStateMachine": [
+      "out-of-order main quest reconciliation",
+      "duplicate-reward guard",
+      "all four final forms",
+      "siege prerequisites and start",
+      "retry foe cleanup and ally heal",
+      "three waves and persistent between-wave healing",
+      "actual Kade defeat and ending transition"
+    ],
+    "persistenceRegressions": [
+      "versions 1\u20135 envelopes",
+      "checksums and game structure",
+      "immediate immutable snapshots",
+      "serialized writes and wipe",
+      "database/local independent mirrors",
+      "previous generation corruption recovery",
+      "disabled/quota storage fallback",
+      "blocked database bounded timeout",
+      "legacy underground position migration",
+      "previous local generation quota failure does not block primary replacement"
+    ],
+    "mobileRendering": [
+      "bounded adaptive pixel budget tested with deterministic frame samples",
+      "hidden-tab render halt and automatic pause/checkpoint browser test",
+      "physical-device performance not measured"
+    ],
+    "npmAudit": "0 known vulnerabilities"
+  },
+  "limitations": [
+    "Procedural stylized rigs on shared skeletons, not official assets or a bespoke replacement of every wild species.",
+    "Sandbox software-WebGL Chromium and mobile emulation, not physical-device testing, thermal/battery measurement or hardware FPS certification.",
+    "Campaign checks accelerate transitions and test-control victories; not a full player-paced campaign balance playthrough.",
+    "Six-region circuit is approximately 100 seconds wall time, not an overnight soak; not exhaustive terrain/device-matrix coverage.",
+    "Newest write may be interrupted by browser/process termination; previous generations mitigate but cannot guarantee zero data loss."
+  ]
+}
