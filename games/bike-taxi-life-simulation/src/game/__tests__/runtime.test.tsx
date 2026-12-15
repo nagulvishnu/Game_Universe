@@ -80,9 +80,9 @@ describe('runtime smoke (no WebGL)', () => {
     stepSim(s, 600);
     s.offer = generateOffer(s, 500, 500);
     useGame.setState({ g: s });
-    const names = ['sleep', 'savings', 'wardrobe', 'shower', 'window', 'garage', 'menu', 'shop', 'medical', 'dealer', 'police', 'fuel', 'bank', 'register', 'brandwall', 'offline', 'pause', 'admin', 'employee', 'customer', 'ridesummary'];
+    const names = ['journey', 'dialogue', 'sleep', 'savings', 'wardrobe', 'shower', 'window', 'garage', 'menu', 'shop', 'medical', 'dealer', 'police', 'fuel', 'bank', 'register', 'brandwall', 'offline', 'pause', 'admin', 'employee', 'customer', 'ridesummary'];
     for (const n of names) {
-      useGame.setState({ ui: { ...useGame.getState().ui, panel: n, panelArg: undefined } });
+      useGame.setState({ ui: { ...useGame.getState().ui, panel: n, panelArg: n === 'dialogue' ? 'meena' : undefined } });
       await expect(renderToString(createElement(PanelHost))).resolves.toBeTypeOf('string');
     }
     for (const tab of ['fleet', 'recruit', 'branches']) {

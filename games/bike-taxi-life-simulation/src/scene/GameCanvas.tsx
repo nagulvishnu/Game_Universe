@@ -1,3 +1,4 @@
+import { NeighborhoodLife } from './NeighborhoodLife';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGame } from '../game/store';
@@ -14,6 +15,7 @@ function World() {
       <Atmosphere />
       <group visible={!interior}>
         <City />
+        <NeighborhoodLife />
         <StreetProps />
         <Traffic />
         <Pedestrians />

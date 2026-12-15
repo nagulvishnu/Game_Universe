@@ -4,13 +4,13 @@ import { useFrame } from '@react-three/fiber';
 import { rt } from '../game/runtime';
 import { useGame } from '../game/store';
 import { Bike, Person, updateLightMaterials, VehicleMesh } from './Models';
-import { initPeds, initTraffic, trafficDensity, updateTraffic } from '../game/world/trafficSim';
+import { initTraffic, trafficDensity, updateTraffic } from '../game/world/trafficSim';
 import { flyoverHeight, pointOnPolyline, polylineLength, poiById, pois, P } from '../game/world/city';
 import { activeRide } from '../game/logic/rides';
 import { clamp, mulberry32 } from '../game/util';
+import { characterSeed, characterStyle } from './characterStyle';
 
 const TRAFFIC_COUNT = 120;
-const PED_COUNT = 240;
 
 const px = () => (rt.mode === 'walk' ? rt.walk.x : rt.bike.x);
 const pz = () => (rt.mode === 'walk' ? rt.walk.z : rt.bike.z);
@@ -49,68 +49,7 @@ export function Traffic() {
   );
 }
 
-export function Pedestrians() {
-  const body = useRef<THREE.InstancedMesh>(null), head = useRef<THREE.InstancedMesh>(null), hair = useRef<THREE.InstancedMesh>(null), legs = useRef<THREE.InstancedMesh>(null), arms = useRef<THREE.InstancedMesh>(null), shoes = useRef<THREE.InstancedMesh>(null);
-  useMemo(() => initPeds(PED_COUNT), []);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  useEffect(() => {
-    const c = new THREE.Color();
-    const skin = ['#a46b48', '#bb8059', '#d19a70', '#8c5a3c', '#c68642', '#7a4a2a'];
-    const pants = ['#273447', '#4b352d', '#374151', '#6b3f2a', '#263238', '#56504b'];
-    const hairColors = ['#211a18', '#33231d', '#17191d', '#3b2b25'];
-    rt.peds.forEach((p, i) => {
-      body.current!.setColorAt(i, c.set(p.shirt));
-      head.current!.setColorAt(i, c.set(skin[p.id % skin.length]));
-      hair.current!.setColorAt(i, c.set(hairColors[p.id % hairColors.length]));
-      for (let side = 0; side < 2; side++) arms.current!.setColorAt(i * 2 + side, c.set(p.shirt));
-      for (let side = 0; side < 2; side++) {
-        legs.current!.setColorAt(i * 2 + side, c.set(pants[(p.id + side) % pants.length]));
-        shoes.current!.setColorAt(i * 2 + side, c.set(p.id % 3 === 0 ? '#6b442b' : '#20252b'));
-      }
-    });
-    for (const mesh of [body.current, head.current, hair.current, legs.current, arms.current, shoes.current]) if (mesh?.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, []);
-  useFrame(() => {
-    if (!body.current || !head.current || !hair.current || !legs.current || !arms.current || !shoes.current) return;
-    const playerX = px(), playerZ = pz();
-    rt.peds.forEach((p, i) => {
-      const dx = p.x - playerX, dz = p.z - playerZ;
-      const show = p.alive && p.hidden <= 0 && dx * dx + dz * dz < 220 * 220;
-      const swing = p.moving ? Math.sin(p.phase) : 0, bob = Math.abs(swing) * 0.04;
-      const s = show ? 1 : 0, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
-      const height = p.id % 5 === 0 ? 0.92 : p.id % 4 === 0 ? 1.06 : 1;
-      dummy.rotation.set(0, p.heading, 0);
-      dummy.position.set(p.x, 1.15 + bob, p.z); dummy.scale.set(s * height, s * height, s * 0.68); dummy.updateMatrix(); body.current!.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(p.x, 1.62 + bob, p.z); dummy.updateMatrix(); head.current!.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(p.x, 1.72 + bob, p.z - 0.035);
-      const hasHair = p.id % 4 !== 1;
-      dummy.scale.set(s * (hasHair ? 1 : 0), s * (hasHair ? 1 : 0), s * (hasHair ? 1 : 0));
-      dummy.updateMatrix(); hair.current!.setMatrixAt(i, dummy.matrix);
-      for (let side = 0; side < 2; side++) {
-        const sign = side ? 1 : -1;
-        const legForward = sign * swing * 0.16;
-        dummy.position.set(p.x + cos * sign * 0.1 + sin * legForward, 0.42 + bob * 0.3, p.z - sin * sign * 0.1 + cos * legForward);
-        dummy.rotation.set(sign * swing * 0.35, p.heading, 0); dummy.updateMatrix(); legs.current!.setMatrixAt(i * 2 + side, dummy.matrix);
-        dummy.position.set(p.x + cos * sign * 0.1 + sin * legForward * 1.35, 0.08, p.z - sin * sign * 0.1 + cos * legForward * 1.35);
-        dummy.scale.set(s, s, s); dummy.rotation.set(0, p.heading, 0); dummy.updateMatrix(); shoes.current!.setMatrixAt(i * 2 + side, dummy.matrix);
-        const armForward = -sign * swing * 0.12;
-        dummy.position.set(p.x + cos * sign * 0.29 + sin * armForward, 1.14 + bob, p.z - sin * sign * 0.29 + cos * armForward);
-        dummy.rotation.set(-sign * swing * 0.4, p.heading, 0); dummy.updateMatrix(); arms.current!.setMatrixAt(i * 2 + side, dummy.matrix);
-      }
-    });
-    for (const mesh of [body.current, head.current, hair.current, legs.current, arms.current, shoes.current]) mesh.instanceMatrix.needsUpdate = true;
-  });
-  return (
-    <>
-      <instancedMesh ref={body} args={[undefined, undefined, PED_COUNT]} castShadow frustumCulled={false}><capsuleGeometry args={[0.22, 0.18, 3, 8]} /><meshStandardMaterial roughness={0.82} /></instancedMesh>
-      <instancedMesh ref={head} args={[undefined, undefined, PED_COUNT]} frustumCulled={false}><sphereGeometry args={[0.14, 8, 6]} /><meshStandardMaterial roughness={0.8} /></instancedMesh>
-      <instancedMesh ref={hair} args={[undefined, undefined, PED_COUNT]} frustumCulled={false}><sphereGeometry args={[0.14, 8, 6]} /><meshStandardMaterial roughness={0.9} /></instancedMesh>
-      <instancedMesh ref={legs} args={[undefined, undefined, PED_COUNT * 2]} frustumCulled={false}><boxGeometry args={[0.15, 0.8, 0.2]} /><meshStandardMaterial color="#2b3445" /></instancedMesh>
-      <instancedMesh ref={arms} args={[undefined, undefined, PED_COUNT * 2]} frustumCulled={false}><boxGeometry args={[0.13, 0.55, 0.16]} /><meshStandardMaterial roughness={0.8} /></instancedMesh>
-      <instancedMesh ref={shoes} args={[undefined, undefined, PED_COUNT * 2]} frustumCulled={false}><boxGeometry args={[0.18, 0.13, 0.3]} /><meshStandardMaterial roughness={0.85} /></instancedMesh>
-    </>
-  );
-}
+export { Pedestrians } from './CityPedestrians';
 
 /** Personal bikes parked at their saved world positions. */
 export function ParkedBikes() {
@@ -176,7 +115,7 @@ export function EmployeeRiders() {
 
   return <>{Array.from({ length: poolSize }, (_, i) => (
     <group key={i} ref={(el) => { pool.current[i] = el; }} visible={false}>
-      <Bike color={color} rider={{ shirt: color }} getVis={() => ({ lean: 0, steer: 0, speed: 8, pitch: 0 })} />
+      <Bike color={color} rider={{ shirt: color, variant: i * 13 + 2 }} getVis={() => ({ lean: 0, steer: 0, speed: 8, pitch: 0 })} />
       <group name="passenger" position={[0, 0.02, -0.78]} visible={false}><Person shirt="#94a3b8" pose="sit" helmet /></group>
     </group>
   ))}</>;
@@ -247,7 +186,7 @@ export function Markers() {
   return <>
     <mesh ref={pillar} visible={false}><cylinderGeometry args={[0.8, 0.8, 50, 12, 1, true]} /><meshBasicMaterial color="#22c55e" transparent opacity={0.35} depthWrite={false} side={THREE.DoubleSide} /></mesh>
     <instancedMesh ref={dots} args={[undefined, undefined, dotCount]} frustumCulled={false}><coneGeometry args={[0.8, 1.6, 3]} /><meshBasicMaterial color="#38bdf8" transparent opacity={0.85} /></instancedMesh>
-    <group ref={waitingPassenger} visible={false}><Person shirt={passenger?.shirt ?? '#f97316'} skin={passenger?.skin} pose="stand" wave /></group>
+    <group ref={waitingPassenger} visible={false}><Person shirt={passenger?.shirt ?? '#f97316'} skin={passenger?.skin} variant={passenger?.variant ?? characterSeed(passenger?.name ?? '')} pose="stand" wave /></group>
   </>;
 }
 
@@ -255,6 +194,7 @@ export function Markers() {
 export function CrowdClusters() {
   const body = useRef<THREE.InstancedMesh>(null);
   const head = useRef<THREE.InstancedMesh>(null);
+  const hair = useRef<THREE.InstancedMesh>(null);
   const legs = useRef<THREE.InstancedMesh>(null);
   const arms = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -263,7 +203,7 @@ export function CrowdClusters() {
     const rnd = mulberry32(9191);
     const out: { x: number; z: number; heading: number; shirt: string; phase: number; radius: number; crowd: 'commuter' | 'market' | 'food' }[] = [];
     const SHIRTS = ['#2563eb', '#f1f5f9', '#16a34a', '#f59e0b', '#db2777', '#ea580c', '#78350f', '#1e3a8a', '#e2e8f0', '#84cc16'];
-    const hubKinds = ['bus', 'railway', 'market', 'restaurant', 'mall', 'hotel', 'shop'];
+    const hubKinds = ['bus', 'railway', 'market', 'restaurant', 'mall', 'hotel', 'shop', 'temple', 'park', 'harbor'];
     for (const p of pois) {
       if (!hubKinds.includes(p.kind)) continue;
       const commuter = p.kind === 'bus' || p.kind === 'railway';
@@ -306,10 +246,12 @@ export function CrowdClusters() {
     const SKINS = ['#a46b48', '#bb8059', '#8c5a3c', '#c68642', '#7a4a2a', '#d19a70'];
     clusters.forEach((cl, i) => {
       body.current!.setColorAt(i, c.set(cl.shirt));
+      hair.current?.setColorAt(i, c.set(characterStyle(i).hair));
+      for (let side = 0; side < 2; side++) legs.current!.setColorAt(i * 2 + side, c.set(characterStyle(i).trousers));
       head.current!.setColorAt(i, c.set(SKINS[i % SKINS.length]));
       for (let side = 0; side < 2; side++) arms.current!.setColorAt(i * 2 + side, c.set(cl.shirt));
     });
-    for (const mesh of [body.current, head.current, arms.current]) if (mesh?.instanceColor) mesh.instanceColor.needsUpdate = true;
+    for (const mesh of [body.current, head.current, arms.current, legs.current, hair.current]) if (mesh?.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [clusters]);
 
   useFrame(() => {
@@ -326,11 +268,12 @@ export function CrowdClusters() {
       const x = cl.x + Math.cos(phase * 0.35) * cl.radius;
       const z = cl.z + Math.sin(phase * 0.35) * cl.radius * 0.45;
       const heading = cl.heading + Math.sin(phase * 0.45) * 0.35;
-      const scale = visible ? 1 : 0;
+      const scale = visible && Math.hypot(x - px(), z - pz()) < 170 ? 1 : 0;
       const sin = Math.sin(heading), cos = Math.cos(heading);
       dummy.rotation.set(0, heading, 0);
       dummy.position.set(x, 1.15 + Math.abs(sway) * 0.035, z); dummy.scale.set(scale, scale, scale); dummy.updateMatrix(); body.current!.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(x, 1.62 + Math.abs(sway) * 0.035, z); dummy.updateMatrix(); head.current!.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(x, 1.62 + Math.abs(sway) * 0.035, z); dummy.scale.set(scale, scale * 1.18, scale); dummy.updateMatrix(); head.current!.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(x - sin * 0.025, 1.73 + Math.abs(sway) * 0.035, z - cos * 0.025); dummy.scale.set(scale * 1.04, scale * 0.65, scale); dummy.updateMatrix(); hair.current?.setMatrixAt(i, dummy.matrix);
       for (let side = 0; side < 2; side++) {
         const sign = side ? 1 : -1;
         const legSwing = sign * sway * 0.08;
@@ -340,17 +283,18 @@ export function CrowdClusters() {
         dummy.rotation.set(-sign * sway * 0.22, heading, 0); dummy.updateMatrix(); arms.current!.setMatrixAt(i * 2 + side, dummy.matrix);
       }
     });
-    for (const mesh of [body.current, head.current, legs.current, arms.current]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [body.current, head.current, legs.current, arms.current, hair.current]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
   });
 
   const N = clusters.length;
   if (N === 0) return null;
   return (
     <>
-      <instancedMesh ref={body} args={[undefined, undefined, N]} castShadow frustumCulled={false}><boxGeometry args={[0.44, 0.62, 0.26]} /><meshStandardMaterial roughness={0.8} /></instancedMesh>
+      <instancedMesh ref={body} args={[undefined, undefined, N]} castShadow frustumCulled={false}><capsuleGeometry args={[0.21, 0.21, 3, 8]} /><meshStandardMaterial roughness={0.8} /></instancedMesh>
       <instancedMesh ref={head} args={[undefined, undefined, N]} frustumCulled={false}><sphereGeometry args={[0.14, 8, 6]} /><meshStandardMaterial roughness={0.8} /></instancedMesh>
-      <instancedMesh ref={legs} args={[undefined, undefined, N * 2]} castShadow frustumCulled={false}><boxGeometry args={[0.15, 0.8, 0.2]} /><meshStandardMaterial color="#2b3445" /></instancedMesh>
-      <instancedMesh ref={arms} args={[undefined, undefined, N * 2]} castShadow frustumCulled={false}><boxGeometry args={[0.13, 0.55, 0.16]} /><meshStandardMaterial roughness={0.8} /></instancedMesh>
+      <instancedMesh ref={hair} args={[undefined, undefined, N]} frustumCulled={false}><sphereGeometry args={[0.145, 8, 6]} /><meshStandardMaterial roughness={0.95} /></instancedMesh>
+      <instancedMesh ref={legs} args={[undefined, undefined, N * 2]} castShadow frustumCulled={false}><capsuleGeometry args={[0.074, 0.64, 3, 6]} /><meshStandardMaterial roughness={0.9} /></instancedMesh>
+      <instancedMesh ref={arms} args={[undefined, undefined, N * 2]} castShadow frustumCulled={false}><capsuleGeometry args={[0.065, 0.4, 3, 6]} /><meshStandardMaterial roughness={0.8} /></instancedMesh>
     </>
   );
 }

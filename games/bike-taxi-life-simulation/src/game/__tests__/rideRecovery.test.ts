@@ -95,3 +95,18 @@ describe('personal ride save recovery', () => {
     expect(restored.rides.map((r) => r.id)).toEqual(['completed']);
   });
 });
+
+
+describe('Chennai city save compatibility', () => {
+  it.each(['g127', 'temple-mylapore', 'harbor'])('safely exits obsolete or open-air interiors: %s', (id) => {
+    const g = newGameState(15); const wallet = g.wallet;
+    g.player.interior = id;
+    syncRuntimeFromState(g);
+    expect(g.player.interior).toBeNull(); expect(rt.mode).toBe('walk');
+    expect(g.wallet).toBe(wallet); expect(g.notifications.at(-1)?.text).toContain('safely outside');
+  });
+  it('retains valid saved shop interiors', () => {
+    const g = newGameState(15); g.player.interior = 'shop1'; syncRuntimeFromState(g);
+    expect(g.player.interior).toBe('shop1');
+  });
+});

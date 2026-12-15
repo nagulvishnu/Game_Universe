@@ -1,3 +1,4 @@
+import { PlayOptions } from './PlayOptions';
 import { useState } from 'react';
 import { useGame } from '../game/store';
 import { rt } from '../game/runtime';
@@ -104,6 +105,7 @@ export function SettingsBody() {
   const info = LocalSaveRepository.info();
   return (
     <div className="space-y-3 text-sm">
+      <PlayOptions />
       <label className="block text-xs">Volume {Math.round(g.settings.volume * 100)}%<input type="range" min={0} max={1} step={0.05} value={g.settings.volume} onChange={(e) => { const v = Number(e.target.value); setVolume(v); act((s) => { s.settings.volume = v; }); }} className="w-full" /></label>
       <label className="block text-xs">Game speed (time scale): {g.settings.timeScale}×<input type="range" min={1} max={4} step={1} value={g.settings.timeScale} onChange={(e) => act((s) => { s.settings.timeScale = Number(e.target.value); })} className="w-full" /></label>
       <div className="flex items-center gap-2 text-xs">Graphics:

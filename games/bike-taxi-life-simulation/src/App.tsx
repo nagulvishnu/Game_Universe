@@ -1,3 +1,4 @@
+import { ExperienceOverlay } from './ui/ExperienceOverlay';
 import { Component, useEffect, type ReactNode } from 'react';
 import { useGame } from './game/store';
 import GameCanvas from './scene/GameCanvas';
@@ -28,6 +29,7 @@ function Game() {
     <div className="absolute inset-0 overflow-hidden bg-black">
       <GameCanvas />
       <HUD />
+      <ExperienceOverlay />
       {phone && <Phone />}
       <PanelHost />
     </div>

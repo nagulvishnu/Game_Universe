@@ -1,3 +1,7 @@
+import { contactPosition } from '../game/logic/experience';
+import { beginGesture, currentGesture } from '../game/gestures';
+import { canonicalKey } from '../game/controls';
+import { PEOPLE } from '../game/experienceData';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -6,6 +10,7 @@ import { useGame } from '../game/store';
 import { collideLots, computeRoute, districtAt, DISTRICTS, flyoverHeight, nearestPoi, P, poiById, WORLD_D, WORLD_W } from '../game/world/city';
 import { angleDiff, clamp } from '../game/util';
 import { Bike, Person } from './Models';
+import { characterSeed } from './characterStyle';
 import { modelOf } from '../game/data';
 import { activeRide, generateOffer, offerChancePerSec, passengerReady } from '../game/logic/rides';
 import { issueFine } from '../game/logic/life';
@@ -26,7 +31,7 @@ export function Checkpoints() {
       <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.4, 1, 6]} /><meshStandardMaterial color="#ef4444" /></mesh>
       <mesh position={[0, 1.05, 0]}><boxGeometry args={[0.42, 0.12, 6.02]} /><meshStandardMaterial color="#f8fafc" /></mesh>
       {[-2.6, 2.6, 4.4].map((z) => <mesh key={z} position={[1.2, 0.35, z]}><coneGeometry args={[0.28, 0.7, 8]} /><meshStandardMaterial color="#f97316" emissive="#f97316" emissiveIntensity={0.3} /></mesh>)}
-      <group position={[-1.2, 0, 1]}><Person shirt="#1e3a8a" pants="#1e293b" /></group>
+      <group position={[-1.2, 0, 1]}><Person shirt="#b49970" pants="#766449" clothing="office" variant={18} /></group>
       <mesh position={[-1.2, 2.6, -1]}><boxGeometry args={[2.4, 0.6, 0.1]} /><meshStandardMaterial color="#1d4ed8" emissive="#3b82f6" emissiveIntensity={0.5} /></mesh>
     </group>
   ))}</>;
@@ -46,6 +51,7 @@ export function Rider() {
   const wearUniform = useGame((s) => s.g?.player.wearUniform);
   const boarded = useGame((s) => { const g = s.g; if (!g) return false; const r = activeRide(g); return !!r && r.status === 'inprogress'; });
   const ridePassenger = useGame((s) => s.g ? activeRide(s.g)?.passenger : undefined);
+  const look = useGame((s) => s.g!.experience.look);
   const interior = useGame((s) => s.g?.player.interior ?? null);
   const [cam, setCam] = useState<'third' | 'first'>('third');
   const [seated, setSeated] = useState(false);
@@ -60,27 +66,29 @@ export function Rider() {
   useEffect(() => {
     const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
     const kd = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return;
+      if (isTyping(e.target) && e.code !== 'Escape') return;
       const s = st();
       if (s.ui.screen !== 'game') return;
       startAudio();
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-      if (e.code === 'Escape') { if (s.ui.panel) s.closePanel(); else if (s.ui.phone) s.setPhone(false); else s.openPanel('pause'); return; }
-      if (e.code === 'KeyF') { if (!s.ui.panel) s.setPhone(!s.ui.phone, null); return; }
-      if (e.code === 'KeyM') { if (s.ui.panel === 'map') s.closePanel(); else if (!s.ui.panel) s.openPanel('map'); return; }
+      const code = canonicalKey(e.code, s.g!.experience.options.bindings);
+      if (e.repeat && ['Escape', 'KeyF', 'KeyM'].includes(code)) return;
+      if (code === 'Escape') { if (s.ui.panel) s.closePanel(); else if (s.ui.phone) s.setPhone(false); else s.openPanel('pause'); return; }
+      if (code === 'KeyF') { if (!s.ui.panel) s.setPhone(!s.ui.phone, null); return; }
+      if (code === 'KeyM') { if (s.ui.panel === 'map') s.closePanel(); else if (!s.ui.panel) s.openPanel('map'); return; }
       if (s.ui.panel) return;
       if (e.repeat) return;
-      rt.keys.add(e.code);
-      if (e.code === 'KeyC') { rt.camera = rt.camera === 'third' ? 'first' : 'third'; setCam(rt.camera); }
-      if (e.code === 'KeyL') { rt.headlights = !rt.headlights; s.toast(rt.headlights ? 'Headlights ON' : 'Headlights OFF'); }
-      if (e.code === 'KeyE') { if (rt.nearAction) rt.nearAction(); }
-      if (e.code === 'KeyY' && s.g?.offer) acceptOfferAction();
-      if (e.code === 'KeyN' && s.g?.offer) declineOfferAction();
-      if (e.code === 'KeyZ') rt.bike.indicator = rt.bike.indicator === 1 ? 0 : 1;
-      if (e.code === 'KeyX') rt.bike.indicator = rt.bike.indicator === 2 ? 0 : 2;
-      if (e.code === 'KeyH') { setHorn(true); }
+      rt.keys.add(code);
+      if (code === 'KeyC') { rt.camera = rt.camera === 'third' ? 'first' : 'third'; setCam(rt.camera); }
+      if (code === 'KeyL') { rt.headlights = !rt.headlights; s.toast(rt.headlights ? 'Headlights ON' : 'Headlights OFF'); }
+      if (code === 'KeyE') { if (rt.nearAction) rt.nearAction(); }
+      if (code === 'KeyY' && s.g?.offer) acceptOfferAction();
+      if (code === 'KeyN' && s.g?.offer) declineOfferAction();
+      if (code === 'KeyZ') rt.bike.indicator = rt.bike.indicator === 1 ? 0 : 1;
+      if (code === 'KeyX') rt.bike.indicator = rt.bike.indicator === 2 ? 0 : 2;
+      if (code === 'KeyH') { setHorn(true); }
     };
-    const ku = (e: KeyboardEvent) => { rt.keys.delete(e.code); if (e.code === 'KeyH') setHorn(false); };
+    const ku = (e: KeyboardEvent) => { const code = canonicalKey(e.code, st().g?.experience.options.bindings ?? {}); rt.keys.delete(code); if (code === 'KeyH') setHorn(false); };
     const wheel = (e: WheelEvent) => { if (st().ui.panel) return; rt.camDist = clamp(rt.camDist + e.deltaY * 0.004, 3.2, 14); };
     const md = (e: MouseEvent) => { if ((e.target as HTMLElement)?.tagName === 'CANVAS') { dragRef.current.down = true; dragRef.current.x = e.clientX; } };
     const mu = () => { dragRef.current.down = false; };
@@ -144,7 +152,7 @@ export function Rider() {
     const g = s.g;
     if (!g || s.ui.screen !== 'game') return;
     const dt = Math.min(dtRaw, 0.05);
-    const paused = !!s.ui.panel;
+    const paused = !!s.ui.panel || document.hidden;
     const a = acc.current;
     const inInterior = g.player.interior !== null;
     const keys = rt.keys;
@@ -435,7 +443,7 @@ export function Rider() {
         const mdl = sb ? modelOf(sb.modelId) : null;
         useHud.setState({
           speedKmh: Math.round(Math.abs(b.speed) * 3.6), fuel: sb ? clamp(sb.fuel - pend.current.fuel, 0, 1) : 0, cond: sb ? bikeCondition({ ...sb, damage: sb.damage + pend.current.dmg }) : 0,
-          prompt: rt.nearPrompt, mode: inInterior ? 'interior' : rt.mode, district: DISTRICTS[districtAt(cx, cz)].name, gear: mdl ? Math.min(5, 1 + Math.floor(Math.abs(b.speed) / (mdl.maxSpeed / 5))) : 1,
+          prompt: rt.nearPrompt?.replace(/^E —/, `${(g.experience.options.bindings.KeyE ?? 'KeyE').replace('Key', '')} —`) ?? null, mode: inInterior ? 'interior' : rt.mode, district: DISTRICTS[districtAt(cx, cz)].name, gear: mdl ? Math.min(5, 1 + Math.floor(Math.abs(b.speed) / (mdl.maxSpeed / 5))) : 1,
           distToTarget: dist, offerLeft: g.offer ? Math.max(0, Math.round((s.ui.offerExpiresAt - Date.now()) / 1000)) : 0, waiting, headlights: rt.headlights, wet: rt.wet, lowGrip: rt.wet > 0.4, indicator: b.indicator,
         });
       }
@@ -449,6 +457,8 @@ export function Rider() {
       walkG.current.visible = vis || inInterior;
       if (inInterior) { walkG.current.position.set(rt.int.x, 0, rt.int.z); walkG.current.rotation.y = rt.int.heading; }
       else if (vis) { walkG.current.position.set(rt.walk.x, flyoverHeight(rt.walk.x, rt.walk.z), rt.walk.z); walkG.current.rotation.y = rt.walk.heading; }
+      const gesture = gMotion('rider');
+      if (gesture?.kind === 'dismount' && !inInterior) { const off = (1 - gesture.progress) * 0.9; walkG.current.position.x += Math.cos(rt.walk.heading) * off; walkG.current.position.z -= Math.sin(rt.walk.heading) * off; }
       if (cam === 'first') walkG.current.visible = false;
     }
     // camera
@@ -487,6 +497,7 @@ export function Rider() {
     const fpLook = new THREE.Vector3(fx + Math.sin(fh + rt.camYawOff * 0.7) * 10, elevation + eyeH - 0.15 + (riding ? -rt.bike.pitch * 7 : 0), fz + Math.cos(fh + rt.camYawOff * 0.7) * 10);
     const finalPos = cs.pos.clone().lerp(fpPos, ease);
     const finalLook = tl.clone().lerp(fpLook, ease);
+    if (g.experience.options.reducedMotion) rt.shake = 0;
     if (rt.shake > 0) { finalPos.x += (Math.random() - 0.5) * rt.shake * 0.45; finalPos.y += (Math.random() - 0.5) * rt.shake * 0.45; rt.shake = Math.max(0, rt.shake - dt * 2.8); }
     if (rt.rainLevel > 0.3 && ease > 0.5) { finalPos.y += Math.sin(performance.now() * 0.03) * 0.004 * rt.rainLevel; }
     camera.position.copy(finalPos);
@@ -494,7 +505,7 @@ export function Rider() {
     // lean roll — stronger during drift and boost
     if (ease > 0.01 && riding) camera.rotateZ(lean * (0.55 + rt.driftAmt * 0.25 + (rt.boostActive > 0 ? 0.15 : 0)) * ease);
     const persp = camera as THREE.PerspectiveCamera;
-    const wantFov = (wantFP ? 72 : 62) + Math.min(16, fv * 0.5) + (rt.boostActive > 0 ? 8 : 0) + rt.driftAmt * 5;
+    const wantFov = g.experience.options.reducedMotion ? (wantFP ? 72 : 62) : (wantFP ? 72 : 62) + Math.min(16, fv * 0.5) + (rt.boostActive > 0 ? 8 : 0) + rt.driftAmt * 5;
     cs.fov += (wantFov - cs.fov) * Math.min(1, dt * (rt.boostActive > 0 ? 7 : 4));
     if (Math.abs(persp.fov - cs.fov) > 0.05) { persp.fov = cs.fov; persp.updateProjectionMatrix(); }
     void camHeightBase;
@@ -537,6 +548,7 @@ export function Rider() {
       q.player.onBike = false;
     });
     rt.walk.x = b.x - Math.cos(b.heading) * 1.1; rt.walk.z = b.z + Math.sin(b.heading) * 1.1; rt.walk.heading = b.heading; rt.walk.speed = 0;
+    beginGesture('dismount');
     rt.mode = 'walk'; b.speed = 0; b.lean = 0; b.steer = 0; b.id = null;
     setEngine(0, 0, false);
   }
@@ -546,6 +558,7 @@ export function Rider() {
     const bk = g.bikes.find((x) => x.id === id)!;
     rt.bike.id = bk.id; rt.bike.x = bk.x; rt.bike.z = bk.z; rt.bike.heading = bk.heading; rt.bike.speed = 0; rt.bike.lean = 0; rt.bike.steer = 0;
     rt.velAngle = bk.heading; rt.driftAmt = 0;
+    beginGesture('mount');
     rt.mode = 'ride';
     st().act((q) => { q.player.onBike = true; q.player.bikeId = id; });
     pend.current = { fuel: 0, oil: 0, tyres: 0, brakes: 0, dmg: 0, odo: 0, dist: 0 };
@@ -577,6 +590,13 @@ export function Rider() {
         const pet = nearestPoi(w.x, w.z, 6, (p) => p.kind === 'petrol');
         if (pet) { prompt = `E — ${pet.name}: fuel your bike here (ride up)`; action = () => st().toast('Ride your bike to the pump to refuel'); }
       }
+    }
+    if (rt.mode === 'walk' && !g.player.interior) {
+      const contact = PEOPLE.find((n) => { const p = contactPosition(n.id); return p && Math.hypot(rt.walk.x - p.x, rt.walk.z - p.z) < 3.5; });
+      if (contact) { prompt = `E — Talk to ${contact.name}`; action = () => {
+        st().act((q) => { q.player.x = rt.walk.x; q.player.z = rt.walk.z; q.player.onBike = false; });
+        st().openPanel('dialogue', contact.id);
+      }; }
     }
     rt.nearPrompt = prompt; rt.nearAction = action;
   }
@@ -625,14 +645,19 @@ export function Rider() {
     void dt; void vmax;
   }
 
-  const passenger = boarded && ridePassenger ? { shirt: ridePassenger.shirt, skin: ridePassenger.skin } : null;
-  const shirt = wearUniform && company ? company.branding.primary : '#2563eb';
+  function gMotion(role: 'rider' | 'passenger') {
+    if (st().g?.experience.options.reducedMotion) return null;
+    const gesture = currentGesture();
+    return gesture && (role === 'passenger' ? gesture.kind === 'board' : gesture.kind !== 'board') ? gesture : null;
+  }
+  const passenger = boarded && ridePassenger ? { shirt: ridePassenger.shirt, skin: ridePassenger.skin, variant: ridePassenger.variant ?? characterSeed(ridePassenger.name) } : null;
+  const shirt = wearUniform && company ? company.branding.shirt : look.shirt;
   return (
     <>
       <group ref={bikeG} visible={false}>
         <Bike
           color={bike?.color ?? '#d62828'} decal={bike?.decal ?? 0} modelId={bike?.modelId ?? 'kaveri100'} headlight
-          rider={{ shirt }} passenger={passenger} hideRider={cam === 'first'}
+          rider={{ shirt, look }} getRiderGesture={() => gMotion('rider')} getPassengerGesture={() => gMotion('passenger')} passenger={passenger} hideRider={cam === 'first'}
           getVis={() => ({
             lean: rt.bike.lean,
             steer: rt.bike.steer,
@@ -644,7 +669,7 @@ export function Rider() {
           })}
         />
       </group>
-      <group ref={walkG} visible={false}><Person shirt={shirt} pose={interior && seated ? 'sit' : 'walk'} /></group>
+      <group ref={walkG} visible={false}><Person getGesture={() => gMotion("rider")} shirt={shirt} variant={12} look={look} pose={interior && seated ? 'sit' : 'walk'} /></group>
       <Checkpoints />
       <KeyedBikeId id={bikeId} interior={interior} />
     </>

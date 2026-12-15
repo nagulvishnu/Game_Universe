@@ -39,7 +39,8 @@ export function categoryFor(s: GameState, pickup: Poi, hour: number): RideCatego
     case 'airport': return 'airport';
     case 'mall': case 'market': return 'shopping';
     case 'restaurant': return 'restaurant';
-    case 'hotel': case 'beach': return 'tourist';
+    case 'hotel': case 'beach': case 'temple': case 'park': return 'tourist';
+    case 'harbor': return 'commuter';
     case 'school': return 'student';
     case 'itpark': case 'office': case 'factory': return 'commuter';
     default: return hour < 11 ? 'commuter' : r < 0.5 ? 'shopping' : 'restaurant';
@@ -53,7 +54,7 @@ export function pickDestination(s: GameState, pickup: Poi, category: RideCategor
   if (category === 'airport' && pickup.kind !== 'airport') pool = byKind(['airport']);
   else if (category === 'railway' && pickup.kind !== 'railway') pool = byKind(['apartments', 'office', 'hotel', 'itpark']);
   else if (category === 'student') pool = byKind(['school', 'apartments']);
-  else if (category === 'tourist') pool = byKind(['beach', 'hotel', 'mall', 'restaurant']);
+  else if (category === 'tourist') pool = byKind(['beach', 'hotel', 'mall', 'restaurant', 'temple', 'park']);
   if (!pool.length) {
     pool = RIDE_POIS.filter((p) => p.id !== pickup.id && !['police'].includes(p.kind));
     const lo = wantLong ? 800 : 280, hi = wantLong ? 1500 : 1000;

@@ -1,9 +1,10 @@
+import { freshExperience } from './experienceData';
 import type { Bike, GameState, LedgerKind, Weather } from './types';
 import { COMPETITORS } from './data';
 import { poiById } from './world/city';
 import { modelOf } from './data';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const START_TIME = 7 * 60 + 15; // day 0, 7:15 AM
 
 export function rnd(s: { rng: number }): number {
@@ -37,7 +38,7 @@ export function makeBike(s: GameState, owner: 'player' | 'company', modelId: str
 export function newGameState(seed = Date.now() % 2147483647): GameState {
   const home = poiById.get('home')!;
   const s: GameState = {
-    version: SAVE_VERSION, rng: seed, time: START_TIME, weather: 'sunny', weatherUntil: START_TIME + 240,
+    experience: freshExperience(), version: SAVE_VERSION, rng: seed, time: START_TIME, weather: 'sunny', weatherUntil: START_TIME + 240,
     wallet: 1800, savings: 0,
     needs: { energy: 90, hunger: 70, thirst: 75, health: 100 },
     player: {

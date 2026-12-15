@@ -1,3 +1,4 @@
+import { beginGesture } from './gestures';
 import { useGame } from './store';
 import { rt } from './runtime';
 import { poiById, computeRoute } from './world/city';
@@ -27,13 +28,14 @@ export function toggleOnline() {
 export function boardAction() {
   const ok = st().act((s) => boardPassenger(s));
   if (ok) {
+    beginGesture('board');
     rt.passengerBoarded = true;
     rt.tel = { distanceM: 0, elapsedSec: 0, collisions: 0, hardEvents: 0, speedingSec: 0 };
   }
 }
 export function dropAction() {
   const id = st().act((s) => completePersonalRide(s, { ...rt.tel })?.id ?? null);
-  if (id) { chime('good'); rt.passengerBoarded = false; rt.target = null; rt.route = null; st().openPanel('ridesummary', id); }
+  if (id) { beginGesture('payment'); chime('good'); rt.passengerBoarded = false; rt.target = null; rt.route = null; st().openPanel('ridesummary', id); }
 }
 export function arriveAction() { st().act((s) => arriveAtPickup(s)); }
 

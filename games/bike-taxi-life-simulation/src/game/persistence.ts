@@ -1,3 +1,4 @@
+import { normalizeExperience } from './logic/experience';
 import type { GameState } from './types';
 import { SAVE_VERSION } from './state';
 import { FARE_RULES } from './fare/rules';
@@ -27,6 +28,7 @@ export function migrate(raw: Partial<GameState> & { version?: number }): GameSta
   if (!raw || typeof raw !== 'object' || typeof raw.version !== 'number') return null;
   if (raw.version > SAVE_VERSION) return null;
   const s = raw as GameState;
+  s.experience = normalizeExperience(s.experience);
   // defaults for fields added in later versions
   s.stats = { ridesDone: 0, distanceKm: 0, collisions: 0, finesPaid: 0, meals: 0, sleeps: 0, ...(s.stats ?? {}) };
   s.settings = Object.assign({ timeScale: 1, volume: 0.6, shadows: true, quality: 'medium', invertCam: false }, s.settings ?? {}) as GameState['settings'];

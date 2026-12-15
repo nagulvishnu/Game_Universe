@@ -1,3 +1,4 @@
+import { setHorn } from './audio';
 import { create } from 'zustand';
 import { produce, setAutoFreeze } from 'immer';
 import type { GameState } from './types';
@@ -87,7 +88,7 @@ export const useGame = create<Store>()((set, get) => ({
     return true;
   },
   toMenu: () => { get().save('menu'); set((st) => ({ hasSave: LocalSaveRepository.exists(), ui: { ...st.ui, screen: 'menu', panel: null, phone: false } })); },
-  openPanel: (name, arg) => set((st) => ({ ui: { ...st.ui, panel: name, panelArg: arg, offerPausedAt: st.ui.panel ? st.ui.offerPausedAt : Date.now() } })),
+  openPanel: (name, arg) => { rt.keys.clear(); setHorn(false); set((st) => ({ ui: { ...st.ui, panel: name, panelArg: arg, offerPausedAt: st.ui.panel ? st.ui.offerPausedAt : Date.now() } })); },
   closePanel: () => set((st) => ({ ui: { ...st.ui, panel: null, panelArg: undefined, offerExpiresAt: st.g?.offer && st.ui.offerPausedAt !== null ? st.ui.offerExpiresAt + Date.now() - st.ui.offerPausedAt : st.ui.offerExpiresAt, offerPausedAt: null } })),
   setPhone: (open, app = null) => set((st) => ({ ui: { ...st.ui, phone: open, phoneApp: open ? app : null } })),
   setUI: (p) => set((st) => ({ ui: { ...st.ui, ...p } })),
@@ -127,6 +128,11 @@ function captureRuntime(g: GameState): GameState {
 
 export function syncRuntimeFromState(g: GameState) {
   const p = g.player;
+  if (p.interior && !poiById.get(p.interior)?.enterable) {
+    // Old saves can reference a shop replaced by an open-air landmark.
+    p.interior = null; p.onBike = false;
+    notify(g, 'This saved building changed in the Chennai update. You are safely outside.', 'info');
+  }
   rt.walk.x = p.x; rt.walk.z = p.z; rt.walk.heading = p.heading; rt.walk.speed = 0;
   rt.mode = p.onBike && p.bikeId ? 'ride' : 'walk';
   const b = g.bikes.find((x) => x.id === p.bikeId);

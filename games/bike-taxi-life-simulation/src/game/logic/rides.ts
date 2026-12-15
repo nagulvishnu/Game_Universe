@@ -1,3 +1,4 @@
+import { rewardJourney } from './experience';
 import type { GameState, RideRecord } from '../types';
 import { FARE_RULES } from '../fare/rules';
 import { cancellationFee, explainDifference, finalizeFare, RouteFareEstimator } from '../fare/FareEngine';
@@ -84,6 +85,7 @@ export function completePersonalRide(s: GameState, t: NonNullable<RideRecord['te
   s.personalRides.push({ id: r.id, day: dayNow(s), fare: fin.total, category: r.category, rating: stars, from: r.pickup.label, to: r.dest.label });
   if (s.personalRides.length > 200) s.personalRides.shift();
   s.activeRideId = null;
+  rewardJourney(s, r);
   notify(s, `Ride complete: +₹${fin.total} · ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`, 'good');
   return r;
 }

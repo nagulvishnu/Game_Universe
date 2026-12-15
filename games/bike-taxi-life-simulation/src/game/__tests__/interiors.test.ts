@@ -10,9 +10,10 @@ const buildingKinds: PoiKind[] = [
 ];
 
 describe('building interiors', () => {
-  it('lets the player enter every mapped building', () => {
+  it('lets the player enter mapped buildings while new open-air landmarks remain outdoors', () => {
     expect(pois.length).toBeGreaterThan(0);
-    expect(pois.every((poi) => poi.enterable)).toBe(true);
+    expect(pois.filter(p => !['temple', 'harbor', 'park'].includes(p.kind)).every(p => p.enterable)).toBe(true);
+    expect(pois.filter(p => ['temple', 'harbor', 'park'].includes(p.kind)).every(p => !p.enterable)).toBe(true);
   });
 
   it('provides a designed interior and indoor NPCs for every building kind', () => {

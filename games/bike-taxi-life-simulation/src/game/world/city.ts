@@ -1,5 +1,6 @@
 import type { DistrictId, Poi, PoiKind } from '../types';
 import { clamp, mulberry32 } from '../util';
+import { CHENNAI_LANDMARKS, LANDMARK_BLOCKS, TEMPLE_BLOCKS } from './chennai';
 
 // ---------- City grid: 9 x 10 blocks, roads on every grid line ----------
 export const P = 104; // block pitch (road centre to road centre)
@@ -43,17 +44,18 @@ const DMAP: Record<string, DistrictId> = { A: 'airport', R: 'residential', I: 'i
 export const PARKS = new Set(['1,4', '4,5', '4,8']);
 
 export const DISTRICTS: Record<DistrictId, { name: string; color: string; order: number }> = {
-  central: { name: 'Central City', color: '#f59e0b', order: 0 },
-  residential: { name: 'Residential District', color: '#10b981', order: 1 },
-  it: { name: 'IT District', color: '#6366f1', order: 2 },
-  commercial: { name: 'Commercial District', color: '#ec4899', order: 3 },
-  coastal: { name: 'Coastal District', color: '#06b6d4', order: 4 },
-  industrial: { name: 'Industrial District', color: '#a8a29e', order: 5 },
-  airport: { name: 'Airport & Highway', color: '#38bdf8', order: 6 },
+  central: { name: 'Anna Salai & Central', color: '#f59e0b', order: 0 },
+  residential: { name: 'Mylapore & Adyar', color: '#10b981', order: 1 },
+  it: { name: 'OMR Tech Corridor', color: '#6366f1', order: 2 },
+  commercial: { name: 'T. Nagar & Royapettah', color: '#ec4899', order: 3 },
+  coastal: { name: 'Marina & Harbor', color: '#06b6d4', order: 4 },
+  industrial: { name: 'Guindy Industrial Estate', color: '#a8a29e', order: 5 },
+  airport: { name: 'Meenambakkam Airport', color: '#38bdf8', order: 6 },
 };
 export const DISTRICT_ORDER: DistrictId[] = ['central', 'residential', 'it', 'commercial', 'coastal', 'industrial', 'airport'];
 
 export function districtOfBlock(i: number, j: number): DistrictId {
+  if (TEMPLE_BLOCKS.has(`${i},${j}`)) return 'residential';
   return DMAP[MAP[clamp(j, 0, NZB - 1)][clamp(i, 0, NXB - 1)]];
 }
 export function districtAt(x: number, z: number): DistrictId {
@@ -70,7 +72,7 @@ export const lots: Lot[] = [];
 export const lotsByBlock = new Map<string, Lot[]>();
 
 const HEIGHTS: Record<DistrictId, [number, number]> = {
-  central: [24, 78], residential: [9, 26], it: [34, 96], commercial: [14, 44], coastal: [16, 32], industrial: [8, 15], airport: [8, 14],
+  central: [24, 78], residential: [9, 26], it: [34, 96], commercial: [14, 44], coastal: [6, 15], industrial: [8, 15], airport: [8, 14],
 };
 const PALETTES: Record<DistrictId, number[]> = {
   central: [0xd6cfc4, 0xc9b79c, 0xb8c4cf, 0xe8dcc8],
@@ -90,6 +92,29 @@ const PALETTES: Record<DistrictId, number[]> = {
     const arr: Lot[] = [];
     lotsByBlock.set(key, arr);
     if (PARKS.has(key)) continue;
+    if (LANDMARK_BLOCKS.has(key)) {
+      // Preserve procedural building RNG for all unaffected blocks / existing saves.
+      for (let skip = 0; skip < 24; skip++) rnd();
+      const cx = i * P + P / 2, cz = j * P + P / 2;
+      const add = (k: number, x0: number, z0: number, w: number, depth: number, h: number) => {
+        const l: Lot = { id: `CH${i}_${j}_${k}`, i, j, k, x0, z0, x1: x0 + w, z1: z0 + depth, h, district: d, solid: true, open: false, color: 0xe9c497, special: 'chennai-custom' };
+        arr.push(l); lots.push(l);
+      };
+      if (TEMPLE_BLOCKS.has(key)) {
+        // Gate opening is traversable; the rear mandapam and enclosure sides are solid.
+        add(0, cx - 14, cz + 10, 28, 20, 8);
+        add(1, cx - 34, cz - 34, 23, 2, 3);
+        add(2, cx + 11, cz - 34, 23, 2, 3);
+        add(3, cx - 35, cz - 34, 2, 68, 3);
+        add(4, cx + 33, cz - 34, 2, 68, 3);
+        add(5, cx - 34, cz + 32, 68, 2, 3);
+        add(6, cx - 10.5, cz - 33, 5, 8, 4.8);
+        add(7, cx + 5.5, cz - 33, 5, 8, 4.8);
+      } else {
+        for (let n = 0; n < 3; n++) add(n, cx - 30, cz - 21 + n * 17, 36, 10, 5);
+      }
+      continue;
+    }
     const bx = i * P + INSET, bz = j * P + INSET;
     if (d === 'airport') {
       const mk = (k: number, w: number, dd: number, h: number, alignSouth = true) => {
@@ -153,17 +178,17 @@ const SPECS: Spec[] = [
   { id: 'hq', name: 'Business Tower — HQ Floor', kind: 'hq', i: 3, j: 5, k: 1 },
   { id: 'regoffice', name: 'City Registrar & Business Centre', kind: 'regoffice', i: 5, j: 6, k: 0 },
   { id: 'bank', name: 'Bharat Union Bank', kind: 'bank', i: 3, j: 6, k: 0 },
-  { id: 'railway', name: 'Central Railway Station', kind: 'railway', i: 4, j: 4, k: 0 },
-  { id: 'bus', name: 'Metro Bus Terminal', kind: 'bus', i: 5, j: 4, k: 2 },
+  { id: 'railway', name: 'Chennai Central Railway Station', kind: 'railway', i: 4, j: 4, k: 0 },
+  { id: 'bus', name: 'Koyambedu MTC Terminal', kind: 'bus', i: 5, j: 4, k: 2 },
   { id: 'rest2', name: 'Café Madras', kind: 'restaurant', i: 3, j: 4, k: 0 },
   { id: 'shop2', name: 'City Mart', kind: 'shop', i: 5, j: 5, k: 1 },
   { id: 'petrol2', name: 'Bharat Fuel Station', kind: 'petrol', i: 3, j: 6, k: 2 },
-  { id: 'it1', name: 'TechNova IT Park', kind: 'itpark', i: 3, j: 2, k: 0 },
+  { id: 'it1', name: 'Taramani Technology Park', kind: 'itpark', i: 3, j: 2, k: 0 },
   { id: 'it2', name: 'Quantum Towers', kind: 'itpark', i: 4, j: 2, k: 1 },
-  { id: 'it3', name: 'Silicon Valley Park', kind: 'itpark', i: 5, j: 3, k: 0 },
+  { id: 'it3', name: 'OMR Innovation Campus', kind: 'itpark', i: 5, j: 3, k: 0 },
   { id: 'rest3', name: 'Filter Coffee Café', kind: 'restaurant', i: 4, j: 3, k: 2 },
-  { id: 'mall', name: 'Grand Galleria Mall', kind: 'mall', i: 6, j: 2, k: 0 },
-  { id: 'market', name: 'Pazhaya Bazaar', kind: 'market', i: 7, j: 4, k: 0 },
+  { id: 'mall', name: 'Royapettah Avenue Mall', kind: 'mall', i: 6, j: 2, k: 0 },
+  { id: 'market', name: 'T. Nagar Shopping Bazaar', kind: 'market', i: 7, j: 4, k: 0 },
   { id: 'hotel1', name: 'Grand Residency Hotel', kind: 'hotel', i: 6, j: 5, k: 1 },
   { id: 'dealer', name: 'RoyalWheels Motorcycles', kind: 'dealership', i: 6, j: 4, k: 0 },
   { id: 'rest4', name: 'Biryani Junction', kind: 'restaurant', i: 7, j: 2, k: 2 },
@@ -185,7 +210,7 @@ const SPECS: Spec[] = [
   { id: 'branch-coastal', name: 'Coastal Branch Office', kind: 'branch', i: 8, j: 3, k: 0 },
   { id: 'branch-industrial', name: 'Industrial Branch Office', kind: 'branch', i: 0, j: 9, k: 1 },
   { id: 'branch-airport', name: 'Airport Branch Office', kind: 'branch', i: 5, j: 1, k: 2 },
-  { id: 'airport', name: 'International Airport — Terminal 1', kind: 'airport', i: 2, j: 1, k: 2 },
+  { id: 'airport', name: 'Chennai International Airport — T1', kind: 'airport', i: 2, j: 1, k: 2 },
   { id: 'airport2', name: 'Airport Cargo & Hotel', kind: 'hotel', i: 4, j: 1, k: 2 },
   { id: 'hwy', name: 'Highway Service Station', kind: 'petrol', i: 0, j: 1, k: 2 },
 ];
@@ -196,6 +221,13 @@ SPECS.forEach((s) => {
   lot.special = s.id;
   addPoi({ id: s.id, name: s.name, kind: s.kind, district: districtOfBlock(s.i, s.j), x: d.x, z: d.z, enterable: s.enter ?? ENTERABLE.includes(s.kind) });
 });
+
+// Open-air landmark pickup points remain on the curb, never inside colliders.
+for (const landmark of CHENNAI_LANDMARKS) {
+  if (poiById.has(landmark.id)) continue;
+  const [i, j] = landmark.block;
+  addPoi({ id: landmark.id, name: landmark.name, kind: landmark.kind, district: districtOfBlock(i, j), x: i * P + P / 2, z: j * P + RW / 2 + 1.2, enterable: false });
+}
 
 // generic destinations on remaining lots (ride endpoints)
 (function genericPois() {
@@ -210,7 +242,17 @@ SPECS.forEach((s) => {
     airport: [['airport', ['Airport Cargo Gate']]],
   };
   let n = 0;
+  const replacedBlocks = new Set<string>();
   for (const l of lots) {
+    if (l.special === 'chennai-custom') {
+      const key = `${l.i},${l.j}`;
+      if (!replacedBlocks.has(key)) {
+        replacedBlocks.add(key);
+        const oldSlots = l.district === 'coastal' ? 2 : 4;
+        for (let skip = 0; skip < oldSlots; skip++) { n++; rnd(); rnd(); }
+      }
+      continue;
+    }
     if (l.special || l.open) continue;
     const d = doorOf(l.i, l.j, l.k);
     if (!d) continue;

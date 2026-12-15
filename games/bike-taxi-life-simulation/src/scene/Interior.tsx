@@ -1,3 +1,4 @@
+import { InteriorDetails } from './InteriorDetails';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useGame } from '../game/store';
@@ -16,13 +17,14 @@ export function Interior() {
   const people = useMemo(() => (poi ? interiorPeopleFor(poi.kind) : []), [poi]);
   const labels = useMemo(() => (def ? def.hotspots.map((h) => makeSignTexture(h.label.split(' — ')[0], '#0f172a', '#fde68a', 384, 80)) : []), [def]);
   const brandTex = useMemo(() => (company && poi && (poi.kind === 'hq' || poi.kind === 'branch') ? makeSignTexture(company.branding.name, company.branding.primary, '#fff', 512, 128) : null), [company, poi]);
-  const titleTex = useMemo(() => (def ? makeSignTexture(def.title, '#1e293b', '#fff', 512, 112) : null), [def]);
+  const titleTex = useMemo(() => (def ? makeSignTexture(poi?.name ?? def.title, '#1e293b', '#fff', 512, 112) : null), [def, poi]);
   const exitTex = useMemo(() => makeSignTexture('EXIT', '#0369a1', '#fff', 256, 64), []);
   if (!poi || !def) return null;
   const { hw, hd } = def;
   return (
     <group>
       <ambientLight intensity={1.2} />
+      <InteriorDetails kind={poi.kind} hw={hw} hd={hd}/>
       <pointLight position={[0, 4, 0]} intensity={90} distance={30} color="#fff4de" />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[hw * 2, hd * 2]} /><meshStandardMaterial color={def.floor} roughness={0.8} /></mesh>
       {/* walls (front wall left open for dollhouse camera) */}
@@ -45,7 +47,7 @@ export function Interior() {
       ))}
       {people.map((person, i) => (
         <group key={i} position={[person.x, 0, person.z]} rotation={[0, person.heading, 0]}>
-          <Person shirt={person.shirt} pose={person.pose} />
+          <Person shirt={person.shirt} variant={i + 3} pose={person.pose} />
         </group>
       ))}
       {titleTex && <mesh position={[0, 3, -hd + 0.16]}><planeGeometry args={[Math.min(7, hw * 1.5), 1.1]} /><meshBasicMaterial map={titleTex} /></mesh>}

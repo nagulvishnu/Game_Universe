@@ -74,3 +74,28 @@ export function playBoost() {
   const og = ctx.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.09, t + 0.03); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
   o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.2);
 }
+
+/** Short bounded procedural cues; no network samples or perpetual extra oscillators. */
+export function ambientCue(kind: 'sea' | 'garden' | 'temple' | 'transit' | 'street', volume: number) {
+  if (!ctx || !master || volume <= 0) return;
+  const t = ctx.currentTime, c = ctx, out = master;
+  const note = (freq: number, offset: number, duration: number, level: number) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, t + offset);
+    if (kind === 'garden') o.frequency.exponentialRampToValueAtTime(freq * 1.45, t + offset + duration * 0.6);
+    g.gain.setValueAtTime(0, t + offset); g.gain.linearRampToValueAtTime(level * volume, t + offset + 0.025); g.gain.exponentialRampToValueAtTime(0.0001, t + offset + duration);
+    o.connect(g); g.connect(out); o.start(t + offset); o.stop(t + offset + duration + 0.02); o.onended = () => { o.disconnect(); g.disconnect(); };
+  };
+  if (kind === 'garden') { note(1800, 0, 0.18, 0.035); note(2300, 0.3, 0.2, 0.025); }
+  else if (kind === 'temple') { note(660, 0, 2.5, 0.05); note(1327, 0, 1.8, 0.018); }
+  else if (kind === 'transit') { note(523, 0, 0.8, 0.035); note(659, 0.55, 1.2, 0.035); }
+  else {
+    const duration = 3, b = c.createBuffer(1, c.sampleRate * duration, c.sampleRate), data = b.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / data.length);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; f.type = 'lowpass'; f.frequency.value = kind === 'sea' ? 850 : 200;
+    g.gain.value = volume * (kind === 'sea' ? 0.15 : 0.07);
+    s.connect(f); f.connect(g); g.connect(out); s.start(); s.onended = () => { s.disconnect(); f.disconnect(); g.disconnect(); };
+    if (kind === 'sea') note(1350, 0.7, 0.7, 0.018);
+  }
+}

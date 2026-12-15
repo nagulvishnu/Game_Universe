@@ -1,8 +1,11 @@
+import type { GestureKind } from '../game/gestures';
+import type { RiderLook } from '../game/experienceData';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { rt } from '../game/runtime';
 import { modelOf } from '../game/data';
+import { characterStyle, type ClothingStyle } from './characterStyle';
 
 const M = {
   dark: new THREE.MeshStandardMaterial({ color: '#1f2227', roughness: 0.6, metalness: 0.4 }),
@@ -55,17 +58,26 @@ export interface BikeVis {
   braking?: boolean;
 }
 
+const limb = new THREE.CapsuleGeometry(0.5, 1, 3, 8);
+
 export function Person({
   shirt,
-  skin = '#c68642',
+  skin,
   pose = 'stand',
-  pants = '#2b3445',
+  pants,
   helmet = false,
   phase = 0,
   wave = false,
   role = 'rider',
   getBikeVis,
+  variant = 0,
+  clothing,
+  getMotion,
+  look,
+  getGesture,
 }: {
+  getGesture?: () => { kind: GestureKind; progress: number } | null;
+  look?: RiderLook;
   shirt: string;
   skin?: string;
   pose?: 'stand' | 'sit' | 'walk';
@@ -75,7 +87,14 @@ export function Person({
   wave?: boolean;
   role?: 'rider' | 'passenger';
   getBikeVis?: () => BikeVis;
+  variant?: number;
+  clothing?: ClothingStyle;
+  getMotion?: () => { speed: number; stride: number };
 }) {
+  const style = look ?? characterStyle(variant);
+  const outfit = clothing ?? style.clothing;
+  const driver = helmet && role === 'rider' && !!getBikeVis;
+  const skinColor = skin ?? style.skin, pantColor = pants ?? style.trousers;
   const hips = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Group>(null);
   const headG = useRef<THREE.Group>(null);
@@ -91,14 +110,29 @@ export function Person({
   const sr = useRef<THREE.Group>(null);
 
   const shirtMat = useMemo(() => new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.78 }), [shirt]);
-  const skinMat = useMemo(() => new THREE.MeshStandardMaterial({ color: skin, roughness: 0.78 }), [skin]);
-  const pantMat = useMemo(() => new THREE.MeshStandardMaterial({ color: pants, roughness: 0.88 }), [pants]);
+  const skinMat = useMemo(() => new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.86 }), [skinColor]);
+  const pantMat = useMemo(() => new THREE.MeshStandardMaterial({ color: pantColor, roughness: 0.92 }), [pantColor]);
+  const hairMat = useMemo(() => new THREE.MeshStandardMaterial({ color: style.hair, roughness: 0.92 }), [style.hair]);
+  const helmetMat = useMemo(() => new THREE.MeshStandardMaterial({ color: look?.helmet ?? '#1f2227', roughness: 0.6, metalness: 0.4 }), [look?.helmet]);
+  useEffect(() => () => helmetMat.dispose(), [helmetMat]);
+  const trimMat = useMemo(() => new THREE.MeshStandardMaterial({ color: style.accent, roughness: 0.82 }), [style.accent]);
+  useEffect(() => () => hairMat.dispose(), [hairMat]);
+  useEffect(() => () => trimMat.dispose(), [trimMat]);
   useEffect(() => () => { shirtMat.dispose(); }, [shirtMat]);
   useEffect(() => () => { skinMat.dispose(); }, [skinMat]);
   useEffect(() => () => { pantMat.dispose(); }, [pantMat]);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime() + phase;
+    const gesture = getGesture?.();
+    if (gesture) {
+      const p = gesture.progress, pulse = Math.sin(p * Math.PI);
+      if (torso.current) { torso.current.rotation.x = gesture.kind === 'repair' ? 0.65 * pulse : 0.12 * pulse; torso.current.rotation.z = gesture.kind === 'mount' || gesture.kind === 'dismount' ? 0.2 * pulse : 0; }
+      if (ar.current) { ar.current.rotation.x = gesture.kind === 'eat' ? -0.9 * Math.abs(Math.sin(p * Math.PI * 3)) : -0.75 * pulse; ar.current.rotation.z = 0.2 * pulse; }
+      if (fr.current) fr.current.rotation.x = gesture.kind === 'eat' ? -1.5 * Math.abs(Math.sin(p * Math.PI * 3)) : -0.7 * pulse;
+      if (l.current) l.current.rotation.x = gesture.kind === 'mount' || gesture.kind === 'dismount' ? -0.8 * pulse : 0;
+      return;
+    }
     // Periodic natural eye blink
     if (!helmet && eyeL.current && eyeR.current) {
       const bc = (t * 0.29 + phase * 0.37) % 1;
@@ -108,8 +142,9 @@ export function Person({
     }
 
     if (pose === 'walk') {
-      const amp = Math.min(1, rt.walk.speed / 2.2);
-      const ph = rt.walk.stride + phase;
+      const motion = getMotion?.() ?? { speed: rt.walk.speed, stride: rt.walk.stride };
+      const amp = Math.min(1, motion.speed / 2.2);
+      const ph = motion.stride + phase;
       const s = Math.sin(ph) * amp;
       const c = Math.cos(ph) * amp;
       const bounce = Math.abs(Math.sin(ph)) * 0.042 * amp;
@@ -257,29 +292,67 @@ export function Person({
 
   const sit = pose === 'sit';
   return (
-    <group ref={hips}>
-      <group ref={torso} position={[0, sit ? 0.95 : 1.12, 0]} rotation={[sit ? 0.42 : 0, 0, 0]}>
+    <group ref={hips} name="articulated-citizen" dispose={null} scale={[style.build, style.height, 1]}>
+      <group name="torso" ref={torso} position={[0, sit ? 0.95 : 1.12, 0]} rotation={[sit ? 0.42 : 0, 0, 0]}>
         {/* Sculpted torso, chest & collar */}
         <mesh geometry={sph} material={shirtMat} scale={[0.24, 0.31, 0.16]} castShadow />
         <mesh geometry={box} material={shirtMat} scale={[0.35, 0.14, 0.25]} position={[0, 0.21, 0]} castShadow />
         <mesh geometry={box} material={M.leather} scale={[0.31, 0.055, 0.21]} position={[0, -0.24, 0]} />
         <mesh geometry={cyl} material={skinMat} scale={[0.068, 0.13, 0.068]} position={[0, 0.38, 0]} />
 
+        {/* Tailored cloth layers: collar, placket, cuffs and distinct streetwear silhouettes. */}
+        {[-1, 1].map(side => <mesh key={side} geometry={box} material={trimMat} scale={[0.11, 0.075, 0.045]} position={[side * 0.065, 0.245, 0.12]} rotation={[0, 0, side * 0.4]} />)}
+        <mesh geometry={box} material={trimMat} scale={[0.015, 0.36, 0.02]} position={[0, -0.005, 0.159]} />
+        {[0, 1, 2].map(i => <mesh key={i} geometry={sph} material={M.chrome} scale={0.009} position={[0, 0.13 - i * 0.1, 0.175]} />)}
+        {(outfit === 'office' || driver) && <>
+          <mesh geometry={box} material={trimMat} scale={[0.085, 0.09, 0.02]} position={[-0.12, 0.1, 0.154]} />
+          <mesh geometry={box} material={M.head} scale={[0.058, 0.043, 0.01]} position={[-0.12, 0.1, 0.17]} />
+        </>}
+        {driver && <>
+          {[-1, 1].map(side => <mesh key={side} geometry={box} material={M.head} scale={[0.026, 0.33, 0.025]} position={[side * 0.16, 0.02, 0.147]} />)}
+          <mesh geometry={box} material={M.chrome} scale={[0.29, 0.025, 0.02]} position={[0, -0.13, -0.16]} />
+        </>}
+        {!sit && (outfit === 'kurta' || outfit === 'salwar' || outfit === 'sari') && <>
+          <mesh geometry={cyl} material={shirtMat} scale={[0.24, 0.43, 0.18]} position={[0, -0.34, 0]} />
+          <mesh geometry={cyl} material={trimMat} scale={[0.245, 0.035, 0.185]} position={[0, -0.53, 0]} />
+        </>}
+        {(outfit === 'sari' || outfit === 'salwar') && <mesh geometry={box} material={trimMat} scale={[0.105, 0.58, 0.045]} position={[0.06, -0.02, 0.16]} rotation={[0, 0, -0.36]} />}
+        {outfit === 'worker' && <mesh geometry={box} material={trimMat} scale={[0.34, 0.045, 0.02]} position={[0, 0.03, 0.16]} />}
+
         {/* Head & Helmet */}
-        <group ref={headG} position={[0, 0.52, 0]} rotation={[sit ? -0.18 : 0, 0, 0]}>
+        <group name="head" ref={headG} position={[0, 0.52, 0]} rotation={[sit ? -0.18 : 0, 0, 0]}>
           <mesh geometry={sph} material={skinMat} scale={[0.14, 0.17, 0.135]} castShadow />
+          {/* Ears, nose bridge, lips, sclera and brows give readable faces up close. */}
+          {[-1, 1].map(side => <mesh key={side} geometry={sph} material={skinMat} scale={[0.032, 0.047, 0.028]} position={[side * 0.137, -0.005, 0]} />)}
+          <mesh geometry={sph} material={skinMat} scale={[0.029, 0.042, 0.045]} position={[0, -0.012, 0.126]} />
+          <mesh geometry={sph} material={M.faceDetail} scale={[0.039, 0.008, 0.012]} position={[0, -0.075, 0.115]} />
           {!helmet && (
             <>
-              <mesh geometry={sph} material={M.dark} scale={[0.148, 0.095, 0.142]} position={[0, 0.09, -0.01]} />
-              <mesh geometry={box} material={M.dark} scale={[0.24, 0.05, 0.18]} position={[0, 0.13, 0.02]} />
-              <mesh ref={eyeL} geometry={sph} material={M.faceDetail} scale={[0.019, 0.014, 0.012]} position={[-0.047, 0.015, 0.122]} />
-              <mesh ref={eyeR} geometry={sph} material={M.faceDetail} scale={[0.019, 0.014, 0.012]} position={[0.047, 0.015, 0.122]} />
+              {[-1, 1].map(side => <group key={side}>
+                <mesh geometry={sph} material={M.head} scale={[0.027, 0.017, 0.012]} position={[side * 0.047, 0.018, 0.119]} />
+                <mesh geometry={box} material={hairMat} scale={[0.052, 0.009, 0.012]} position={[side * 0.047, 0.053, 0.119]} rotation={[0, 0, side * -0.09]} />
+              </group>)}
+              {style.moustache && <mesh geometry={sph} material={hairMat} scale={[0.047, 0.014, 0.013]} position={[0, -0.052, 0.126]} />}
+              {style.glasses && [-1, 1].map(side => <group key={side}>
+                <mesh geometry={box} material={M.glass} scale={[0.071, 0.041, 0.012]} position={[side * 0.049, 0.017, 0.137]} />
+                <mesh geometry={box} material={M.dark} scale={[0.076, 0.006, 0.012]} position={[side * 0.049, 0.042, 0.14]} />
+              </group>)}
+              {style.hairstyle === 'bun' && <mesh geometry={sph} material={hairMat} scale={[0.085, 0.08, 0.07]} position={[0, 0.04, -0.14]} />}
+              {style.hairstyle === 'braid' && [0, 1, 2, 3].map(i => <mesh key={i} geometry={sph} material={hairMat} scale={[0.04 - i * 0.004, 0.055, 0.04]} position={[0, -0.04 - i * 0.07, -0.12]} />)}
+            </>
+          )}
+          {!helmet && (
+            <>
+              <mesh geometry={sph} material={hairMat} scale={[0.148, 0.095, 0.142]} position={[0, 0.09, -0.01]} />
+              <mesh geometry={box} material={hairMat} scale={[0.24, style.hairstyle === 'swept' ? 0.095 : 0.05, 0.18]} position={[0, 0.13, 0.02]} rotation={[0, 0, style.hairstyle === 'swept' ? -0.16 : 0]} />
+              <mesh ref={eyeL} geometry={sph} material={M.faceDetail} scale={[0.013, 0.014, 0.012]} position={[-0.047, 0.015, 0.132]} />
+              <mesh ref={eyeR} geometry={sph} material={M.faceDetail} scale={[0.013, 0.014, 0.012]} position={[0.047, 0.015, 0.132]} />
             </>
           )}
           {helmet && (
             <>
-              <mesh geometry={sph} material={M.dark} scale={[0.185, 0.17, 0.185]} position={[0, 0.045, 0]} castShadow />
-              <mesh geometry={box} material={M.dark} scale={[0.24, 0.075, 0.16]} position={[0, -0.06, 0.07]} />
+              <mesh geometry={sph} material={helmetMat} scale={[0.185, 0.17, 0.185]} position={[0, 0.045, 0]} castShadow />
+              <mesh geometry={box} material={helmetMat} scale={[0.24, 0.075, 0.16]} position={[0, -0.06, 0.07]} />
               <mesh geometry={sph} material={M.visor} scale={[0.155, 0.078, 0.05]} position={[0, 0.012, 0.135]} />
               <mesh geometry={box} material={M.chrome} scale={[0.05, 0.016, 0.16]} position={[0, 0.185, -0.01]} />
             </>
@@ -287,38 +360,38 @@ export function Person({
         </group>
 
         {/* Articulated Left Arm (Upper Arm + Elbow Forearm + Glove) */}
-        <group ref={al} position={[-0.26, 0.21, 0]} rotation={[sit ? -1.02 : 0, 0, -0.08]}>
-          <mesh geometry={box} material={shirtMat} scale={[0.125, 0.28, 0.13]} position={[0, -0.13, 0]} castShadow />
-          <group ref={fl} position={[0, -0.27, 0]} rotation={[sit ? -0.34 : -0.14, 0, 0]}>
-            <mesh geometry={box} material={skinMat} scale={[0.092, 0.26, 0.092]} position={[0, -0.13, 0.01]} castShadow />
+        <group name="left-shoulder" ref={al} position={[-0.26, 0.21, 0]} rotation={[sit ? -1.02 : 0, 0, -0.08]}>
+          <mesh geometry={limb} material={shirtMat} scale={[0.125, 0.14, 0.13]} position={[0, -0.13, 0]} castShadow />
+          <group name="left-elbow" ref={fl} position={[0, -0.27, 0]} rotation={[sit ? -0.34 : -0.14, 0, 0]}>
+            <mesh geometry={limb} material={skinMat} scale={[0.092, 0.13, 0.092]} position={[0, -0.13, 0.01]} castShadow />
             <mesh geometry={sph} material={helmet ? M.leather : skinMat} scale={[0.065, 0.055, 0.078]} position={[0, -0.28, 0.02]} />
           </group>
         </group>
 
         {/* Articulated Right Arm (Upper Arm + Elbow Forearm + Glove) */}
-        <group ref={ar} position={[0.26, 0.21, 0]} rotation={[sit ? -1.02 : 0, 0, 0.08]}>
-          <mesh geometry={box} material={shirtMat} scale={[0.125, 0.28, 0.13]} position={[0, -0.13, 0]} castShadow />
-          <group ref={fr} position={[0, -0.27, 0]} rotation={[sit ? -0.34 : -0.14, 0, 0]}>
-            <mesh geometry={box} material={skinMat} scale={[0.092, 0.26, 0.092]} position={[0, -0.13, 0.01]} castShadow />
+        <group name="right-shoulder" ref={ar} position={[0.26, 0.21, 0]} rotation={[sit ? -1.02 : 0, 0, 0.08]}>
+          <mesh geometry={limb} material={shirtMat} scale={[0.125, 0.14, 0.13]} position={[0, -0.13, 0]} castShadow />
+          <group name="right-elbow" ref={fr} position={[0, -0.27, 0]} rotation={[sit ? -0.34 : -0.14, 0, 0]}>
+            <mesh geometry={limb} material={skinMat} scale={[0.092, 0.13, 0.092]} position={[0, -0.13, 0.01]} castShadow />
             <mesh geometry={sph} material={helmet ? M.leather : skinMat} scale={[0.065, 0.055, 0.078]} position={[0, -0.28, 0.02]} />
           </group>
         </group>
       </group>
 
       {/* Articulated Left Leg (Thigh + Knee Shin + Shoe) */}
-      <group ref={l} position={[-0.12, sit ? 0.72 : 0.82, 0]} rotation={[sit ? -1.12 : 0, 0, sit ? -0.14 : 0]}>
-        <mesh geometry={box} material={pantMat} scale={[0.165, 0.36, 0.175]} position={[0, -0.17, 0]} castShadow />
-        <group ref={sl} position={[0, -0.35, 0]} rotation={[sit ? 1.18 : 0.03, 0, 0]}>
-          <mesh geometry={box} material={pantMat} scale={[0.145, 0.35, 0.155]} position={[0, -0.17, 0]} castShadow />
+      <group name="left-thigh" ref={l} position={[-0.12, sit ? 0.72 : 0.82, 0]} rotation={[sit ? -1.12 : 0, 0, sit ? -0.14 : 0]}>
+        <mesh geometry={limb} material={pantMat} scale={[0.165, 0.18, 0.175]} position={[0, -0.17, 0]} castShadow />
+        <group name="left-knee" ref={sl} position={[0, -0.35, 0]} rotation={[sit ? 1.18 : 0.03, 0, 0]}>
+          <mesh geometry={limb} material={pantMat} scale={[0.145, 0.175, 0.155]} position={[0, -0.17, 0]} castShadow />
           <mesh geometry={box} material={M.leather} scale={[0.165, 0.11, 0.28]} position={[0, -0.37, 0.055]} castShadow />
         </group>
       </group>
 
       {/* Articulated Right Leg (Thigh + Knee Shin + Shoe) */}
-      <group ref={r} position={[0.12, sit ? 0.72 : 0.82, 0]} rotation={[sit ? -1.12 : 0, 0, sit ? 0.14 : 0]}>
-        <mesh geometry={box} material={pantMat} scale={[0.165, 0.36, 0.175]} position={[0, -0.17, 0]} castShadow />
-        <group ref={sr} position={[0, -0.35, 0]} rotation={[sit ? 1.18 : 0.03, 0, 0]}>
-          <mesh geometry={box} material={pantMat} scale={[0.145, 0.35, 0.155]} position={[0, -0.17, 0]} castShadow />
+      <group name="right-thigh" ref={r} position={[0.12, sit ? 0.72 : 0.82, 0]} rotation={[sit ? -1.12 : 0, 0, sit ? 0.14 : 0]}>
+        <mesh geometry={limb} material={pantMat} scale={[0.165, 0.18, 0.175]} position={[0, -0.17, 0]} castShadow />
+        <group name="right-knee" ref={sr} position={[0, -0.35, 0]} rotation={[sit ? 1.18 : 0.03, 0, 0]}>
+          <mesh geometry={limb} material={pantMat} scale={[0.145, 0.175, 0.155]} position={[0, -0.17, 0]} castShadow />
           <mesh geometry={box} material={M.leather} scale={[0.165, 0.11, 0.28]} position={[0, -0.37, 0.055]} castShadow />
         </group>
       </group>
@@ -350,14 +423,18 @@ export function Bike({
   passenger,
   hideRider = false,
   brakeLight = false,
+  getRiderGesture,
+  getPassengerGesture,
 }: {
+  getRiderGesture?: () => { kind: GestureKind; progress: number } | null;
+  getPassengerGesture?: () => { kind: GestureKind; progress: number } | null;
   color: string;
   decal?: number;
   modelId?: string;
   getVis?: () => BikeVis;
   headlight?: boolean;
-  rider?: { shirt: string; skin?: string } | null;
-  passenger?: { shirt: string; skin?: string } | null;
+  rider?: { look?: RiderLook; shirt: string; skin?: string; variant?: number } | null;
+  passenger?: { shirt: string; skin?: string; variant?: number } | null;
   hideRider?: boolean;
   brakeLight?: boolean;
 }) {
@@ -371,6 +448,7 @@ export function Bike({
 
   const tgt = useRef<THREE.Object3D>(null);
   const root = useRef<THREE.Group>(null);
+  const riderSeat = useRef<THREE.Group>(null), pillionSeat = useRef<THREE.Group>(null);
   const fork = useRef<THREE.Group>(null);
   const forkSusp = useRef<THREE.Group>(null);
   const engG = useRef<THREE.Group>(null);
@@ -390,6 +468,9 @@ export function Bike({
   useEffect(() => { if (spot.current && tgt.current) spot.current.target = tgt.current; });
 
   useFrame(({ clock }, dt) => {
+    const riderAction = getRiderGesture?.(), passengerAction = getPassengerGesture?.();
+    if (riderSeat.current) riderSeat.current.position.x = riderAction?.kind === 'mount' ? -(1 - riderAction.progress) * 0.85 : 0;
+    if (pillionSeat.current) { pillionSeat.current.position.x = passengerAction?.kind === 'board' ? -(1 - passengerAction.progress) * 0.9 : 0; pillionSeat.current.position.y = 0.03 + (passengerAction?.kind === 'board' ? Math.sin(passengerAction.progress * Math.PI) * 0.15 : 0); }
     const v = getVis ? getVis() : null;
     const t = clock.getElapsedTime();
     if (!v) {
@@ -632,13 +713,13 @@ export function Bike({
       <mesh geometry={box} material={M.chrome} scale={[0.2, 0.11, 0.02]} position={[0, 0.62, -0.94]} rotation={[0.25, 0, 0]} />
 
       {rider && !hideRider && (
-        <group position={[0, 0, -0.36]}>
-          <Person shirt={rider.shirt} skin={rider.skin} pose="sit" helmet role="rider" getBikeVis={getVis} />
+        <group ref={riderSeat} position={[0, 0, -0.36]}>
+          <Person getGesture={getRiderGesture} shirt={rider.shirt} look={rider.look} skin={rider.skin} variant={rider.variant ?? 12} clothing={rider.look?.clothing ?? "office"} pose="sit" helmet role="rider" getBikeVis={getVis} />
         </group>
       )}
       {passenger && (
-        <group position={[0, 0.03, -0.76]}>
-          <Person shirt={passenger.shirt} skin={passenger.skin} pose="sit" helmet pants="#3b4252" role="passenger" getBikeVis={getVis} />
+        <group ref={pillionSeat} position={[0, 0.03, -0.76]}>
+          <Person getGesture={getPassengerGesture} shirt={passenger.shirt} skin={passenger.skin} variant={passenger.variant ?? 1} pose="sit" helmet pants="#3b4252" role="passenger" getBikeVis={getVis} />
         </group>
       )}
     </group>

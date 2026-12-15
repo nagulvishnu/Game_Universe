@@ -1,3 +1,7 @@
+import { CHAPTERS, CONTRACTS } from '../game/experienceData';
+import { CONTROL_ACTIONS } from '../game/controls';
+import { beginGesture } from '../game/gestures';
+import { DialoguePanel, JourneyPanel, WardrobeBody } from './Journey';
 import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../game/store';
 import { rt } from '../game/runtime';
@@ -8,6 +12,7 @@ import { BIKE_MODELS, FOOD, HOMES, modelOf, PAINTS, UPGRADE_COST } from '../game
 import { buyHome, buyPersonalBike, eat, faint, medical, paintPersonal, payFines, payRentDue, refuelPersonal, sellPersonalBike, servicePersonal, sleep, upgradePersonal, FUEL_PRICE } from '../game/logic/life';
 import { applyForLoan, emiFor, loanRate, maxLoan, outstandingLoans } from '../game/logic/company';
 import { bikeCondition, dayNow } from '../game/state';
+import { CHENNAI_LANDMARKS } from '../game/world/chennai';
 import { poiById } from '../game/world/city';
 import { MapCanvas } from './HUD';
 import { startNavigation } from '../game/actions';
@@ -21,7 +26,7 @@ import { BikeArtwork, FoodArtwork } from './ShopArtwork';
 
 function useRes() {
   const toast = useGame((s) => s.toast);
-  return (r: { ok: boolean; message: string }) => toast((r.ok ? '✓ ' : '✗ ') + r.message);
+  return (r: { ok: boolean; message: string }) => { if (r.ok && r.message.startsWith('Enjoyed')) beginGesture('eat'); if (r.ok && r.message.includes('complete (₹')) beginGesture('repair'); toast((r.ok ? '✓ ' : '✗ ') + r.message); };
 }
 
 function Sleep() {
@@ -51,19 +56,7 @@ function Sleep() {
   );
 }
 
-function Wardrobe() {
-  const g = useGame((s) => s.g)!;
-  const act = useGame((s) => s.act);
-  const c = g.company;
-  return (
-    <Modal title="Wardrobe" icon="👕">
-      {c ? (
-        <div className="flex items-center gap-4"><Tshirt color={c.branding.shirt} secondary={c.branding.secondary} style={c.branding.uniformStyle} name={c.branding.name} size={110} />
-          <div><p className="mb-2 text-sm text-slate-300">Company uniform: {c.branding.name}</p><Btn onClick={() => act((s) => { s.player.wearUniform = !s.player.wearUniform; })}>{g.player.wearUniform ? 'Wear casual clothes' : 'Wear company uniform'}</Btn></div></div>
-      ) : <p className="text-sm text-slate-300">Two shirts, one pair of jeans and a helmet. Everything a rider owns. Build your company to get your own uniform.</p>}
-    </Modal>
-  );
-}
+function Wardrobe() { return <Modal title="Wardrobe" icon="👕"><WardrobeBody /></Modal>; }
 
 function Shower() {
   const act = useGame((s) => s.act);
@@ -293,12 +286,14 @@ function BrandWall() {
 function RideSummary({ id }: { id?: string }) {
   const r = useGame((s) => s.g?.rides.find((x) => x.id === id));
   if (!r || !r.final) return null;
+  const job = [...CHAPTERS, ...CONTRACTS].find((j) => j.id === r.journeyJob);
   return (
     <Modal title="Ride complete" icon="✅">
       <div className="mb-2 text-sm"><b>{r.passenger.name}</b> · {r.pickup.label} → {r.dest.label}</div>
       <div className="mb-2 text-xs text-slate-300">Passenger rating: <b className="text-amber-300">{'★'.repeat(r.rating ?? 0)}</b> · {r.pricing.label}</div>
       <div className="grid gap-3 md:grid-cols-2"><FareView f={r.estimate} title="Estimate (shown at request)" /><FareView f={r.final} title="Final fare (paid to your wallet)" /></div>
       <p className="mt-2 text-xs text-slate-300">{r.explanation}</p>
+      {job && <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3"><b>{job.title} complete</b><p className="my-2 text-sm">{job.finish}</p><p className="text-sm text-amber-200">Community grant +₹{job.bonus} (separate from fare)</p><p className="mt-1 text-xs">Open Journey for your next chapter or local job.</p></div>}
     </Modal>
   );
 }
@@ -330,9 +325,11 @@ function Pause() {
     </Modal>
   );
 }
+const EMPTY_BINDINGS: Record<string, string> = {};
 export function Controls() {
-  const rows = [['W / S', 'Accelerate / brake (walk forward / back)'], ['A / D', 'Steer left / right (turn when walking)'], ['Space', 'Nitro boost (charges automatically, needs speed > 7 km/h)'], ['E', 'Interact · mount / dismount · enter / exit'], ['C', 'Switch first / third person camera'], ['H', 'Horn (hold)'], ['L', 'Headlights'], ['Z / X', 'Left / right indicator'], ['F', 'Smartphone'], ['M', 'Full map (click to navigate)'], ['Shift', 'Sprint (on foot)'], ['Y / N', 'Accept / reject ride request'], ['Mouse drag / wheel', 'Orbit camera / zoom'], ['Esc', 'Pause / close']];
-  return <div className="grid grid-cols-1 gap-1 text-sm">{rows.map(([k, v]) => <div key={k} className="flex gap-3 rounded bg-white/5 px-3 py-1"><b className="w-36 text-amber-300">{k}</b><span>{v}</span></div>)}</div>;
+  const bindings = useGame((s) => s.g?.experience.options.bindings ?? EMPTY_BINDINGS);
+  const rows = [...CONTROL_ACTIONS.map(([key, label]) => [(bindings[key] ?? key).replace('Key', ''), label]), ['Arrow keys', 'Alternate movement'], ['F / M / Esc', 'Phone / map / pause'], ['Mouse drag / wheel', 'Orbit camera / zoom']];
+  return <div className="space-y-2"><p className="text-sm text-slate-300">Rebind keys and enable touch controls in Settings. Standard controllers are supported; see Settings for the mapping.</p>{rows.map(([key, label]) => <div key={label} className="flex gap-3 rounded bg-white/5 px-3 py-1 text-sm"><b className="w-36 shrink-0 text-amber-300">{key}</b><span>{label}</span></div>)}</div>;
 }
 
 function FullMap() {
@@ -353,6 +350,11 @@ function FullMap() {
     { key: 'police', label: '🚓 Police' },
     { key: 'railway', label: '🚂 Railway' },
     { key: 'airport', label: '✈️ Airport' },
+    { key: 'temple', label: '🛕 Temple' },
+    { key: 'park', label: '🌳 Park' },
+    { key: 'harbor', label: '⚓ Harbor' },
+    { key: 'beach', label: '🏖️ Beach' },
+    { key: 'mall', label: '🛍️ Mall' },
   ];
 
   const px = rt.mode === 'walk' ? rt.walk.x : rt.bike.x;
@@ -372,8 +374,18 @@ function FullMap() {
   }, [query, filter, px, pz]);
 
   return (
-    <Modal title="City map" icon="🗺️" wide>
+    <Modal title="Chennai city map" icon="🗺️" wide>
       <div className="flex flex-col gap-3">
+        <details className="rounded-xl border border-amber-200/15 bg-amber-200/5 p-3" open>
+          <summary className="cursor-pointer text-sm font-semibold text-amber-100">Explore Chennai · landmark guide</summary>
+          <p className="mb-3 mt-1 text-xs text-slate-400">A compact Chennai-inspired city, not a scale replica. Select a landmark for GPS. Temple courtyards and parks are open-air: dismount and walk in.</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {CHENNAI_LANDMARKS.map(l => <button key={l.id} onClick={() => { startNavigation(l.id); close(); }} title={l.description} className="rounded-lg border border-white/10 bg-slate-950/40 p-2 text-left transition hover:bg-white/10">
+              <span className="block text-xs font-semibold" style={{ color: l.color }}>{l.name}</span>
+              <span className="mt-1 block text-[10px] text-slate-400" style={{ fontFamily: '"Noto Sans Tamil", system-ui, sans-serif' }}>{l.tamil} · GPS →</span>
+            </button>)}
+          </div>
+        </details>
         {/* search + filter */}
         <div className="flex flex-col gap-2">
           <input
@@ -434,6 +446,8 @@ export function PanelHost() {
   useEffect(() => { void faint; void LocalSaveRepository; }, []);
   if (!p || !g) return null;
   switch (p) {
+    case 'journey': return <JourneyPanel />;
+    case 'dialogue': return <DialoguePanel key={ui.panelArg} id={ui.panelArg} />;
     case 'sleep': return <Sleep />;
     case 'savings': return <Modal title="Your table — money planner" icon="💰"><BankApp />{g.player.rentOverdue > 0 && <RentBtn />}</Modal>;
     case 'wardrobe': return <Wardrobe />;

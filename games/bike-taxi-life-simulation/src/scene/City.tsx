@@ -6,6 +6,7 @@ import { DISTRICTS, FLYOVER, flyoverHeight, lots, lotsByBlock, neighbors, NXB, N
 import type { PoiKind } from '../game/types';
 import { mulberry32 } from '../game/util';
 import { rt } from '../game/runtime';
+import { ChennaiLandmarks } from './ChennaiLandmarks';
 import { useGame } from '../game/store';
 
 const TILE_W = 14.4, TILE_H = 13.6;
@@ -69,7 +70,7 @@ function lotGeometries(l: Lot, rnd: () => number): THREE.BufferGeometry[] {
     g.dispose();
     return converted;
   };
-  if (l.open) return out;
+  if (l.open || l.special === 'chennai-custom' || ['mall', 'railway', 'airport'].includes(l.special ?? '')) return out;
   const stepped = l.h > 40 && l.district !== 'airport';
   if (stepped) {
     const inset = 3;
@@ -220,7 +221,12 @@ export function City() {
           if (rnd() < 0.8) trees.push({ x: x1, z: z0 + t, s: 0.8 + rnd() * 0.6, palm: d === 'coastal', c: rnd() });
         }
       }
-      if (park) for (let q = 0; q < 40; q++) trees.push({ x: x0 + 8 + rnd() * (x1 - x0 - 16), z: z0 + 8 + rnd() * (z1 - z0 - 16), s: 1 + rnd() * 0.8, palm: false, c: rnd() });
+      if (park) for (let q = 0; q < 70; q++) {
+        const tx = x0 + 8 + rnd() * (x1 - x0 - 16), tz = z0 + 8 + rnd() * (z1 - z0 - 16);
+        const lx = tx - (i * P + P / 2), lz = tz - (j * P + P / 2);
+        if (Math.abs(lx) < 6 || Math.abs(lz) < 6 || Math.abs(Math.hypot(lx, lz) - 25) < 5 || Math.hypot(lx - 12, lz - 12) < 12) continue;
+        trees.push({ x: tx, z: tz, s: 1 + rnd() * 0.8, palm: false, c: rnd() });
+      }
       for (let t = 18; t < x1 - x0 - 8; t += 34) { lamps.push({ x: x0 + t, z: z0 - 0.7, r: 0 }); lamps.push({ x: x0 + t + 14, z: z1 + 0.7, r: Math.PI }); }
       for (let t = 18; t < z1 - z0 - 8; t += 34) { lamps.push({ x: x0 - 0.7, z: z0 + t + 8, r: 1 }); lamps.push({ x: x1 + 0.7, z: z0 + t, r: 2 }); }
     }
@@ -329,7 +335,7 @@ export function City() {
       {/* ground + sea + beach */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[WORLD_W / 2, -0.02, WORLD_D / 2]} receiveShadow><planeGeometry args={[4000, 4000]} /><meshStandardMaterial color="#7a8f5a" roughness={1} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[WORLD_W + 40, 0.01, WORLD_D / 2]}><planeGeometry args={[70, WORLD_D + 200]} /><meshStandardMaterial color="#e4d3a1" roughness={1} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[WORLD_W + 1100, 0.02, WORLD_D / 2]}><planeGeometry args={[2000, 4000]} /><meshStandardMaterial color="#1d7fa6" roughness={0.25} metalness={0.3} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[WORLD_W + 1072, 0.02, WORLD_D / 2]}><planeGeometry args={[2000, 4000]} /><meshStandardMaterial color="#1d7fa6" roughness={0.25} metalness={0.3} /></mesh>
       {/* roads */}
       {roadsH.map((j) => (
         <mesh key={'h' + j} rotation={[-Math.PI / 2, 0, 0]} position={[WORLD_W / 2, 0.03, j * P]} receiveShadow onUpdate={() => { }}>
@@ -360,6 +366,7 @@ export function City() {
       </instancedMesh>
 
       <Decor />
+      <ChennaiLandmarks />
       <Flyover />
       <Doorways />
       {hqLot && <CompanySign lot={hqLot} />}
@@ -508,26 +515,15 @@ function RoadTexRepeat({ tex }: { tex: THREE.Texture }) {
 function Decor() {
   const items = useMemo(() => {
     const out: React.ReactNode[] = [];
-    // park ponds
-    PARKS.forEach((k) => {
-      const [i, j] = k.split(',').map(Number);
-      out.push(<mesh key={'pond' + k} rotation={[-Math.PI / 2, 0, 0]} position={[i * P + P / 2, 0.27, j * P + P / 2]}><circleGeometry args={[11, 20]} /><meshStandardMaterial color="#3b9dd6" roughness={0.2} metalness={0.3} /></mesh>);
-    });
     // metro viaduct along the vertical road x = 4P (z: 2P..8P)
     const x = 4 * P;
     out.push(<mesh key="deck" position={[x, 9, 5 * P]} castShadow><boxGeometry args={[7, 1.2, 6 * P]} /><meshStandardMaterial color="#9ca3af" /></mesh>);
     for (let z = 2 * P; z <= 8 * P; z += 26) out.push(<mesh key={'pil' + z} position={[x, 4.5, z]} castShadow><boxGeometry args={[1.4, 9, 1.4]} /><meshStandardMaterial color="#b6bcc4" /></mesh>);
     out.push(<mesh key="train" position={[x, 10.4, 4.2 * P]}><boxGeometry args={[3, 2, 30]} /><meshStandardMaterial color="#2563eb" emissive="#1d4ed8" emissiveIntensity={0.15} /></mesh>);
     // airport planes & runway
-    const rw = 1 * P + P / 2;
+    const rw = P / 2 + 14;
     out.push(<mesh key="runway" rotation={[-Math.PI / 2, 0, 0]} position={[3 * P, 0.3, rw - 14]}><planeGeometry args={[5 * P, 14]} /><meshStandardMaterial color="#2f3338" /></mesh>);
     out.push(<mesh key="runlines" rotation={[-Math.PI / 2, 0, 0]} position={[3 * P, 0.31, rw - 14]}><planeGeometry args={[5 * P - 10, 0.6]} /><meshBasicMaterial color="#e5e7eb" /></mesh>);
-    [[0.7, -26], [1.5, -26], [3.2, -28]].forEach(([fx, dz], q) => out.push(
-      <group key={'plane' + q} position={[fx * P + 30, 1.6, rw + dz]}>
-        <mesh castShadow><cylinderGeometry args={[1.5, 1.5, 22, 10]} /><meshStandardMaterial color="#f1f5f9" /></mesh>
-        <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, 0]} castShadow><boxGeometry args={[0.4, 28, 3.2]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
-        <mesh position={[0, 3, 9.5]} castShadow><boxGeometry args={[0.3, 5, 3]} /><meshStandardMaterial color="#2563eb" /></mesh>
-      </group>));
     // sea rocks / pier
     out.push(<mesh key="pier" position={[WORLD_W + 70, 0.6, 5.3 * P]} castShadow><boxGeometry args={[60, 0.5, 5]} /><meshStandardMaterial color="#8b6b4a" /></mesh>);
     // district gate arches (visual identity)
@@ -576,7 +572,7 @@ function PoiSigns() {
     if (acc.current < 0.8) return;
     acc.current = 0;
     const px = rt.mode === 'walk' ? rt.walk.x : rt.bike.x, pz = rt.mode === 'walk' ? rt.walk.z : rt.bike.z;
-    const list = pois.filter((p) => ['home', 'hq', 'bank', 'regoffice', 'garage', 'restaurant', 'shop', 'hospital', 'dealership', 'petrol', 'police', 'railway', 'bus', 'airport', 'mall', 'hotel', 'branch', 'market', 'beach', 'itpark', 'school'].includes(p.kind) && Math.hypot(p.x - px, p.z - pz) < 85).slice(0, 12);
+    const list = pois.filter((p) => ['home', 'hq', 'bank', 'regoffice', 'garage', 'restaurant', 'shop', 'hospital', 'dealership', 'petrol', 'police', 'railway', 'bus', 'airport', 'mall', 'hotel', 'branch', 'market', 'beach', 'itpark', 'school', 'temple', 'harbor', 'park'].includes(p.kind) && Math.hypot(p.x - px, p.z - pz) < 85).slice(0, 12);
     setNear((prev) => (prev.length === list.length && prev.every((p, i) => p.id === list[i].id) ? prev : list.map((p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, kind: p.kind }))));
   });
   const COL: Record<string, string> = { bank: '#1e3a8a', restaurant: '#b45309', shop: '#047857', hospital: '#b91c1c', dealership: '#4338ca', petrol: '#be123c', police: '#1e40af', garage: '#374151', home: '#0f766e', regoffice: '#6d28d9', hq: '#0f172a', branch: '#0f172a', railway: '#7c2d12', airport: '#0369a1', bus: '#0f766e', mall: '#be185d', hotel: '#92400e', market: '#a16207', beach: '#0e7490', itpark: '#4f46e5', school: '#15803d' };

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useGame } from '../game/store';
 import { rupee } from '../game/util';
 
@@ -6,11 +6,27 @@ export const inr = rupee;
 
 export function Modal({ title, children, wide, onClose, icon }: { title: string; children: ReactNode; wide?: boolean; onClose?: () => void; icon?: string }) {
   const close = useGame((s) => s.closePanel);
+  const ref = useRef<HTMLDivElement>(null), titleId = useId();
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const el = ref.current;
+    el?.querySelector<HTMLElement>('button')?.focus();
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !el) return;
+      const items = [...el.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, summary, [tabindex="0"]')].filter((e) => e.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    el?.addEventListener('keydown', trap);
+    return () => { el?.removeEventListener('keydown', trap); if (previous?.isConnected) previous.focus(); };
+  }, []);
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
-      <div className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/95 text-slate-100 shadow-2xl ${wide ? 'max-w-6xl' : 'max-w-xl'}`}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`rider-panel flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/95 text-slate-100 shadow-2xl ${wide ? 'max-w-6xl' : 'max-w-xl'}`}>
         <div className="flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-slate-800 to-slate-900 px-5 py-3">
-          <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">{icon && <span className="text-xl">{icon}</span>}{title}</h2>
+          <h2 id={titleId} className="flex items-center gap-2 text-lg font-bold tracking-tight">{icon && <span className="text-xl">{icon}</span>}{title}</h2>
           <button onClick={onClose ?? close} className="rounded-lg bg-white/10 px-3 py-1 text-sm font-semibold hover:bg-white/20">Close (Esc)</button>
         </div>
         <div className="overflow-y-auto p-5">{children}</div>

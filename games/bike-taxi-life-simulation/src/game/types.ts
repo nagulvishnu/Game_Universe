@@ -1,3 +1,4 @@
+import type { Experience } from './experienceData';
 // Shared domain types for RIDE TO RICHES — THE BIKE TAXI LIFE
 export type Weather = 'sunny' | 'cloudy' | 'lightRain' | 'heavyRain' | 'thunderstorm' | 'fog';
 export type DistrictId = 'central' | 'residential' | 'it' | 'commercial' | 'coastal' | 'industrial' | 'airport';
@@ -8,7 +9,7 @@ export type RideCategory =
 export type PoiKind =
   | 'home' | 'hq' | 'branch' | 'garage' | 'restaurant' | 'shop' | 'bank' | 'regoffice' | 'hospital'
   | 'dealership' | 'petrol' | 'police' | 'railway' | 'bus' | 'airport' | 'mall' | 'itpark' | 'school'
-  | 'hotel' | 'beach' | 'factory' | 'park' | 'office' | 'apartments' | 'market';
+  | 'hotel' | 'beach' | 'factory' | 'park' | 'office' | 'apartments' | 'market' | 'temple' | 'harbor';
 
 export interface Poi {
   id: string;
@@ -92,9 +93,10 @@ export interface PaymentRecord {
 export type RideStatus = 'requested' | 'assigned' | 'enroute' | 'arrived' | 'inprogress' | 'completed' | 'cancelled' | 'expired';
 export type RideSource = 'personal' | 'company' | 'customerApp';
 export interface Place { poiId: string; label: string; x: number; z: number; district: DistrictId }
-export interface Passenger { name: string; personality: 'calm' | 'chatty' | 'rushed' | 'demanding' | 'friendly'; shirt: string; skin: string; kind: string }
+export interface Passenger { variant?: number; name: string; personality: 'calm' | 'chatty' | 'rushed' | 'demanding' | 'friendly'; shirt: string; skin: string; kind: string }
 
 export interface RideRecord {
+  journeyJob?: string;
   id: string;
   source: RideSource;
   driverType: 'player' | 'employee';
@@ -239,6 +241,7 @@ export interface Company {
 export interface PersonalRide { id: string; day: number; fare: number; category: RideCategory; rating: number; from: string; to: string }
 
 export interface GameState {
+  experience: Experience;
   version: number;
   rng: number;
   time: number; // game minutes since 00:00 day 0

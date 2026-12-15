@@ -7,6 +7,7 @@ import { activeRide } from '../game/logic/rides';
 import { Bar, inr, WEATHER_ICON, WEATHER_NAME } from './common';
 import { dayName, dayOf, fmtTime } from '../game/util';
 import { SAVINGS_TARGET } from '../game/data';
+import { CHENNAI_LANDMARKS } from '../game/world/chennai';
 import { bikeCondition } from '../game/state';
 
 function BoostBar() {
@@ -54,13 +55,18 @@ function getCityImage() {
     g.fillStyle = DISTRICTS[d].color + '88';
     g.fillRect(X(i * P + RW / 2), Z(j * P + RW / 2), (P - RW) * S, (P - RW) * S);
   }
+  for (const landmark of CHENNAI_LANDMARKS) {
+    if (!['temple', 'park', 'harbor'].includes(landmark.kind)) continue;
+    g.fillStyle = landmark.color + 'aa';
+    g.fillRect(X(landmark.block[0] * P + RW), Z(landmark.block[1] * P + RW), (P - RW * 2) * S, (P - RW * 2) * S);
+  }
   g.strokeStyle = '#cbd5e1'; g.lineWidth = RW * S * 0.55; g.lineCap = 'butt';
   for (let j = 0; j <= NZB; j++) { g.beginPath(); g.moveTo(X(0), Z(j * P)); g.lineTo(X(WORLD_W), Z(j * P)); g.stroke(); }
   for (let i = 0; i <= NXB; i++) { g.beginPath(); g.moveTo(X(i * P), Z(0)); g.lineTo(X(i * P), Z(WORLD_D)); g.stroke(); }
   cityImg = c;
   return c;
 }
-const POI_COLOR: Record<string, string> = { home: '#22d3ee', hq: '#f59e0b', branch: '#f59e0b', bank: '#60a5fa', regoffice: '#a78bfa', garage: '#9ca3af', petrol: '#f43f5e', hospital: '#ef4444', police: '#3b82f6', dealership: '#818cf8', restaurant: '#fb923c', shop: '#34d399', railway: '#fbbf24', bus: '#2dd4bf', airport: '#38bdf8' };
+const POI_COLOR: Record<string, string> = { home: '#22d3ee', hq: '#f59e0b', branch: '#f59e0b', bank: '#60a5fa', regoffice: '#a78bfa', garage: '#9ca3af', petrol: '#f43f5e', hospital: '#ef4444', police: '#3b82f6', dealership: '#818cf8', restaurant: '#fb923c', shop: '#34d399', railway: '#fbbf24', bus: '#2dd4bf', airport: '#38bdf8', temple: '#e5a458', harbor: '#37b8c5', park: '#72b87b', beach: '#5fc6da', mall: '#e5a3ac' };
 
 export function MapCanvas({ size, full, onPick }: { size: number; full?: boolean; onPick?: (x: number, z: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -106,7 +112,7 @@ export function MapCanvas({ size, full, onPick }: { size: number; full?: boolean
         const [a, b] = toPx(p.x, p.z);
         g.fillStyle = POI_COLOR[p.kind]; g.beginPath(); g.arc(a, b, full ? 5 : 3.2, 0, 7); g.fill();
         g.strokeStyle = '#0008'; g.lineWidth = 1; g.stroke();
-        if (full && ['home', 'hq', 'bank', 'regoffice', 'hospital', 'airport', 'railway', 'dealership', 'police', 'bus'].includes(p.kind)) { g.fillStyle = '#fff'; g.font = '10px sans-serif'; g.fillText(p.name.split(' — ')[0].slice(0, 22), a + 7, b + 3); }
+        if (full && ['home', 'hq', 'bank', 'regoffice', 'hospital', 'airport', 'railway', 'dealership', 'police', 'bus', 'temple', 'harbor', 'park', 'beach', 'mall'].includes(p.kind)) { g.fillStyle = '#fff'; g.font = '10px sans-serif'; g.fillText(p.name.split(' — ')[0].slice(0, 22), a + 7, b + 3); }
       }
       for (const v of rt.traffic) { if (v.kind !== 'police') continue; const [a, b] = toPx(v.x, v.z); g.fillStyle = '#60a5fa'; g.fillRect(a - 2, b - 2, 4, 4); }
       const t = rt.target;
@@ -254,7 +260,7 @@ export function HUD() {
         <Bar value={g.needs.energy} color="bg-yellow-400" label="⚡ Energy" /><Bar value={g.needs.hunger} color="bg-orange-400" label="🍛 Hunger" /><Bar value={g.needs.thirst} color="bg-sky-400" label="💧 Thirst" /><Bar value={g.needs.health} color="bg-rose-400" label="❤ Health" />
       </div>
       <div className="absolute bottom-4 right-4 hidden w-[230px] rounded-xl bg-slate-900/70 p-2 text-[10px] leading-relaxed text-slate-300 md:block">
-        <b className="text-white">Controls</b> · W/S throttle/brake · A/D steer · Space handbrake · E interact · C camera · H horn · L lights · Z/X indicators · F phone · M map · Shift sprint · Mouse-drag/wheel: camera
+        <b className="text-white">Controls</b> · W/S throttle/brake · A/D steer · Space boost · E interact · C camera · H horn · L lights · Z/X indicators · F phone · M map · Shift sprint · Mouse-drag/wheel: camera
       </div>
       <div className="absolute bottom-24 right-4 text-[11px] text-slate-300">{bike ? `${bikeCondition(bike) < 35 ? '🔧 Bike needs service!' : ''}` : ''}</div>
     </div>

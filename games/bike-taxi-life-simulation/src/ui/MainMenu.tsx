@@ -78,10 +78,10 @@ export function MainMenu() {
               <span className="text-white">conquer.</span>
             </h1>
             <p className="landing-hero-detail mt-6 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
-              Start with a rented room and an old motorcycle. Take on the streets, earn every fare, and build a bike-taxi empire across a living Chennai.
+              Start with a rented room and an old motorcycle. Take on the streets, earn every fare, and build a bike-taxi empire across a Chennai-inspired city. Ride past temple towers, green parks and the Marina coastline — from the airport to the harbor.
             </p>
             <div className="landing-feature-pills mt-8 flex flex-wrap gap-2">
-              {['OPEN-WORLD CITY', 'BUILD YOUR BUSINESS', 'LIVE THE DRIVER LIFE'].map((feature) => (
+              {['MARINA TO MYLAPORE', 'A LIVING CHENNAI', 'BUILD YOUR BUSINESS'].map((feature) => (
                 <span key={feature} className="rounded-full border border-white/10 bg-white/[0.045] px-3 py-1.5 text-[9px] font-bold tracking-[0.12em] text-slate-300">
                   {feature}
                 </span>

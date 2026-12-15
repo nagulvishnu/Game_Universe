@@ -1,5 +1,6 @@
-@import "tailwindcss";
-@source not "../dist";
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./";
 
 @media (max-height: 500px) and (min-width: 700px) {
   .landing-shell {
@@ -86,3 +87,19 @@
   .bike-hud .bike-prompt { bottom: calc(7rem + env(safe-area-inset-bottom)) !important; }
   .bike-hud .bike-toast { bottom: calc(9rem + env(safe-area-inset-bottom)) !important; }
 }
+
+:root { --rider-text-scale: 1; }
+[role="dialog"] { font-size: calc(1rem * var(--rider-text-scale)); }
+.rider-contrast .bg-slate-900\/95 { background: #020617 !important; border-color: #fef08a !important; }
+.rider-contrast .text-slate-400, .rider-contrast .text-slate-300 { color: #fff !important; }
+.rider-contrast button, .rider-contrast input { outline: 1px solid #fef08a; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.rider-reduced-motion *, .rider-reduced-motion *::before, .rider-reduced-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+.rider-panel .text-xs { font-size: calc(.75rem * var(--rider-text-scale)); }
+.rider-panel .text-sm { font-size: calc(.875rem * var(--rider-text-scale)); }
+@media (max-width: 700px) { .journey-launch { top: 5rem; right: .5rem; } .soundscape-caption { top: 8.5rem; max-width: 85vw; } .touch-driving { bottom: 5.5rem; } }
+@media (max-height: 500px) { .touch-driving { bottom: 1rem; } .touch-driving button { min-height: 42px; height: 42px; } .soundscape-caption { display: none; } }
+.journey-launch { top: 12.8rem; }
+.rider-touch .bike-prompt { bottom: 20rem !important; max-width: 90vw; text-align: center; }
+@media (max-width: 700px) { .journey-launch { top: 10.5rem; } .soundscape-caption { top: 17rem; max-width: 88vw; } }
+@media (max-height: 500px) { .journey-launch { top: 9.5rem; } .rider-touch .bike-prompt { top: .5rem; bottom: auto !important; max-width: 40vw; } }

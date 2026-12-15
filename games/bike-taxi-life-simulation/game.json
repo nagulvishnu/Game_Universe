@@ -1,15 +1,29 @@
 {
   "id": "ride-to-riches",
   "title": "Ride to Riches",
-  "description": "A 3D open-world bike-taxi life sim. Weave through traffic with dynamic lean & suspension physics, ferry articulated passengers, master surge fares and night pricing, and build your own transport empire.",
+  "description": "Build a bike-taxi empire in a Chennai-inspired 3D city with eight story chapters, landmark contracts, recurring neighbors, rider customization and touch/controller options.",
   "genre": "Simulation",
   "category": "3D",
   "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": true,
-  "tags": ["Life Sim", "Open World", "Driving", "Tycoon", "3D"],
-  "controls": ["WASD", "Arrow Keys", "Mouse", "Shift", "Space", "Esc"],
+  "tags": [
+    "Life Sim",
+    "Open World",
+    "Driving",
+    "Tycoon",
+    "3D",
+    "Chennai"
+  ],
+  "controls": [
+    "WASD / Arrow Keys",
+    "Rebindable Keyboard",
+    "Mouse",
+    "Touch Controls",
+    "Standard Gamepad",
+    "Esc"
+  ],
   "status": "playable",
   "developer": "Game Universe",
   "releaseDate": "2026-11-02"
