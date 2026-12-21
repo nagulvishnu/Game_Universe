@@ -25,6 +25,17 @@ export function fbm(x: number, y: number, oct = 4) {
   }
   return s / n;
 }
+/** Deterministic PRNG — used to give each planet a stable, reproducible world. */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
 export const randInt = (a: number, b: number) => Math.floor(rand(a, b + 1));
 export function pick<T>(arr: readonly T[]): T {

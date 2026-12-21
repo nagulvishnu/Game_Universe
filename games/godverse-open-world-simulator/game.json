@@ -1,10 +1,10 @@
 {
   "id": "godverse",
   "title": "Godverse: God-Mode Open World",
-  "description": "Begin with every divine power already unlocked — terraform continents, summon disasters, build and bless four bustling cities full of life, fly to orbit and reshape an entire open world as an all-powerful god. No gating, no battles: only creation, observation, and destruction.",
+  "description": "Godverse 2.0: begin on the Void Throne with every power in hand — ignite universes, forge planets with your own created species, environments and resources, then watch civilizations grow through five eras, meet each other across the stars, worship your Divine Reveal, and annihilate worlds that disappoint you. Reach three developed worlds across two universes with Faith from two species to become SUPREME RULER OF ALL WORLDS.",
   "genre": "Open World",
   "category": "3D",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,

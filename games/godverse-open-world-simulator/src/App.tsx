@@ -4,6 +4,8 @@ import { hud } from './game/store';
 import { Hud, VictoryScreen, PauseMenu } from './ui/Hud';
 import { PowerWheel } from './ui/PowerWheel';
 import { ControlPanel } from './ui/ControlPanel';
+import { CosmosWizard } from './ui/CosmosWizard';
+import { RulerScreen } from './ui/RulerScreen';
 
 export default function App() {
   const mount = useRef<HTMLDivElement>(null);
@@ -27,6 +29,8 @@ export default function App() {
       <Hud />
       <PowerWheel />
       <ControlPanel />
+      <CosmosWizard />
+      <RulerScreen />
       <VictoryScreen />
       <PauseMenu />
     </div>

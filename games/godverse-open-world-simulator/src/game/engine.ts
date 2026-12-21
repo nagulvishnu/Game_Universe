@@ -21,6 +21,16 @@ import { POWERS, FORMS, FORM_MAP, WEATHERS, TELEPORT_DESTS, ALL_POWER_IDS } from
 import { readGameSave, writeGameSave } from './save';
 import type { GameSave } from './save';
 import { clamp, rand, lerp } from './noise';
+import {
+  loadCosmos, saveCosmos, createUniverse as mkUniverse, createPlanet as mkPlanet,
+  removePlanet, removeUniverse, envOf, tickDev, checkContacts, rulerAchieved,
+  loadSnap, saveSnap, type CosmosState, type PlanetDef, type PlanetSnapshot, type PlanetEvent,
+  type EnvId, type ResourceId,
+} from './cosmos';
+import { loadSpecies, type Spark } from './species';
+
+const VORTEX_A = new THREE.Color(0xffffff);
+const VORTEX_B = new THREE.Color(0x9fd8ff);
 
 const V = new THREE.Vector3(), V2 = new THREE.Vector3();
 
@@ -52,6 +62,11 @@ export class Game {
   cinematicApplied: boolean | null = null;
   running = false; ready = false;
   get scatter() { return this.city.scatter; }
+  // ---- Godverse 2.0: cosmos (universes, planets, ruler arc) ----
+  cosmos: CosmosState = loadCosmos();
+  cosmosSaveT = 0;
+  manifestT = 0; manifestUntil = 0; manifestPitch = 0; manifestZoom = 0;
+  annihilating = false; annihT = 0; annihDone = false; annihStrike = false; annihPlanet: PlanetDef | null = null;
 
   constructor(public container: HTMLElement) {
     const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -153,6 +168,9 @@ export class Game {
       if (available[n]) this.powers.select(available[n].id);
     }, { passive: true });
     window.addEventListener('keydown', (e) => {
+      // never steal keys from text fields (planet/universe naming, settings…)
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       const s = hud.get(); if (!s.started) return;
       if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ControlLeft'].includes(e.code) && !s.panelOpen) e.preventDefault();
       if (e.repeat) return;
@@ -232,6 +250,7 @@ export class Game {
   /** Leave the throne and take direct control of the world below. */
   enterWorld() {
     if (hud.get().realm === 'world') return;
+    if (!this.activePlanet()) { this.toast('Forge a universe, then a planet — the Throne shows the way.', '#ff8a5c'); return; }
     const h = this.terrain.heightAt(this.player.pos.x, this.player.pos.z);
     if (this.player.pos.y < h + 2) this.player.pos.y = h + 2;
     hud.set({ realm: 'world' });
@@ -243,6 +262,8 @@ export class Game {
   /** Return to the Void Throne; the world keeps its state, waiting. */
   enterThrone() {
     if (hud.get().realm === 'throne') return;
+    // a storm already in progress resolves instantly once you ascend
+    if (this.annihilating && !this.annihDone) this.annihT = 3.4;
     if (this.powers.down) this.powers.release();
     hud.set({ realm: 'throne' });
     this.renderPass.scene = this.throne.scene;
@@ -250,6 +271,335 @@ export class Game {
     this.setPaused(false); // may re-lock the pointer…
     this.unlock();          // …the throne always keeps a free cursor
     this.toast('The world waits. Your throne stands ready.', '#4fd8ff');
+  }
+
+  // ---------------- Godverse 2.0: cosmos ----------------
+  activePlanet(): PlanetDef | null {
+    const id = this.cosmos.activeId;
+    return id ? this.cosmos.planets.find((p) => p.id === id) ?? null : null;
+  }
+  saveCosmosNow() { saveCosmos(this.cosmos); hud.set({ cosmosRev: hud.get().cosmosRev + 1 }); }
+  cosmosCreateUniverse(name: string) {
+    const u = mkUniverse(this.cosmos, name);
+    if (u) { this.saveCosmosNow(); this.toast(`Universe “${u.name}” ignites.`, u.color); this.audio.play('chime'); }
+    else this.toast('Four universes — the multiverse is full.', '#ff8a5c');
+    return u;
+  }
+  cosmosCreatePlanet(universeId: string, p: { name: string; env: EnvId; resources: ResourceId[]; speciesIds: string[]; spark: Spark }) {
+    const def = mkPlanet(this.cosmos, universeId, p);
+    if (def) {
+      this.saveCosmosNow();
+      const e = envOf(def);
+      this.toast(`${def.name} coalesces — a ${e.name} world.`, e.color);
+      this.audio.play('chime');
+    } else this.toast('That universe cannot hold another world.', '#ff8a5c');
+    return def;
+  }
+  cosmosDeletePlanet(id: string) {
+    const def = this.cosmos.planets.find((p) => p.id === id);
+    if (!def) return;
+    if (this.cosmos.activeId === id && hud.get().realm === 'world') this.enterThrone();
+    removePlanet(this.cosmos, id);
+    this.saveCosmosNow();
+    this.toast(`${def.name} is unmade.`, '#ff5c5c');
+    if (this.cosmos.planets.length === 0 && this.cosmos.universes.length > 0) hud.set({ cosmosWizard: true });
+  }
+  cosmosDeleteUniverse(id: string) {
+    const u = this.cosmos.universes.find((x) => x.id === id);
+    if (!u) return;
+    if (this.cosmos.planets.some((p) => p.universeId === id && p.id === this.cosmos.activeId) && hud.get().realm === 'world') this.enterThrone();
+    removeUniverse(this.cosmos, id);
+    this.saveCosmosNow();
+    this.toast(`Universe “${u.name}” collapses into silence.`, '#ff5c5c');
+    if (this.cosmos.planets.length === 0 && this.cosmos.universes.length > 0) hud.set({ cosmosWizard: true });
+  }
+
+  /** Step down from the Throne into a specific planet (snapshot-aware). */
+  enterPlanet(id: string) {
+    const def = this.cosmos.planets.find((p) => p.id === id);
+    if (!def || hud.get().realm !== 'throne') return;
+    const prev = this.activePlanet();
+    if (prev && prev.id !== id) this.captureActive(prev);
+    this.rebuildWorld(def);
+    const snap = loadSnap(id);
+    if (snap) this.restoreWorld(snap);
+    this.cosmos.activeId = id;
+    this.saveCosmosNow();
+    hud.set({ cosmosWizard: false, rulerOpen: false });
+    this.enterWorld();
+  }
+
+  /** Pristine rebuild of the shared world for `def` (env, time, population). */
+  rebuildWorld(def: PlanetDef) {
+    const e = envOf(def);
+    this.powers.clear(); this.disasters.clear(); this.fx.clear(); this.debris.clear();
+    this.dragon?.dismiss();
+    this.terrain.regenerate(); this.city.regenerate(); this.sky.restorePlanets();
+    this.undoLog.length = 0;
+    this.sky.apocalypse = 0; this.sky.intensity = 1;
+    this.seaHold = 0; this.seaTarget = e.sea; this.ocean.setLevel(e.sea);
+    this.setTimeMode('normal');
+    this.sky.setHour(12); this.setWeather(e.weather);
+    this.sky.envTint.set(e.tint); this.sky.envTintAmt = e.tintAmt;
+    this.ents.clearAll(); this.ents.populate();
+    this.player.pos.set(0, 90, 120);
+    this.input.yaw = 0; this.input.pitch = -0.15;
+    this.player.flying = true; this.player.speedLevel = 0;
+    this.player.hp = 100; this.player.invulnerable = false;
+    this.player.root.scale.setScalar(1);
+    this.setForm('supreme');
+    this.aim.point.set(0, 90, 0); this.aim.dist = 9999; this.aim.hit = 'sky';
+    this.portalCd = -10; this.shakeAmt = 0;
+    hud.set({
+      hour: 12, weather: e.weather, seaLevel: e.sea, invuln: false, hp: 100,
+      flying: true, speedLevel: 0, unlockedPowers: [...ALL_POWER_IDS], godWarsEnabled: false,
+    });
+  }
+
+  /** Save the living state of the active planet before leaving it. */
+  captureActive(def: PlanetDef) {
+    const t = this.terrain, c = this.city;
+    const heights: [number, number][] = [];
+    const origs: [number, number][] = [];
+    const h = t.heights, base = t.base, o = t.orig;
+    for (let i = 0; i < h.length; i++) {
+      if (Math.abs(h[i] - base[i]) > 0.05) heights.push([i, Math.round(h[i] * 100) / 100]);
+      if (Math.abs(o[i] - base[i]) > 0.05) origs.push([i, Math.round(o[i] * 100) / 100]);
+    }
+    const deadSegs: [number, number[]][] = [];
+    const bs = c.buildings;
+    for (let bi = 0; bi < bs.length; bi++) {
+      const b = bs[bi]; const dead: number[] = [];
+      for (let si = 0; si < b.seg.length; si++) if (!b.seg[si].alive) dead.push(si);
+      if (dead.length) deadSegs.push([bi, dead]);
+    }
+    const deadScatter: number[] = [];
+    const items = c.scatter.items;
+    for (let i = 0; i < items.length; i++) if (!items[i].alive) deadScatter.push(i);
+    const snap: PlanetSnapshot = {
+      seed: def.seed,
+      player: {
+        x: Math.round(this.player.pos.x * 100) / 100, y: Math.round(this.player.pos.y * 100) / 100, z: Math.round(this.player.pos.z * 100) / 100,
+        yaw: this.input.yaw, pitch: this.input.pitch, form: this.player.form.id,
+        flying: this.player.flying, speedLevel: this.player.speedLevel, hp: this.player.hp, invulnerable: this.player.invulnerable,
+      },
+      hour: this.sky.hour, weather: this.sky.weather, seaLevel: this.ocean.level,
+      heights, origs, deadBuildings: [], deadSegs, destroyedCount: c.destroyedCount, deadScatter,
+    };
+    saveSnap(def.id, snap);
+  }
+
+  /** Re-apply a saved snapshot onto the pristine rebuild. */
+  restoreWorld(snap: PlanetSnapshot) {
+    const t = this.terrain, c = this.city, cAny = c as any;
+    const h = t.heights, o = t.orig;
+    for (const [i, v] of snap.heights) if (i >= 0 && i < h.length) h[i] = v;
+    for (const [i, v] of snap.origs) if (o && i >= 0 && i < o.length) o[i] = v;
+    t.flushAll();
+    for (const [bi, list] of snap.deadSegs) {
+      const b = c.buildings[bi]; if (!b) continue;
+      for (const si of list) {
+        const s = b.seg[si]; if (!s || !s.alive) continue;
+        s.alive = false; s.pool.hide(s.idx);
+        for (const e of b.extras) if (e.seg === si) e.pool.hide(e.idx);
+      }
+      if (!b.seg.some((s) => s.alive)) { b.dead = true; b.destroyedAt = 1; }
+      cAny.recalcTop(b);
+    }
+    c.destroyedCount = snap.destroyedCount;
+    const items = c.scatter.items;
+    for (const i of snap.deadScatter) if (i >= 0 && i < items.length && items[i].alive) c.scatter.kill(items[i], false);
+    const p = snap.player;
+    this.player.pos.set(p.x, p.y, p.z);
+    this.input.yaw = p.yaw; this.input.pitch = p.pitch;
+    this.player.flying = p.flying; this.player.speedLevel = p.speedLevel;
+    this.player.hp = p.hp; this.player.invulnerable = p.invulnerable;
+    this.player.root.scale.setScalar(1);
+    this.setForm(FORM_MAP[p.form] ? p.form : 'supreme');
+    this.sky.setHour(snap.hour); this.setWeather(snap.weather);
+    this.seaTarget = snap.seaLevel; this.ocean.setLevel(snap.seaLevel);
+    hud.set({
+      hour: snap.hour, weather: snap.weather, seaLevel: snap.seaLevel,
+      hp: p.hp, invuln: p.invulnerable, flying: p.flying, speedLevel: p.speedLevel,
+    });
+  }
+
+  // ---- planet development (runs on Throne and in world) ----
+  cosmosTick(rdt: number) {
+    const st = this.cosmos;
+    if (st.universes.length === 0 && st.planets.length === 0) return;
+    const now = Date.now();
+    const species = loadSpecies();
+    const active = this.activePlanet();
+    const inWorld = hud.get().realm === 'world';
+    for (const def of st.planets) {
+      const dev = st.dev[def.id] ?? (st.dev[def.id] = { age: 0, population: 12, food: 0.7, faith: 0, era: 0, lastEra: 0, pop: [12], events: [], lastSample: 0, famine: false, milestone: 0 });
+      const live = active && active.id === def.id && inWorld ? dev.population : null;
+      for (const e of tickDev(dev, def, species, rdt, live, now)) this.cosmosToast(def, e);
+    }
+    for (const e of checkContacts(st, now)) this.cosmosToast(null, e);
+    this.cosmosSaveT += rdt;
+    if (this.cosmosSaveT > 10) { this.cosmosSaveT = 0; this.saveCosmosNow(); }
+    if (rulerAchieved(st)) {
+      if (!hud.get().omnipotence) { hud.set({ omnipotence: true }); this.saveCosmosNow(); }
+      if (!st.rulerShown) {
+        st.rulerShown = true; hud.set({ rulerOpen: true }); this.saveCosmosNow();
+        this.toast('SUPREME RULER OF ALL WORLDS — the cosmos kneels before you!', '#ffd24d');
+        this.audio.play('victory');
+      }
+    }
+  }
+  private cosmosToast(pl: PlanetDef | null, e: PlanetEvent) {
+    const color = e.kind === 'era' ? '#7de8ff' : e.kind === 'contact' ? '#c08bff'
+      : e.kind === 'danger' ? '#ff6a5c' : e.kind === 'food' ? '#ffb84d'
+      : e.kind === 'faith' ? '#ffd24d' : '#9fe8a0';
+    this.toast((pl ? `${pl.name}: ` : '') + e.text, color);
+  }
+
+  /** Divine decrees (v1, abstract): reshape a relation and tell both worlds. */
+  cosmosDecree(aId: string, bId: string, kind: 'peace' | 'war' | 'tribute') {
+    const st = this.cosmos;
+    const rel = st.relations.find((r) => (r.a === aId && r.b === bId) || (r.a === bId && r.b === aId));
+    if (!rel) return;
+    const A = st.planets.find((p) => p.id === aId), B = st.planets.find((p) => p.id === bId);
+    if (!A || !B) return;
+    if (kind === 'peace') rel.state = 'ally';
+    if (kind === 'war') rel.state = 'enemy';
+    const now = Date.now();
+    const msg = (self: string, other: string) =>
+      kind === 'peace' ? `A divine decree: peace with ${other} settles over ${self}.`
+      : kind === 'war' ? `A divine decree: war with ${other} — ${self} marches!`
+      : `A divine decree: ${other} sends tribute to ${self}. Faith rises.`;
+    if (kind === 'tribute') {
+      for (const p of [A, B]) { const d = st.dev[p.id]; if (d) d.faith = Math.min(100, d.faith + 10); }
+    }
+    for (const [p, other] of [[A, B], [B, A]] as [PlanetDef, PlanetDef][]) {
+      const d = st.dev[p.id]; if (!d) continue;
+      d.events.push({ t: now, kind: 'contact', text: msg(p.name, other.name) });
+      if (d.events.length > 60) d.events.splice(0, d.events.length - 60);
+    }
+    this.saveCosmosNow();
+    this.toast(`Decree issued: ${kind.toUpperCase()} · ${A.name} ↔ ${B.name}`, kind === 'war' ? '#ff6a5c' : kind === 'peace' ? '#7dffd0' : '#ffd24d');
+    this.audio.play(kind === 'war' ? 'crumble' : 'chime');
+  }
+
+  // ---- Divine Reveal (MANIFEST) ----
+  manifest() {
+    const s = hud.get();
+    if (s.realm !== 'world' || this.manifestT > 0 || s.paused) return 0;
+    const p = this.player;
+    this.manifestPitch = this.input.pitch;
+    this.manifestZoom = this.input.zoom;
+    p.root.scale.setScalar(60);
+    p.pos.y += 42;
+    this.input.pitch = 0.12;
+    this.input.zoom = 70; // pull the camera back to frame the giant
+    this.manifestT = 1;
+    this.manifestUntil = performance.now() + 3400;
+    this.audio.play('warp'); this.audio.play('boom', 1.4); this.shake(1.2);
+    hud.set({ invuln: true });
+    for (const id of Object.keys(this.cosmos.dev)) {
+      const dev = this.cosmos.dev[id]; if (!dev) continue;
+      const before = dev.faith;
+      dev.faith = Math.min(100, dev.faith + 25);
+      if (before < 60 && dev.faith >= 60) {
+        const pl = this.cosmos.planets.find((x) => x.id === id);
+        if (pl) this.toast(`Faith of the ${pl.name} people surges past 60!`, '#ffd24d');
+      }
+    }
+    this.saveCosmosNow();
+    const c = p.center(V.clone());
+    this.fx.shockwave(c, 70, 0xffd24d, 1.6, true, true);
+    this.fx.shockwave(c, 140, 0xffffff, 2.4, true, false);
+    this.fx.flash(c, 0xffe24d, 70, 240);
+    let n = 0;
+    for (const e of this.ents.list) {
+      if (!e.alive) continue;
+      const d = Math.hypot(e.obj.position.x - p.pos.x, e.obj.position.z - p.pos.z);
+      if (d > 430) continue;
+      n++;
+      const anyE = e as any;
+      if (typeof anyE.state === 'string') {
+        anyE.state = Math.random() < 0.6 ? 'worship' : 'gawk';
+        anyE.stateT = 6 + Math.random() * 5;
+        if (anyE.threat && anyE.threat.copy) anyE.threat.copy(c);
+      }
+    }
+    this.ents.alert(c, 520, 'awe');
+    this.ents.alert(c, 520, 'cheer');
+    this.toast(`DIVINE REVEAL — ${n} souls fall to their knees in awe!`, '#ffe24d');
+    return n;
+  }
+  private manifestRestore() {
+    const p = this.player;
+    p.root.scale.setScalar(1);
+    const h = this.terrain.heightAt(p.pos.x, p.pos.z);
+    p.pos.y = Math.max(h + 2, p.pos.y - 42);
+    this.input.pitch = this.manifestPitch;
+    this.input.zoom = this.manifestZoom;
+    this.manifestT = 0;
+    hud.set({ invuln: false });
+  }
+
+  // ---- planetary annihilation (the watch → destroy → recreate loop) ----
+  annihilatePlanet(id: string) {
+    const def = this.cosmos.planets.find((p) => p.id === id);
+    if (!def || this.annihilating) return false;
+    const watching = hud.get().realm === 'world' && this.cosmos.activeId === id;
+    if (!watching) {
+      removePlanet(this.cosmos, id);
+      this.stats.planetsDestroyed++;
+      this.saveCosmosNow();
+      this.toast(`${def.name} is annihilated — a distant star goes dark.`, '#ff5c5c');
+      this.audio.play('crumble');
+      if (this.cosmos.planets.length === 0 && this.cosmos.universes.length > 0) hud.set({ cosmosWizard: true });
+      return true;
+    }
+    this.annihilating = true; this.annihT = 0; this.annihDone = false; this.annihStrike = false;
+    this.annihPlanet = def;
+    this.audio.play('warp');
+    this.toast(`The end of ${def.name} begins…`, '#ff5c5c');
+    hud.set({ invuln: true });
+    return true;
+  }
+  annihilateTick(rdt: number) {
+    if (!this.annihilating || !this.annihPlanet) return;
+    this.annihT += rdt;
+    if (!this.annihDone) {
+      const k = Math.min(1, this.annihT / 3.4);
+      // matter spiralling skyward into the forming singularity
+      const r = 300 * (1 - k * 0.75);
+      for (let i = 0; i < 4; i++) {
+        const a = this.annihT * 8 + i * 1.57;
+        this.fx.add.emit(
+          Math.cos(a) * r, 40 + Math.sin(a * 1.7) * 50 + k * 420, Math.sin(a) * r,
+          -Math.sin(a) * 46, 26 + k * 40, Math.cos(a) * 46,
+          1.1, 7, 0.6, VORTEX_A, VORTEX_B, 1, 0, 0.4, -6,
+        );
+      }
+      if (this.annihT > 2.2 && !this.annihStrike) {
+        this.annihStrike = true;
+        this.explode(V.set(0, 240, 0), 700, { big: true, sound: true, hurt: false, crater: 0 });
+        this.shake(2);
+      }
+      if (this.annihT >= 3.4) {
+        this.annihDone = true; this.annihT = 0;
+        const def = this.annihPlanet;
+        this.explode(V.set(0, 300, 0), 1200, { big: true, sound: true, silent: false, hurt: false, crater: 0 });
+        removePlanet(this.cosmos, def.id);
+        this.stats.planetsDestroyed++;
+        this.saveCosmosNow();
+        this.toast(`Planet ${def.name} annihilated — the void takes it.`, '#ff5c5c');
+        if (this.cosmos.activeId === null || !this.cosmos.planets.some((p) => p.id === this.cosmos.activeId)) {
+          this.cosmos.activeId = null;
+          if (hud.get().realm === 'world') this.enterThrone();
+          if (this.cosmos.planets.length === 0 && this.cosmos.universes.length > 0) hud.set({ cosmosWizard: true });
+        }
+        hud.set({ invuln: false });
+      }
+    } else if (this.annihT >= 1) {
+      this.annihilating = false; this.annihDone = false; this.annihStrike = false; this.annihPlanet = null;
+    }
   }
   showVictory() {
     hud.set({ victoryOpen: true });
@@ -357,7 +707,12 @@ export class Game {
   }
 
   // ---------------- helpers used by systems ----------------
-  gravity(y: number) { return y > 1800 ? 0 : y > 1000 ? 30 * (1 - (y - 1000) / 800) : 30; }
+  gravity(y: number) {
+    const base = y > 1800 ? 0 : y > 1000 ? 30 * (1 - (y - 1000) / 800) : 30;
+    if (hud.get().realm !== 'world') return base;
+    const ap = this.activePlanet();
+    return base * (ap ? envOf(ap).gravity : 1);
+  }
   shake(a: number) { this.shakeAmt = Math.max(this.shakeAmt, Math.min(2, a)); }
   toast(text: string, color = '#ffffff') {
     const id = Math.random();
@@ -533,6 +888,10 @@ export class Game {
       this.throne.update(rdt, this.camera, this.input.yaw, this.input.pitch);
       this.renderPass.scene = this.throne.scene;
       this.fx.setScale(this.renderer.domElement.height, this.camera.fov);
+      this.sky.envTintAmt = 0;
+      this.cosmosTick(rdt);
+      if (this.manifestT > 0) this.manifestRestore();
+      if (this.annihilating) this.annihilateTick(rdt);
       this.renderer.shadowMap.enabled = s.shadows;
       this.bloom.strength = 0.55 * (s.bloom ? 1 : 0);
       if (s.bloom) this.composer.render(); else this.renderer.render(this.throne.scene, this.camera);
@@ -543,6 +902,17 @@ export class Game {
     this.renderPass.scene = this.scene;
     const paused = s.paused && s.started;
     const slow = paused ? 0 : s.wheelOpen ? 0.12 : 1;
+    // ---- Godverse 2.0: living planets (dev ticks, env grade, reveals) ----
+    const ap = this.activePlanet();
+    if (ap) {
+      const e = envOf(ap);
+      this.sky.envTint.set(e.tint);
+      this.sky.envTintAmt += (e.tintAmt - this.sky.envTintAmt) * Math.min(1, rdt * 1.5);
+      this.sky.daySpeed = (1 / 60) * e.daySpeed;
+    } else this.sky.envTintAmt = 0;
+    this.cosmosTick(rdt);
+    if (this.manifestT > 0 && performance.now() >= this.manifestUntil) this.manifestRestore();
+    if (this.annihilating) this.annihilateTick(rdt);
     const scale = (this.reversing ? 1 : this.timeScale) * slow;
     const sdt = rdt * scale;
     // player + camera (real time)

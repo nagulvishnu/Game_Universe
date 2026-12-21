@@ -110,6 +110,9 @@ export class Sky {
   private fNdc = new THREE.Vector3();
   private fV = new THREE.Vector3();
   fogCol = new THREE.Color();
+  /** Planet environment grade — lerped into sun/hemi/fog while a world is active. */
+  envTint = new THREE.Color(1, 1, 1);
+  envTintAmt = 0;
   tmp = new THREE.Color(); tmp2 = new THREE.Color();
   shadowSize = 150;
 
@@ -287,18 +290,20 @@ export class Sky {
     this.sun.intensity = lerp(dayI + moonI, 4, this.space) * (1 - this.apocalypse * 0.4);
     this.sun.color.setRGB(1, 0.96 - tw * 0.3, 0.88 - tw * 0.5).lerp(this.tmp2.set(0.55, 0.65, 1), 1 - this.dayF);
     this.sun.color.lerp(this.tmp2.set(1, 0.4, 0.2), this.apocalypse * 0.6);
+    if (this.envTintAmt > 0) this.sun.color.lerp(this.envTint, this.envTintAmt);
     const snap = (this.shadowSize * 2) / 2048;
     const tx = Math.round(player.x / snap) * snap, ty = Math.round(player.y / snap) * snap, tz = Math.round(player.z / snap) * snap;
     this.sun.target.position.set(tx, ty, tz);
     this.sun.position.set(tx + ldir.x * 500, ty + ldir.y * 500, tz + ldir.z * 500);
     this.sun.target.updateMatrixWorld();
     this.hemi.color.copy(hor).lerp(this.tmp2.set(0.4, 0.55, 0.9), 0.4).convertSRGBToLinear(); this.hemi.groundColor.setRGB(0.22, 0.2, 0.16).multiplyScalar(0.3 + this.dayF * 0.7);
+    if (this.envTintAmt > 0) this.hemi.color.lerp(this.envTint, this.envTintAmt);
     this.hemi.intensity = (0.18 + 0.5 * this.dayF + 0.12 * (1 - this.dayF)) * (1 - this.space * 0.7) + this.flashI * 0.6;
     g.scene.environmentIntensity = (0.08 + 0.85 * this.dayF * (1 - over * 0.5)) * (1 - this.space * 0.3);
     // fog
     const fog = g.scene.fog as THREE.FogExp2;
     if (this.underwater) { fog.color.setRGB(0.02, 0.27, 0.36).convertSRGBToLinear().multiplyScalar(0.15 + 0.85 * this.dayF); fog.density = 0.028; }
-    else { fog.color.copy(hor).convertSRGBToLinear(); fog.density = this.cur.fog * (1 - this.space) * (1 + (1 - this.dayF) * 0.3); }
+    else { fog.color.copy(hor).convertSRGBToLinear(); fog.density = this.cur.fog * (1 - this.space) * (1 + (1 - this.dayF) * 0.3); if (this.envTintAmt > 0) fog.color.lerp(this.envTint, this.envTintAmt); }
     this.fogCol.copy(fog.color);
     // clouds
     const cloudsVisible = this.space < 0.5 && !this.underwater;

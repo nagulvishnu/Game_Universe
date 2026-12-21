@@ -4,6 +4,7 @@ import { POWER_MAP, POWERS, CATS, FORM_MAP, WEATHERS, FORMS } from '../game/type
 import { RIVAL_GODS, isPantheonConquered } from '../game/godwars';
 import { SPEED_NAMES } from '../game/player';
 import { readGameSave } from '../game/save';
+import { envOf, eraName } from '../game/cosmos';
 import { Icon } from './icons';
 
 const CAT_MAP = Object.fromEntries(CATS.map((c) => [c.id, c]));
@@ -522,22 +523,78 @@ export function PauseMenu() {
 function ThroneOverlay() {
   const s = useHud((x) => x);
   if (!s.started || s.realm !== 'throne' || s.paused || s.panelOpen) return null;
+  const g = ref.game;
+  const st = g?.cosmos;
+  const planets = st?.planets ?? [];
+  const active = st?.activeId ?? null;
   return (
     <div className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
-      <div className="glass anim-up w-[min(580px,94vw)] rounded-2xl p-4 text-center">
+      <div className="glass anim-up w-[min(620px,94vw)] rounded-2xl p-4 text-center">
         <div className="tiny-label" style={{ letterSpacing: '0.45em' }}>REALM OF NOTHINGNESS</div>
         <div className="display mt-1 text-[26px] font-black text-white" style={{ textShadow: '0 0 26px rgba(79,216,255,0.5)' }}>THE VOID THRONE</div>
-        <p className="mx-auto mt-1.5 max-w-[460px] text-[12.5px] leading-relaxed text-white/65">
-          Holograms orbit your throne — soon they will hold universes, planets and the species you design.
-          Nothing exists yet; everything must be made.
-        </p>
+        {planets.length === 0 ? (
+          <p className="mx-auto mt-1.5 max-w-[470px] text-[12.5px] leading-relaxed text-white/65">
+            The throne holograms await their first universe. Forge one, then shape a planet inside it —
+            environment, resources, and up to three of the species you designed in the Archive.
+          </p>
+        ) : (
+          <div className="mx-auto mt-2 flex max-w-[540px] flex-wrap justify-center gap-1.5">
+            {planets.slice(0, 8).map((p) => {
+              const dev = st?.dev[p.id];
+              const on = p.id === active;
+              return (
+                <span key={p.id} className="rounded-full border px-2.5 py-1 text-[10.5px] font-bold"
+                  style={on ? { borderColor: '#7dffd0', color: '#7dffd0', background: 'rgba(125,255,208,0.08)' } : { borderColor: 'rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.7)' }}>
+                  {p.name} · {dev ? eraName(dev.age, p.spark) : 'Dawn'}
+                </span>
+              );
+            })}
+            {planets.length > 8 && <span className="rounded-full border border-white/15 px-2.5 py-1 text-[10.5px] text-white/50">+{planets.length - 8}</span>}
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <button onClick={() => ref.game?.enterWorld()} className="display rounded-full px-7 py-2.5 text-[13px] font-black tracking-[0.22em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#a8ffd2,#43d69b)', boxShadow: '0 0 34px rgba(80,230,160,0.35)' }}>DESCEND TO WORLD</button>
+          <button onClick={() => hud.set({ cosmosWizard: true })} className="display rounded-full px-7 py-2.5 text-[13px] font-black tracking-[0.22em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#c9b6ff,#8f6bff)', boxShadow: '0 0 34px rgba(140,110,255,0.4)' }}>
+            {planets.length === 0 ? 'IGNITE FIRST UNIVERSE' : 'CREATE · UNIVERSE / PLANET'}
+          </button>
+          <button onClick={() => ref.game?.enterWorld()} className="display rounded-full px-7 py-2.5 text-[13px] font-black tracking-[0.22em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#a8ffd2,#43d69b)', boxShadow: '0 0 34px rgba(80,230,160,0.35)' }}>
+            {active ? 'DESCEND TO WORLD' : 'DESCEND…'}
+          </button>
           <span className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-bold tracking-widest text-white/60">TAB · GOD PANEL</span>
-          <span className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-bold tracking-widest text-white/60">ESC · PAUSE</span>
         </div>
-        <div className="mt-2 text-[10px] tracking-[0.3em] text-white/40">RIGHT-DRAG TO LOOK AROUND THE THRONE</div>
+        <div className="mt-2 text-[10px] tracking-[0.3em] text-white/40">RIGHT-DRAG TO LOOK AROUND · GOD PANEL → COSMOS TO WATCH &amp; ANNIHILATE</div>
       </div>
+    </div>
+  );
+}
+
+/** World-realm strip: planet era, life signs, faith — and Divine Reveal. */
+function CosmosBar() {
+  const hour = useHud((x) => x.hour);
+  const rev = useHud((x) => x.cosmosRev);
+  const g = ref.game;
+  const st = g?.cosmos;
+  const active = g?.activePlanet() ?? null;
+  if (!st || !active) return null;
+  const dev = st.dev[active.id];
+  const e = envOf(active);
+  const era = dev ? eraName(dev.age, active.spark) : 'Dawn Age';
+  const manifesting = (g?.manifestT ?? 0) > 0;
+  void hour; void rev;
+  return (
+    <div className="absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-2">
+      <div className="glass flex items-center gap-3 rounded-full px-4 py-2 text-[11px] font-bold tracking-wider text-white/85">
+        <span className="rounded-full px-2 py-0.5 text-[10px] font-black" style={{ background: `${e.color}26`, color: e.color }}>{era.toUpperCase()}</span>
+        <span className="text-white/55">{active.name}</span>
+        <span className="tabular-nums">POP <b className="text-white">{Math.round(dev?.population ?? 0)}</b></span>
+        <span className="tabular-nums">FAITH <b style={{ color: '#ffd24d' }}>{Math.round(dev?.faith ?? 0)}</b></span>
+        <span className="tabular-nums text-white/55">FOOD <b className="text-white/80">{Math.round((dev?.food ?? 0) * 100)}%</b></span>
+      </div>
+      <button
+        onClick={() => g?.manifest()} disabled={manifesting}
+        className="pointer-events-auto glass display rounded-full px-4 py-2 text-[11.5px] font-black tracking-[0.18em] transition hover:scale-105 disabled:opacity-40"
+        style={{ color: '#ffe24d', border: '1px solid rgba(255,226,77,0.45)', boxShadow: '0 0 22px rgba(255,226,77,0.25)' }}
+        title="Divine Reveal — grow to sixty times your size and inspire worship"
+      >{manifesting ? 'REVEALING…' : 'MANIFEST'}</button>
     </div>
   );
 }
@@ -556,7 +613,7 @@ export function Hud() {
         <>
           <div className="absolute left-4 top-4"><PlayerCard /></div>
           <div className="absolute right-4 top-4"><WorldCard /></div>
-          {godWarsEnabled && <div className="absolute left-1/2 top-4 -translate-x-1/2"><WarPanel /></div>}
+          {godWarsEnabled ? <div className="absolute left-1/2 top-4 -translate-x-1/2"><WarPanel /></div> : <CosmosBar />}
           <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2"><Pop /><Minimap /></div>
           <div className="absolute inset-x-0 bottom-4 flex justify-center"><div className={wheel ? 'opacity-0' : ''}><PowerBar /></div></div>
           <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
