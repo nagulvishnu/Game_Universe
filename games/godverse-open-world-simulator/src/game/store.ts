@@ -24,6 +24,11 @@ export interface HudState {
   godWarsEnabled: boolean;
   /** 'throne' = the Void Throne hub scene; 'world' = direct control of the planet below. */
   realm: 'throne' | 'world';
+  cosmosWizard: boolean;
+  rulerOpen: boolean;
+  omnipotence: boolean;
+  /** Bumped whenever cosmos state is saved — lets React re-read engine.cosmos. */
+  cosmosRev: number;
 }
 
 export const initialHud: HudState = {
@@ -40,6 +45,10 @@ export const initialHud: HudState = {
   unlockedPowers: [...ALL_POWER_IDS], ownedRegions: ['Aether Sanctum'], selectedGod: 'ashara', warActive: false,
   warGodHp: 0, warGodMaxHp: 0, warStatus: 'idle', warChoice: 'none', godWarsEnabled: false,
   realm: 'throne',
+  cosmosWizard: false,
+  rulerOpen: false,
+  omnipotence: false,
+  cosmosRev: 0,
 };
 
 let state: HudState = { ...initialHud };

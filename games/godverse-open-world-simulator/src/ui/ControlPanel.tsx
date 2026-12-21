@@ -10,6 +10,7 @@ import { SPEED_NAMES } from '../game/player';
 import { Icon } from './icons';
 import { Chip, Btn, Section, Slider, Toggle } from './widgets';
 import { ArchiveTab } from './ArchiveTab';
+import { CosmosTab } from './CosmosTab';
 
 const G = () => ref.game!;
 type Setter = Partial<HudState>;
@@ -296,7 +297,7 @@ function StatsTab() {
 }
 
 const TABS = [
-  { id: 'powers', name: 'Powers', icon: 'Zap', C: PowersTab }, { id: 'forms', name: 'Forms', icon: 'Crown', C: FormsTab }, { id: 'archive', name: 'Archive', icon: 'Dna', C: ArchiveTab }, { id: 'create', name: 'Create', icon: 'Sparkles', C: CreateTab },
+  { id: 'powers', name: 'Powers', icon: 'Zap', C: PowersTab }, { id: 'forms', name: 'Forms', icon: 'Crown', C: FormsTab }, { id: 'archive', name: 'Archive', icon: 'Dna', C: ArchiveTab }, { id: 'cosmos', name: 'Cosmos', icon: 'Orbit', C: CosmosTab }, { id: 'create', name: 'Create', icon: 'Sparkles', C: CreateTab },
   { id: 'world', name: 'World', icon: 'Globe', C: WorldTab }, { id: 'disasters', name: 'Disasters', icon: 'Biohazard', C: DisasterTab }, { id: 'weather', name: 'Weather', icon: 'CloudRain', C: WeatherTab },
   { id: 'time', name: 'Time', icon: 'Clock', C: TimeTab }, { id: 'travel', name: 'Travel', icon: 'Compass', C: TravelTab }, { id: 'stats', name: 'Stats', icon: 'Stars', C: StatsTab }, { id: 'settings', name: 'Settings', icon: 'Settings', C: SettingsTab },
 ];

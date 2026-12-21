@@ -114,7 +114,8 @@ export class Powers {
   // ------------- per frame -------------
   update(dt: number, rdt: number) {
     const g = this.g, id = this.current;
-    this.cd -= rdt;
+    // Omnipotence (Supreme Ruler ending): no power ever rests.
+    if (g.hud.get().omnipotence) this.cd = 0; else this.cd -= rdt;
     // spikes anim
     for (let i = this.spikes.length - 1; i >= 0; i--) {
       const s = this.spikes[i]; s.age += rdt;
