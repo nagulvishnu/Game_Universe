@@ -80,6 +80,8 @@ export const POWERS: PowerDef[] = [
 ];
 export const POWER_MAP: Record<string, PowerDef> = Object.fromEntries(POWERS.map(p => [p.id, p]));
 export const STARTER_POWERS = ['divine_bolt', 'divine_guard', 'divine_dash', 'flight'];
+/** Premise 2.0: every power is yours from the first moment — no gating, no claiming. */
+export const ALL_POWER_IDS: string[] = POWERS.map((p) => p.id);
 
 export interface FormDef { id: string; name: string; tagline: string; color: string; color2: string; desc: string; icon: string }
 export const FORMS: FormDef[] = [
@@ -144,6 +146,9 @@ export const TELEPORT_DESTS = [
   { id: 'mountains', name: 'Snow Mountains', x: 100, y: 380, z: -640 },
   { id: 'desert', name: 'Desert', x: 80, y: 40, z: 700 },
   { id: 'forest', name: 'Deep Forest', x: -800, y: 40, z: -150 },
+  { id: 'westhaven', name: 'Westhaven', x: -860, y: 40, z: 120 },
+  { id: 'northgate', name: 'Northgate', x: 430, y: 40, z: -560 },
+  { id: 'solara', name: 'Port Solara', x: 380, y: 40, z: 640 },
   { id: 'island', name: 'Remote Island', x: 1500, y: 40, z: 650 },
   { id: 'underwater', name: 'Ocean Floor', x: 1250, y: -20, z: 300 },
   { id: 'orbit', name: 'Low Orbit', x: 0, y: 2600, z: 0 },

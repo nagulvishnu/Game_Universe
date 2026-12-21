@@ -23,6 +23,11 @@ export const RIVAL_GODS: RivalGod[] = [
   { id: 'nyx', name: 'Nyx', title: 'The Storm Beyond', region: 'Storm Isles', x: 1500, z: 650, color: 0xb273ff, color2: 0x5cdcff, hp: 780, powers: ['lightning', 'beam', 'laser_eyes', 'divine_beam', 'blackhole', 'distort', 'rewind', 'gravity', 'planet', 'accel', 'telekinesis', 'jump', 'repel', 'd_env', 'shockwave', 'shadow_dragon', 'shadow_soldiers', 'summon_beasts'] },
 ];
 
+/** True once every rival god's region has been claimed — the campaign is complete. */
+export function isPantheonConquered(ownedRegions: readonly string[]): boolean {
+  return RIVAL_GODS.every((god) => ownedRegions.includes(god.region));
+}
+
 const DAMAGE: Record<string, number> = {
   divine_bolt: 34, fire: 15, lightning: 28, ice: 20, wind: 14, beam: 11,
   strength: 42, blast: 38, nova: 65, blackhole: 30, gravity: 18, meteor: 36,
@@ -41,6 +46,13 @@ interface RivalActor {
 const RAY = new THREE.Vector3();
 const CENTER = new THREE.Vector3();
 
+interface Beacon {
+  group: THREE.Group;
+  beam: THREE.Mesh;
+  ring: THREE.Mesh;
+  beamMat: THREE.MeshBasicMaterial;
+}
+
 export class GodWars {
   actor: RivalActor | null = null;
   guardTime = 0;
@@ -48,14 +60,59 @@ export class GodWars {
   powerCooldown = 0;
   private wasInvulnerable = true;
   private elapsed = 0;
+  private beacon: Beacon | null = null;
+  private beaconT = 0;
 
-  constructor(private g: Game) {}
+  constructor(private g: Game) {
+    this.buildBeacon();
+  }
+
+  /** Tall glowing beam that marks the currently selected, unconquered rival god. */
+  private buildBeacon() {
+    const group = new THREE.Group();
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffd24d, transparent: true, opacity: 0.3,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 6, 500, 12, 1, true), beamMat);
+    beam.position.y = 250;
+    beam.frustumCulled = false;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(11, 0.7, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 5;
+    group.add(beam, ring);
+    group.visible = false;
+    this.g.scene.add(group);
+    this.beacon = { group, beam, ring, beamMat };
+  }
+
+  private updateBeacon(dt: number) {
+    const b = this.beacon;
+    if (!b) return;
+    const state = hud.get();
+    const god = RIVAL_GODS.find((candidate) => candidate.id === state.selectedGod);
+    const show = !!god && state.godWarsEnabled && !state.warActive && !state.ownedRegions.includes(god.region);
+    b.group.visible = show;
+    if (!show || !god) return;
+    b.group.position.set(god.x, this.g.terrain.heightAt(god.x, god.z), god.z);
+    this.beaconT += dt;
+    const t = this.beaconT;
+    b.beamMat.color.setHex(god.color);
+    (b.ring.material as THREE.MeshBasicMaterial).color.setHex(god.color2);
+    b.ring.rotation.z += dt * 1.2;
+    b.ring.scale.setScalar(1 + Math.sin(t * 2.4) * 0.14);
+    b.beamMat.opacity = 0.26 + Math.sin(t * 3) * 0.08;
+  }
 
   get active() { return hud.get().warActive; }
   get savedPreviousInvulnerability() { return this.wasInvulnerable; }
 
   challenge(id: string) {
     const state = hud.get();
+    if (!state.godWarsEnabled) return;
     const god = RIVAL_GODS.find((candidate) => candidate.id === id);
     if (!god || state.ownedRegions.includes(god.region)) return;
     this.removeActor();
@@ -177,6 +234,7 @@ export class GodWars {
   }
 
   update(dt: number) {
+    this.updateBeacon(dt);
     if (!this.active || !this.actor) return;
     const actor = this.actor;
     this.elapsed += dt;
@@ -226,6 +284,7 @@ export class GodWars {
     if (choice === 'imprisoned') this.imprison(actor);
     else this.removeActor();
     this.g.toast(`${choice === 'imprisoned' ? `${name} imprisoned` : `${name} killed`} — ${actor.god.region} and all ${actor.god.powers.length} powers claimed`, choice === 'imprisoned' ? '#85caff' : '#ff7777');
+    if (hud.get().godWarsEnabled && isPantheonConquered(ownedRegions)) this.g.showVictory();
   }
 
   private imprison(actor: RivalActor) {

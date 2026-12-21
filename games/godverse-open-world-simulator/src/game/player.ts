@@ -156,7 +156,7 @@ export class Player {
   setSpeedLevel(l: number) { this.speedLevel = l; }
 
   update(dt: number) {
-    const g = this.g, inp = g.input, T = g.terrain, city = g.city, active = !g.hud.get().panelOpen && !g.hud.get().wheelOpen;
+    const g = this.g, inp = g.input, T = g.terrain, city = g.city, active = !g.hud.get().panelOpen && !g.hud.get().wheelOpen && !g.hud.get().victoryOpen && !g.hud.get().paused;
     const k = (c: string) => active && inp.down(c);
     const yaw = inp.yaw, cp = inp.pitch;
     const fwd = V1.set(-Math.sin(yaw) * Math.cos(cp), Math.sin(cp), -Math.cos(yaw) * Math.cos(cp));

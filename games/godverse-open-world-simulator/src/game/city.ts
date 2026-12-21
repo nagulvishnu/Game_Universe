@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { Game } from './engine';
 import { uniforms } from './shared';
-import { P, CITY_R, AIRPORT, ISLANDS, zoneAt } from './terrain';
+import { P, CITY_R, AIRPORT, ISLANDS, SAT_CITIES, zoneAt } from './terrain';
 import { SCATTER_GEO, SCATTER_INFO } from './models';
 import { clamp, rand, randInt, pick, smoothstep, fbm } from './noise';
 
 const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), V3 = new THREE.Vector3(), V3b = new THREE.Vector3();
 const SC = new THREE.Vector3();
 const COL = new THREE.Color();
+const GLASS_A = new THREE.Color(0xeafcff), GLASS_B = new THREE.Color(0x7ad8ff);
 
 // ---------- Instanced pool ----------
 export class Pool {
@@ -295,12 +296,12 @@ export class City {
     const sm = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.02 }); patchSolid(sm);
     const box = new THREE.BoxGeometry(1, 1, 1);
     const boxUp = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-    this.glass = new Pool(this.root, box, gm, 7000);
-    this.solid = new Pool(this.root, box, sm, 3000);
-    this.roofs = new Pool(this.root, new THREE.ConeGeometry(0.7071, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 900);
-    this.boxes = new Pool(this.root, boxUp, new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.2, color: 0x8a8d92 }), 1500);
-    this.spires = new Pool(this.root, new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.7, color: 0xcfd3d8 }), 700);
-    this.slabs = new Pool(this.root, boxUp, new THREE.MeshStandardMaterial({ roughness: 0.95 }), 400, false);
+    this.glass = new Pool(this.root, box, gm, 12000);
+    this.solid = new Pool(this.root, box, sm, 5000);
+    this.roofs = new Pool(this.root, new THREE.ConeGeometry(0.7071, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 1500);
+    this.boxes = new Pool(this.root, boxUp, new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.2, color: 0x8a8d92 }), 2500);
+    this.spires = new Pool(this.root, new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.7, color: 0xcfd3d8 }), 1200);
+    this.slabs = new Pool(this.root, boxUp, new THREE.MeshStandardMaterial({ roughness: 0.95 }), 600, false);
     this.scatter = new Scatter(game, this.root);
   }
 
@@ -488,6 +489,10 @@ export class City {
         const sp = force * rand(0.4, 1) / (1 + dist * 0.04);
         g.debris.spawn(px, py, pz, sz * rand(0.7, 1.5), sz * rand(0.5, 1.2), sz * rand(0.7, 1.5), s.color, V3.x * sp + rand(-3, 3), V3.y * sp + rand(0, 6), V3.z * sp + rand(-3, 3));
       }
+      // glass shatter sparkle
+      if (!s.solid) for (let i = 0; i < 5; i++) {
+        g.fx.add.emit(s.cx + rand(-0.4, 0.4) * s.sx, s.cy + rand(-0.4, 0.4) * s.sy, s.cz + rand(-0.4, 0.4) * s.sz, rand(-9, 9), rand(1, 10), rand(-9, 9), rand(0.35, 0.8), 1, 0.1, GLASS_A, GLASS_B, 1, 0, 1.6, 14);
+      }
     }
     for (let i = 0; i < killed.length; i += many ? 4 : 1) { const s = killed[i]; g.fx.puff(V3.set(s.cx, s.cy, s.cz), Math.min(s.sx, s.sz) * 0.4, undefined, many ? 3 : 2); }
     this.recalcTop(b);
@@ -499,6 +504,14 @@ export class City {
       g.audio.play('crumble', dd);
       g.shake(clamp(4 * (b.topY - b.baseY) / (dd + 50), 0, 1.2));
       g.fx.puff(V3.set(b.x, b.baseY + 3, b.z), Math.max(b.maxX - b.minX, b.maxZ - b.minZ) * 0.35, undefined, 14);
+      // rising collapse plume + ground dust ring
+      const w = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+      const lift = clamp(Math.round((b.topY - b.baseY) / 14), 3, 7);
+      for (let i = 0; i < lift; i++) {
+        const t = i / lift;
+        g.fx.puff(V3.set(b.x + rand(-w * 0.3, w * 0.3), b.baseY + 3 + t * (b.topY - b.baseY), b.z + rand(-w * 0.3, w * 0.3)), 4 + t * 7, undefined, 6);
+      }
+      g.fx.shockwave(V3.set(b.x, b.baseY + 2, b.z), w * 1.3 + 14, 0xc9bfa8, 0.85, true, false);
       if (force > 0 || Math.random() < 0.5) g.fx.fire(V3.set(b.x, b.baseY + 1, b.z), 2.5, 14 + Math.random() * 10);
       g.ents.alert(V3.set(b.x, b.baseY, b.z), 140, 'panic');
     }
@@ -636,6 +649,7 @@ export class City {
     }
   }
   regenerate() {
+    this.flattenSatellites();
     for (let i = this.buildings.length - 1; i >= 0; i--) {
       const b = this.buildings[i];
       if (b.created) { this.unregister(b); this.buildings.splice(i, 1); }
@@ -653,8 +667,54 @@ export class City {
   }
 
   // ---- generation ----
+  /** Flatten each satellite city's plateau (called from generate and regenerate). */
+  private flattenSatellites() {
+    const T = this.game.terrain;
+    for (const s of SAT_CITIES) {
+      if (s.baseY === undefined) s.baseY = Math.max(T.heightAt(s.x, s.z), 3.5);
+      T.flatten(s.x, s.z, s.r + 55, s.baseY, 1, true);
+    }
+  }
+  /** Lay out slabs, blocks, parks and their home/work/park spots inside a city circle. */
+  private layoutBlocks(ox: number, oz: number, R: number, baseY: number, main: boolean) {
+    const dtR = main ? 170 : R * 0.42, cmR = main ? 300 : R * 0.78;
+    const hScale = main ? 1 : 0.78;
+    const slabCol = new THREE.Color();
+    for (let i = -12; i <= 11; i++) for (let j = -12; j <= 11; j++) {
+      const cx = ox + (i + 0.5) * P, cz = oz + (j + 0.5) * P, d = Math.hypot(cx - ox, cz - oz);
+      if (d > R) continue;
+      if (main && cx > 380 && Math.abs(cz) < 160) continue; // airport access
+      const downtown = d < dtR, commercial = d < cmR;
+      const park = !downtown && Math.random() < 0.08;
+      slabCol.set(park ? 0x4f9a42 : downtown ? 0x8f9296 : commercial ? 0x85888c : 0x6fa05a);
+      this.slabs.add(cx, baseY - 0.2, cz, 64, 0.26, 64, slabCol);
+      const corner = new THREE.Vector3(ox + (i + 1) * P, baseY, oz + (j + 1) * P);
+      if (park) {
+        for (let t = 0; t < 9; t++) this.scatter.queue('oak', cx + rand(-27, 27), baseY, cz + rand(-27, 27), rand(0.9, 1.4), rand(0, 6));
+        this.spots.park.push(corner.clone()); continue;
+      }
+      if (downtown) {
+        if (Math.random() < 0.55) this.addBuilding('skyscraper', cx + rand(-3, 3), cz + rand(-3, 3), { w: rand(26, 36), h: rand(100, 245) * (1.15 - d / 450) * hScale, instant: true, baseY });
+        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.addBuilding('office', cx + sx * 16, cz + sz * 16, { w: rand(20, 26), d: rand(20, 26), h: rand(35, 95) * hScale, instant: true, baseY });
+        this.spots.work.push(corner);
+      } else if (commercial) {
+        if (Math.random() < 0.45) this.addBuilding('office', cx + rand(-2, 2), cz + rand(-2, 2), { w: rand(36, 50), d: rand(36, 50), h: rand(20, 55), instant: true, baseY });
+        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.addBuilding(Math.random() < 0.5 ? 'apartments' : 'office', cx + sx * 16, cz + sz * 16, { w: rand(22, 27), d: rand(20, 25), h: rand(15, 30), instant: true, baseY });
+        this.spots.work.push(corner);
+      } else {
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          const lx = cx + sx * 16, lz = cz + sz * 16;
+          if (Math.random() < 0.12) this.addBuilding('apartments', lx, lz, { w: rand(20, 25), d: rand(16, 20), instant: true, baseY });
+          else this.addBuilding('house', lx + rand(-2, 2), lz + rand(-2, 2), { instant: true, baseY });
+          if (Math.random() < 0.35) this.scatter.queue('oak', lx + sx * 10, baseY, lz + sz * 10, rand(0.6, 0.9), rand(0, 6));
+        }
+        this.spots.home.push(corner);
+      }
+    }
+  }
   generate() {
     const g = this.game, T = g.terrain;
+    this.flattenSatellites();
     // roads
     const streetTex = roadTexture('street'), hwTex = roadTexture('highway'), rwTex = roadTexture('runway');
     const mkRoads = (list: { x0: number; z0: number; x1: number; z1: number; w: number; y: number }[], tex: THREE.Texture) => {
@@ -691,40 +751,8 @@ export class City {
     apron.position.set(650, 4.08, 5); apron.receiveShadow = true; this.root.add(apron);
     this.root.updateMatrixWorld();
 
-    // blocks
-    const slabCol = new THREE.Color();
-    for (let i = -6; i <= 5; i++) for (let j = -6; j <= 5; j++) {
-      const cx = (i + 0.5) * P, cz = (j + 0.5) * P, d = Math.hypot(cx, cz);
-      if (d > CITY_R) continue;
-      if (cx > 380 && Math.abs(cz) < 160) continue; // airport access
-      const downtown = d < 170, commercial = d < 300;
-      const park = !downtown && Math.random() < 0.08;
-      slabCol.set(park ? 0x4f9a42 : downtown ? 0x8f9296 : commercial ? 0x85888c : 0x6fa05a);
-      this.slabs.add(cx, 4.0, cz, 64, 0.26, 64, slabCol);
-      const corner = new THREE.Vector3((i + 1) * P, 4.2, (j + 1) * P);
-      if (park) {
-        for (let t = 0; t < 9; t++) this.scatter.queue('oak', cx + rand(-27, 27), 4.2, cz + rand(-27, 27), rand(0.9, 1.4), rand(0, 6));
-        this.spots.park.push(corner.clone()); continue;
-      }
-      if (downtown) {
-        if (Math.random() < 0.55) this.addBuilding('skyscraper', cx + rand(-3, 3), cz + rand(-3, 3), { w: rand(26, 36), h: rand(100, 245) * (1.15 - d / 450), instant: true, baseY: 4.2 });
-        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.addBuilding('office', cx + sx * 16, cz + sz * 16, { w: rand(20, 26), d: rand(20, 26), h: rand(35, 95), instant: true, baseY: 4.2 });
-        this.spots.work.push(corner);
-      } else if (commercial) {
-        if (Math.random() < 0.45) this.addBuilding('office', cx + rand(-2, 2), cz + rand(-2, 2), { w: rand(36, 50), d: rand(36, 50), h: rand(20, 55), instant: true, baseY: 4.2 });
-        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.addBuilding(Math.random() < 0.5 ? 'apartments' : 'office', cx + sx * 16, cz + sz * 16, { w: rand(22, 27), d: rand(20, 25), h: rand(15, 30), instant: true, baseY: 4.2 });
-        this.spots.work.push(corner);
-      } else {
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-          const lx = cx + sx * 16, lz = cz + sz * 16;
-          if (Math.random() < 0.12) this.addBuilding('apartments', lx, lz, { w: rand(20, 25), d: rand(16, 20), instant: true, baseY: 4.2 });
-          else this.addBuilding('house', lx + rand(-2, 2), lz + rand(-2, 2), { instant: true, baseY: 4.2 });
-          if (Math.random() < 0.35) this.scatter.queue('oak', lx + sx * 10, 4.2, lz + sz * 10, rand(0.6, 0.9), rand(0, 6));
-        }
-        this.spots.home.push(corner);
-      }
-    }
-    // streetlamps
+    // blocks + streetlamps: capital city
+    this.layoutBlocks(0, 0, CITY_R, 4.2, true);
     for (let k = -5; k <= 5; k++) {
       if (k === 0) continue;
       for (let t = -400; t <= 400; t += 40) {
@@ -732,6 +760,29 @@ export class City {
         const side = Math.floor((t + 400) / 40) % 2 ? 1 : -1;
         this.scatter.queue('lamp', k * P + side * 9, 4.26, t, 1, side > 0 ? Math.PI : 0);
         this.scatter.queue('lamp', t, 4.26, k * P + side * 9, 1, side > 0 ? Math.PI / 2 : -Math.PI / 2);
+      }
+    }
+    // satellite cities: streets, blocks, streetlamps
+    for (const s of SAT_CITIES) {
+      const by = s.baseY ?? 4.2;
+      const ns: { x0: number; z0: number; x1: number; z1: number; w: number; y: number }[] = [];
+      const ew: typeof ns = [];
+      for (let k = -12; k <= 11; k++) {
+        if (k === 0 || Math.abs(k * P) > s.r + 30) continue;
+        ns.push({ x0: s.x + k * P, z0: s.z - s.r - 30, x1: s.x + k * P, z1: s.z + s.r + 30, w: 16, y: by - 0.14 });
+        ew.push({ x0: s.x - s.r - 30, z0: s.z + k * P, x1: s.x + s.r + 30, z1: s.z + k * P, w: 16, y: by - 0.11 });
+      }
+      mkRoads(ns, streetTex); mkRoads(ew, streetTex.clone());
+      this.layoutBlocks(s.x, s.z, s.r, by, false);
+      const lim = s.r - 30;
+      for (let k = -12; k <= 11; k++) {
+        if (k === 0 || Math.abs(k * P) > s.r + 10) continue;
+        for (let t = -lim; t <= lim; t += 40) {
+          if (Math.abs(((t % P) + P) % P) < 14 || Math.abs(((t % P) + P) % P - P) < 14) continue;
+          const side = Math.floor((t + lim) / 40) % 2 ? 1 : -1;
+          this.scatter.queue('lamp', s.x + k * P + side * 9, by + 0.06, s.z + t, 1, side > 0 ? Math.PI : 0);
+          this.scatter.queue('lamp', s.x + t, by + 0.06, s.z + k * P + side * 9, 1, side > 0 ? Math.PI / 2 : -Math.PI / 2);
+        }
       }
     }
     // airport buildings
@@ -765,6 +816,7 @@ export class City {
     for (let n = 0; n < tries; n++) {
       const x = rand(-1900, 1900), z = rand(-1900, 1900), d = Math.hypot(x, z);
       if (d < CITY_R + 50 || d > 1300) continue;
+      if (SAT_CITIES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 40)) continue;
       const h = T.heightAt(x, z);
       if (Math.abs(x) < 30 && z > -430 && z < 830) continue;
       if (Math.abs(z) < 30 && x > -470 && x < 900) continue;

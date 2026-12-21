@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Game } from './game/engine';
 import { hud } from './game/store';
-import { Hud } from './ui/Hud';
+import { Hud, VictoryScreen, PauseMenu } from './ui/Hud';
 import { PowerWheel } from './ui/PowerWheel';
 import { ControlPanel } from './ui/ControlPanel';
 
@@ -27,6 +27,8 @@ export default function App() {
       <Hud />
       <PowerWheel />
       <ControlPanel />
+      <VictoryScreen />
+      <PauseMenu />
     </div>
   );
 }

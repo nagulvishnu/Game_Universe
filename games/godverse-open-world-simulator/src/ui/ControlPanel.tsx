@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { useHud, ref, hud } from '../game/store';
 import type { HudState } from '../game/store';
 import {
-  CATS, POWERS, FORMS, WEATHERS, BUILDING_KINDS, STRUCTURE_KINDS, VEHICLE_KINDS, ANIMAL_KINDS, WEAPON_KINDS, DISASTER_KINDS, TERRAFORM_MODES, TELEPORT_DESTS, POWER_MAP,
+  CATS, POWERS, FORMS, WEATHERS, BUILDING_KINDS, STRUCTURE_KINDS, VEHICLE_KINDS, ANIMAL_KINDS, WEAPON_KINDS, DISASTER_KINDS, TERRAFORM_MODES, TELEPORT_DESTS, POWER_MAP, FORM_MAP,
 } from '../game/types';
+import { RIVAL_GODS } from '../game/godwars';
 import { SPEED_NAMES } from '../game/player';
 import { Icon } from './icons';
 
@@ -162,7 +163,7 @@ function WorldTab() {
         <div className="mt-2 flex gap-2"><Btn small color="#2fb8ff" icon="Waves" onClick={() => G().flood()}>Great flood</Btn><Btn small color="#ffffff" onClick={() => hud.set({ seaLevel: 0 })}>Reset sea</Btn></div>
       </Section>
       <Section title="CIVILIZATION" desc="The simulation keeps living: people commute, traffic flows, populations regrow.">
-        <Slider label="Target population" value={s.popTarget} min={0} max={400} step={10} onChange={(v) => hud.set({ popTarget: v })} />
+        <Slider label="Target population" value={s.popTarget} min={0} max={600} step={10} onChange={(v) => hud.set({ popTarget: v })} />
         <div className="mt-2"><Toggle label="Environmental recovery" desc="Craters heal, trees regrow, destroyed buildings rebuild themselves after a while." value={s.recovery} onChange={(v) => hud.set({ recovery: v })} /></div>
       </Section>
       <Section title="WORLD MANAGEMENT" desc="Restore everything to its original state or dispel active catastrophes.">
@@ -284,13 +285,51 @@ function SettingsTab() {
         <div className="space-y-2">
           <Toggle label="Bloom & glow" value={s.bloom} onChange={(v) => hud.set({ bloom: v })} />
           <Toggle label="Dynamic shadows" value={s.shadows} onChange={(v) => hud.set({ shadows: v })} />
+          <Toggle label="Cinematic grade" desc="Subtle vignette and colour grade around the edges of the screen." value={s.cinematic} onChange={(v) => hud.set({ cinematic: v })} />
         </div>
       </Section>
       <Section title="CONTROLS">
         <div className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[13px]">
-          {[['WASD', 'Move / fly'], ['Space ×2', 'Toggle flight'], ['Shift', 'Boost'], ['C / Ctrl', 'Descend'], ['L-Click', 'Use power'], ['Scroll', 'Cycle powers'], ['Q', 'Power wheel'], ['Tab / P', 'This panel'], ['1–6', 'Forms'], ['Z / X', 'Freeze / rewind'], ['T', 'Teleport'], ['R', 'Speed mode'], ['H', 'Help']].map(([k, v]) => (<><kbd key={k} className="rounded bg-white/10 px-1.5 py-0.5 text-center font-bold text-amber-100">{k}</kbd><span key={v} className="text-white/70">{v}</span></>))}
+          {[['WASD', 'Move / fly'], ['Space ×2', 'Toggle flight'], ['Shift', 'Boost'], ['C / Ctrl', 'Descend'], ['L-Click', 'Use power'], ['Scroll', 'Cycle powers'], ['Q', 'Power wheel'], ['Tab / P', 'This panel'], ['1–6', 'Forms'], ['Z / X', 'Freeze / rewind'], ['T', 'Teleport'], ['R', 'Speed mode'], ['H', 'Help'], ['Esc', 'Pause menu']].map(([k, v]) => (<><kbd key={k} className="rounded bg-white/10 px-1.5 py-0.5 text-center font-bold text-amber-100">{k}</kbd><span key={v} className="text-white/70">{v}</span></>))}
         </div>
       </Section>
+    </div>
+  );
+}
+
+function StatsTab() {
+  const s = useHud((x) => x);
+  const st = ref.game?.stats;
+  const t = Math.floor(st?.playTime ?? 0);
+  const fmt = t >= 3600 ? `${Math.floor(t / 3600)}h ${Math.floor((t % 3600) / 60)}m` : `${Math.floor(t / 60)}m ${t % 60}s`;
+  const claimed = s.ownedRegions.filter((r) => r !== 'Aether Sanctum').length;
+  const rows: [string, string | number][] = [
+    ['Time played', fmt],
+    ['Powers owned', `${s.unlockedPowers.length} / ${POWERS.length}`],
+    ...(s.godWarsEnabled ? ([
+      ['Regions controlled', `${claimed} / ${RIVAL_GODS.length}`],
+      ['Rival gods defeated', claimed],
+      ['Campaign', claimed === RIVAL_GODS.length ? 'CONQUERED' : `${RIVAL_GODS.length - claimed} rival god${RIVAL_GODS.length - claimed === 1 ? '' : 's'} remain`],
+    ] as [string, string | number][]) : []),
+    ['Powers cast', st?.casts ?? 0],
+    ['Disasters unleashed', st?.disasters ?? 0],
+    ['Creations made', st?.creations ?? 0],
+    ['Planets destroyed', st?.planetsDestroyed ?? 0],
+    ['Reached orbit', st?.reachedOrbit ? 'Yes' : 'Not yet'],
+    ['Current form', FORM_MAP[s.form]?.name ?? s.form],
+    ['Deaths survived', s.hp < 100 ? 'Reforming…' : 'Untouched'],
+  ];
+  return (
+    <div>
+      <p className="mb-4 rounded-xl bg-amber-300/10 px-3 py-2 text-[13px] text-amber-100/90">Your legend, measured. Your powers and world are saved with your game; session stats reset when you reload.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {rows.map(([label, value]) => (
+          <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+            <div className="tiny-label">{label}</div>
+            <div className="display mt-1 truncate text-[18px] font-black text-amber-100" title={String(value)}>{value}</div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -298,7 +337,7 @@ function SettingsTab() {
 const TABS = [
   { id: 'powers', name: 'Powers', icon: 'Zap', C: PowersTab }, { id: 'forms', name: 'Forms', icon: 'Crown', C: FormsTab }, { id: 'create', name: 'Create', icon: 'Sparkles', C: CreateTab },
   { id: 'world', name: 'World', icon: 'Globe', C: WorldTab }, { id: 'disasters', name: 'Disasters', icon: 'Biohazard', C: DisasterTab }, { id: 'weather', name: 'Weather', icon: 'CloudRain', C: WeatherTab },
-  { id: 'time', name: 'Time', icon: 'Clock', C: TimeTab }, { id: 'travel', name: 'Travel', icon: 'Compass', C: TravelTab }, { id: 'settings', name: 'Settings', icon: 'Settings', C: SettingsTab },
+  { id: 'time', name: 'Time', icon: 'Clock', C: TimeTab }, { id: 'travel', name: 'Travel', icon: 'Compass', C: TravelTab }, { id: 'stats', name: 'Stats', icon: 'Stars', C: StatsTab }, { id: 'settings', name: 'Settings', icon: 'Settings', C: SettingsTab },
 ];
 
 export function ControlPanel() {

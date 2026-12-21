@@ -102,6 +102,15 @@ export class Fx {
   puff(p: THREE.Vector3, r: number, color = SMOKE_A, n = 6) {
     for (let i = 0; i < n; i++) this.norm.emit(p.x + rand(-r, r) * 0.5, p.y + rand(0, r * 0.3), p.z + rand(-r, r) * 0.5, rand(-1, 1) * r * 0.4, rand(0.2, 1) * r * 0.6, rand(-1, 1) * r * 0.4, rand(1.5, 3), r * 0.5, r * 1.6, color, SMOKE_B, 0.55, 0, 0.8, -0.2);
   }
+  /** Colored ring + spark spray at the caster's hand whenever a power is triggered. */
+  castBurst(p: THREE.Vector3, pl: Pal) {
+    this.shockwave(p, 3.8, pl.b, 0.3, true, false);
+    for (let i = 0; i < 16; i++) {
+      V.set(rand(-1, 1), rand(-0.6, 1), rand(-1, 1)).normalize();
+      const sp = rand(8, 24);
+      this.add.emit(p.x, p.y, p.z, V.x * sp, V.y * sp, V.z * sp, rand(0.3, 0.65), 1.5, 0.1, pl.a, pl.b, 1, 0, 2.5, 0);
+    }
+  }
   explosion(p: THREE.Vector3, r: number, pl: Pal = PAL.fire, smoke = true) {
     const n = clamp(Math.floor(r * 2.5), 14, 170);
     for (let i = 0; i < n; i++) {
@@ -117,6 +126,19 @@ export class Fx {
     for (let i = 0; i < n * 0.5; i++) {
       V.set(rand(-1, 1), rand(-0.1, 1), rand(-1, 1)).normalize().multiplyScalar(r * rand(1, 3));
       this.add.emit(p.x, p.y, p.z, V.x, V.y + r, V.z, rand(0.8, 2), 0.5 + r * 0.02, 0.1, pl.a, pl.b, 1, 0, 0.5, 30);
+    }
+    // white-hot core burst
+    for (let i = 0; i < 8; i++) {
+      V.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(r * rand(1.6, 2.6));
+      this.add.emit(p.x, p.y, p.z, V.x, V.y, V.z, rand(0.18, 0.3), r * 0.75, r * 0.12, pl.a, pl.a, 1, 0, 3, 0);
+    }
+    // ground dust ring when the blast reaches the surface
+    const gh = this.game.terrain.heightAt(p.x, p.z);
+    if (p.y - gh < r * 0.8) {
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * 6.28 + rand(0, 0.5), sp = r * rand(1.1, 2.3);
+        this.norm.emit(p.x + Math.cos(a) * r * 0.4, gh + 0.7, p.z + Math.sin(a) * r * 0.4, Math.cos(a) * sp, rand(1, 3.5), Math.sin(a) * sp, rand(1.4, 2.6), r * 0.35, r * 1.1, SMOKE_A, SMOKE_B, 0.6, 0, 1.4, -0.3);
+      }
     }
     if (r > 6) this.shockwave(p, r * 1.7, pl.a, 0.7 + r * 0.004, true, r > 14);
     this.flash(p, pl.b, r * 0.9, r * 9);

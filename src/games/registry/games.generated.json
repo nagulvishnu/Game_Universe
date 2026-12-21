@@ -859,12 +859,12 @@
     {
       "id": "godverse",
       "title": "Godverse: God-Mode Open World",
-      "description": "Every power unlocked from the first second — fly, boost and reshape an entire open world as an all-powerful god.",
+      "description": "Begin with every divine power already unlocked — terraform continents, summon disasters, build and bless four bustling cities full of life, fly to orbit and reshape an entire open world as an all-powerful god. No gating, no battles: only creation, observation, and destruction.",
       "genre": "Open World",
       "category": "3D",
       "entry": "dist/index.html",
       "thumbnail": "thumbnail.svg",
-      "version": "1.0.0",
+      "version": "1.3.0",
       "tags": [
         "Open World",
         "Sandbox",
@@ -877,7 +877,15 @@
         "Space",
         "Shift",
         "Q",
-        "Tab"
+        "Tab",
+        "F",
+        "R",
+        "Z",
+        "X",
+        "T",
+        "H",
+        "Esc",
+        "1-6"
       ],
       "featured": false,
       "status": "playable",
