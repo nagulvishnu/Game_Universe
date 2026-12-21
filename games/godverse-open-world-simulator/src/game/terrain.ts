@@ -13,6 +13,13 @@ export const ISLANDS = [
 ];
 export const AIRPORT = { cx: 680, cz: 0, hx: 210, hz: 150 };
 export const riverX = (z: number) => -650 + 70 * Math.sin(z * 0.006) + 30 * Math.sin(z * 0.017);
+export interface SatCity { x: number; z: number; r: number; name: string; baseY?: number }
+/** Satellite cities beyond the capital: each is flattened onto the terrain at generate time. */
+export const SAT_CITIES: SatCity[] = [
+  { x: -860, z: 120, r: 170, name: 'Westhaven' },
+  { x: 430, z: -560, r: 170, name: 'Northgate' },
+  { x: 380, z: 640, r: 170, name: 'Port Solara' },
+];
 
 export function baseHeight(x: number, z: number): number {
   const d = Math.hypot(x, z);
@@ -47,6 +54,7 @@ export function zoneAt(x: number, z: number): string {
   const d = Math.hypot(x, z);
   for (const i of ISLANDS) if (Math.hypot(x - i.x, z - i.z) < i.r * 1.1) return 'Remote Island';
   if (Math.abs(x - AIRPORT.cx) < AIRPORT.hx && Math.abs(z - AIRPORT.cz) < AIRPORT.hz) return 'International Airport';
+  for (const s of SAT_CITIES) if (Math.hypot(x - s.x, z - s.z) < s.r + 25) return s.name;
   if (d < 170) return 'Downtown';
   if (d < 300) return 'Commercial District';
   if (d < CITY_R + 20) return 'Residential District';
@@ -136,6 +144,10 @@ diffuseColor.rgb *= 0.74+0.5*nn;`);
     if (ds > 0) c.lerp(COL.clone().setRGB(0.82, 0.64, 0.38 + n * 0.1), ds);
     const cityMask = 1 - smoothstep(300, 450, d);
     if (cityMask > 0) c.lerp(COL.clone().setRGB(0.42, 0.43, 0.43), cityMask);
+    for (const s of SAT_CITIES) {
+      const sw = 1 - smoothstep(s.r * 0.5, s.r + 55, Math.hypot(x - s.x, z - s.z));
+      if (sw > 0) c.lerp(COL.clone().setRGB(0.42, 0.43, 0.43), sw);
+    }
     if (h > 25 && z < -300 || slope > 0.55) c.lerp(COL.clone().setRGB(0.38 + n * 0.1, 0.35 + n * 0.08, 0.33), clamp(slope * 1.1, 0.3, 1));
     if (h > 150) c.lerp(COL.clone().setRGB(0.96, 0.97, 1), smoothstep(150, 190, h + n * 30) * (1 - clamp(slope - 0.7, 0, 0.6)));
     if (h < 1.8) c.lerp(COL.clone().setRGB(0.78, 0.7, 0.5), smoothstep(1.8, 0.2, h) * 0.9);

@@ -15,8 +15,9 @@ import { Powers } from './powers';
 import { Disasters } from './disasters';
 import { GodWars } from './godwars';
 import { ShadowDragon } from './dragon';
+import { ThroneScene } from './throne';
 import { hud, ref } from './store';
-import { POWERS, FORMS, FORM_MAP, WEATHERS, TELEPORT_DESTS } from './types';
+import { POWERS, FORMS, FORM_MAP, WEATHERS, TELEPORT_DESTS, ALL_POWER_IDS } from './types';
 import { readGameSave, writeGameSave } from './save';
 import type { GameSave } from './save';
 import { clamp, rand, lerp } from './noise';
@@ -36,16 +37,19 @@ export interface ExplodeOpts { force?: number; crater?: number; pal?: Pal; fire?
 export class Game {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera: THREE.PerspectiveCamera;
   composer!: EffectComposer; bloom!: UnrealBloomPass;
+  renderPass!: RenderPass; throne!: ThroneScene;
   audio = new AudioEngine();
   terrain!: Terrain; ocean!: Ocean; city!: City; fx!: Fx; debris!: Debris; ents!: Entities; sky!: Sky; player!: Player; powers!: Powers; disasters!: Disasters; godWars!: GodWars; dragon!: ShadowDragon;
   hud = hud;
   input = new Input();
   aim = { point: new THREE.Vector3(), dist: 9999, hit: 'sky' as 'sky' | 'terrain' | 'building' | 'planet' | 'god' };
   clock = 0; timeScale = 1; reversing = false; shakeAmt = 0; portalCd = -10;
+  stats = { playTime: 0, casts: 0, disasters: 0, creations: 0, planetsDestroyed: 0, reachedOrbit: false };
   undoLog: { t: number; fn: () => void }[] = [];
   minimap: HTMLCanvasElement | null = null;
   seaTarget = 0; seaHold = 0;
   last = 0; hudT = 0; fpsAcc = 0; fpsN = 0; fps = 60; perfT = 0; pixelRatio = 1; maxPR = 1.5;
+  cinematicApplied: boolean | null = null;
   running = false; ready = false;
   get scatter() { return this.city.scatter; }
 
@@ -88,10 +92,12 @@ export class Game {
     this.ents.populate();
     progress('Awakening the gods…', 0.85); await yieldUI();
     // post
+    this.throne = new ThroneScene();
     const size = new THREE.Vector2(); this.renderer.getSize(size);
     const rt = new THREE.WebGLRenderTarget(size.x * this.pixelRatio, size.y * this.pixelRatio, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, rt);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.composer.addPass(this.renderPass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.55, 0.7, 0.85);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -101,6 +107,7 @@ export class Game {
     this.player.updateCamera(0.016);
     this.fx.setScale(this.renderer.domElement.height, this.camera.fov);
     this.renderer.compile(this.scene, this.camera);
+    this.throne.compile(this.renderer, this.camera);
     progress('Ready', 1);
     this.ready = true;
     hud.set({ ready: true });
@@ -120,7 +127,8 @@ export class Game {
     document.addEventListener('pointerlockchange', lockChange);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('mousedown', (e) => {
-      const s = hud.get(); if (!s.started || s.panelOpen) return;
+      const s = hud.get(); if (!s.started || s.panelOpen || s.victoryOpen || s.paused) return;
+      if (s.realm === 'throne') { if (e.button === 2) this.input.rdown = true; return; }
       this.audio.init();
       if (s.wheelOpen) return;
       if (e.button === 2) { this.input.rdown = true; return; }
@@ -129,14 +137,14 @@ export class Game {
     });
     window.addEventListener('mouseup', (e) => { if (e.button === 2) this.input.rdown = false; if (e.button === 0 && this.powers?.down) this.powers.release(); });
     window.addEventListener('mousemove', (e) => {
-      const s = hud.get(); if (!s.started || s.panelOpen || s.wheelOpen) return;
+      const s = hud.get(); if (!s.started || s.panelOpen || s.wheelOpen || s.victoryOpen || s.paused) return;
       if (this.input.locked || this.input.rdown) {
         const k = 0.0022 * this.input.sens * (hud.get().sens);
         this.input.yaw -= e.movementX * k; this.input.pitch = clamp(this.input.pitch - e.movementY * k, -1.5, 1.5);
       }
     });
     window.addEventListener('wheel', (e) => {
-      const s = hud.get(); if (!s.started || s.panelOpen || s.wheelOpen) return;
+      const s = hud.get(); if (!s.started || s.panelOpen || s.wheelOpen || s.victoryOpen || s.paused || s.realm === 'throne') return;
       if (this.powers.held.length) { this.input.wheelAccum += -e.deltaY; return; }
       if (e.ctrlKey || e.altKey) { this.input.zoom = clamp(this.input.zoom + e.deltaY * 0.01, -2, 12); return; }
       const available = POWERS.filter((p) => hud.get().unlockedPowers.includes(p.id));
@@ -162,11 +170,20 @@ export class Game {
   }
   keyDown(code: string, e?: KeyboardEvent) {
     const s = hud.get();
+    if (s.victoryOpen) return;
+    if (s.paused) { if (code === 'Escape') this.setPaused(false); return; }
+    // on the throne only UI keys work — no powers, movement or transforms
+    if (s.realm === 'throne' && code !== 'Escape' && code !== 'Tab' && code !== 'KeyP' && code !== 'KeyH') return;
     if (e && (e.ctrlKey || e.metaKey) && code !== 'ControlLeft') return;
     this.input.keys.add(code); this.input.edge.add(code);
     if (code === 'Tab' && !s.panelOpen) { this.setPanel(true); return; }
     if (code === 'KeyP') { this.setPanel(!s.panelOpen); return; }
-    if (code === 'Escape') { if (s.panelOpen) this.setPanel(false); else if (s.wheelOpen) this.setWheel(false); return; }
+    if (code === 'Escape') {
+      if (s.panelOpen) this.setPanel(false);
+      else if (s.wheelOpen) this.setWheel(false);
+      else this.setPaused(true);
+      return;
+    }
     if (s.panelOpen) return;
     if (code === 'KeyQ') { this.setWheel(!s.wheelOpen); return; }
     if (s.wheelOpen) return;
@@ -192,9 +209,70 @@ export class Game {
     hud.set({ wheelOpen: open });
     if (open) { this.unlock(); if (this.powers.down) this.powers.release(); this.audio.play('whoosh', -1, 0.3); } else this.lock();
   }
+  setPaused(open: boolean) {
+    const s = hud.get();
+    if (s.victoryOpen || s.paused === open) return;
+    if (open && !s.started) return;
+    hud.set({ paused: open, panelOpen: false, wheelOpen: false });
+    if (open) {
+      this.unlock();
+      this.powers.stop();
+      this.powers.burst = null;
+      this.powers.current = hud.get().power;
+      this.audio.play('tick');
+    } else {
+      if (hud.get().started) this.lock();
+      this.audio.play('tick');
+    }
+  }
   start() {
-    this.audio.init(); hud.set({ started: true }); this.lock();
-    this.toast('Your divine war begins. Challenge a rival god to claim their region and powers.', '#ffd24d');
+    this.audio.init(); hud.set({ started: true, realm: 'throne' });
+    this.toast('The Void Throne is yours. Every power is already in hand — descend when ready.', '#ffd24d');
+  }
+  /** Leave the throne and take direct control of the world below. */
+  enterWorld() {
+    if (hud.get().realm === 'world') return;
+    const h = this.terrain.heightAt(this.player.pos.x, this.player.pos.z);
+    if (this.player.pos.y < h + 2) this.player.pos.y = h + 2;
+    hud.set({ realm: 'world' });
+    this.renderPass.scene = this.scene;
+    this.audio.init();
+    this.lock();
+    this.toast('Descending to the world…', '#6bffd8');
+  }
+  /** Return to the Void Throne; the world keeps its state, waiting. */
+  enterThrone() {
+    if (hud.get().realm === 'throne') return;
+    if (this.powers.down) this.powers.release();
+    hud.set({ realm: 'throne' });
+    this.renderPass.scene = this.throne.scene;
+    this.throne.compile(this.renderer, this.camera);
+    this.setPaused(false); // may re-lock the pointer…
+    this.unlock();          // …the throne always keeps a free cursor
+    this.toast('The world waits. Your throne stands ready.', '#4fd8ff');
+  }
+  showVictory() {
+    hud.set({ victoryOpen: true });
+    this.audio.play('transform');
+    this.audio.play('chime');
+    this.toast('PANTHEON CONQUERED — the realms bow to you', '#ffd24d');
+    this.shake(0.5);
+    this.sky.flash(0.6);
+    const pals = [PAL.gold, PAL.fire, PAL.cyan, PAL.purple, PAL.green];
+    let i = 0;
+    const burst = () => {
+      if (!this.running || !hud.get().victoryOpen) return;
+      const x = rand(-260, 260), z = rand(-260, 260);
+      const y = this.terrain.heightAt(x, z) + rand(50, 150);
+      const p = new THREE.Vector3(x, y, z);
+      const pl = pals[i % pals.length];
+      this.fx.explosion(p, rand(12, 24), pl, false);
+      this.fx.shockwave(p, rand(45, 80), pl.b, 1.1, true, true);
+      this.audio.play(i % 3 === 0 ? 'boom' : 'smallboom', this.camera.position.distanceTo(p), 0.8);
+      i++;
+      if (i < 14) setTimeout(burst, 140 + Math.random() * 260);
+    };
+    burst();
   }
   saveState() {
     const state = hud.get();
@@ -232,7 +310,7 @@ export class Game {
     if (!save) throw new Error('No saved game was found.');
 
     hud.set({
-      unlockedPowers: save.powers,
+      unlockedPowers: [...new Set([...save.powers, ...ALL_POWER_IDS])],
       ownedRegions: save.ownedRegions,
       selectedGod: save.selectedGod,
       warActive: false,
@@ -255,7 +333,7 @@ export class Game {
     this.ocean.setLevel(save.seaLevel);
     this.powers.select(save.selectedPower);
 
-    if (save.warStatus === 'active' || save.warStatus === 'victory') {
+    if (hud.get().godWarsEnabled && (save.warStatus === 'active' || save.warStatus === 'victory')) {
       this.godWars.restoreChallenge(
         save.selectedGod,
         save.warGodHp,
@@ -370,6 +448,7 @@ export class Game {
     this.shake(clamp(120 / (d + 50), 0, 0.6));
   }
   runDisaster(kind: string) {
+    this.stats.disasters++;
     const A = this.aim, P = this.player, D = this.disasters;
     const pt = (A.hit === 'sky' ? V.copy(P.pos).addScaledVector(this.input.forward(V2).setY(0).normalize(), 120).setY(this.terrain.heightAt(P.pos.x, P.pos.z)) : V.copy(A.point)).clone();
     const fwd = this.input.forward(V2).setY(0).normalize().clone();
@@ -449,25 +528,40 @@ export class Game {
     this.fpsAcc += rdt; this.fpsN++;
     if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; this.adaptPerf(); }
     const s = hud.get();
-    const slow = s.wheelOpen ? 0.12 : 1;
+    // ---- Void Throne realm: the world sleeps, only the throne scene renders ----
+    if (s.realm === 'throne') {
+      this.throne.update(rdt, this.camera, this.input.yaw, this.input.pitch);
+      this.renderPass.scene = this.throne.scene;
+      this.fx.setScale(this.renderer.domElement.height, this.camera.fov);
+      this.renderer.shadowMap.enabled = s.shadows;
+      this.bloom.strength = 0.55 * (s.bloom ? 1 : 0);
+      if (s.bloom) this.composer.render(); else this.renderer.render(this.throne.scene, this.camera);
+      this.input.edge.clear();
+      if (s.started) this.stats.playTime += rdt;
+      return;
+    }
+    this.renderPass.scene = this.scene;
+    const paused = s.paused && s.started;
+    const slow = paused ? 0 : s.wheelOpen ? 0.12 : 1;
     const scale = (this.reversing ? 1 : this.timeScale) * slow;
     const sdt = rdt * scale;
     // player + camera (real time)
     const inputEnabled = s.started;
     if (!s.started) this.input.yaw += rdt * 0.06;
-    if (inputEnabled) this.player.update(rdt);
-    if (this.dragon) this.dragon.update(rdt);
+    if (inputEnabled && !paused) this.player.update(rdt);
+    if (this.dragon && !paused) this.dragon.update(rdt);
     this.player.updateCamera(rdt);
     this.camera.updateMatrixWorld();
-    this.godWars.update(rdt);
-    this.computeAim();
-    this.powers.update(rdt, rdt);
-    this.shakeAmt = Math.max(0, this.shakeAmt - rdt * 1.6);
-    // sea level
-    if (this.seaHold > 0) { this.seaHold -= rdt; if (this.seaHold <= 0) this.seaTarget = s.seaLevel; }
-    else this.seaTarget = s.seaLevel;
-    const lv = this.ocean.level + clamp(this.seaTarget - this.ocean.level, -4 * rdt, 5 * rdt);
-    this.ocean.setLevel(lv);
+    if (!paused) {
+      this.godWars.update(rdt);
+      this.powers.update(rdt, rdt);
+      this.shakeAmt = Math.max(0, this.shakeAmt - rdt * 1.6);
+      // sea level
+      if (this.seaHold > 0) { this.seaHold -= rdt; if (this.seaHold <= 0) this.seaTarget = s.seaLevel; }
+      else this.seaTarget = s.seaLevel;
+      const lv = this.ocean.level + clamp(this.seaTarget - this.ocean.level, -4 * rdt, 5 * rdt);
+      this.ocean.setLevel(lv);
+    }
     // world
     if (this.reversing) {
       this.ents.update(0, rdt);
@@ -499,9 +593,9 @@ export class Game {
     // underwater / audio
     const under = this.camera.position.y < this.ocean.level;
     this.sky.underwater = under;
-    this.audio.setWind(clamp(this.player.speed / 400, 0, 1) * (this.sky.space > 0.5 ? 0.2 : 1), under);
+    this.audio.setWind(paused ? 0 : clamp(this.player.speed / 400, 0, 1) * (this.sky.space > 0.5 ? 0.2 : 1), under);
     // mortal regen
-    if (!this.player.invulnerable && this.player.hp < 100) this.player.hp = Math.min(100, this.player.hp + rdt * 3);
+    if (!paused && !this.player.invulnerable && this.player.hp < 100) this.player.hp = Math.min(100, this.player.hp + rdt * 3);
     // render
     this.fx.setScale(this.renderer.domElement.height, this.camera.fov);
     const space = this.sky.space;
@@ -510,6 +604,12 @@ export class Game {
     this.renderer.shadowMap.enabled = s.shadows; this.sky.sun.castShadow = s.shadows;
     if (s.bloom) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     this.input.edge.clear();
+    if (s.started && !paused) this.stats.playTime += rdt;
+    // cinematic colour grade (applied only when the setting flips)
+    if (s.cinematic !== this.cinematicApplied) {
+      this.cinematicApplied = s.cinematic;
+      this.renderer.domElement.style.filter = s.cinematic ? 'saturate(1.07) contrast(1.04)' : '';
+    }
     // hud sync
     this.hudT -= rdt;
     if (this.hudT <= 0) { this.hudT = 0.1; this.syncHud(under); }
@@ -527,6 +627,11 @@ export class Game {
   syncHud(under: boolean) {
     const P = this.player, s = hud.get();
     const sp = P.speed;
+    if (P.pos.y > 2000 && !this.stats.reachedOrbit) {
+      this.stats.reachedOrbit = true;
+      this.toast('ORBIT REACHED — the sky is no longer the limit', '#a96bff');
+      this.audio.play('chime');
+    }
     hud.set({
       flying: P.flying, speed: Math.round(sp), alt: Math.round(P.pos.y - Math.max(0, this.terrain.heightAt(P.pos.x, P.pos.z))),
       x: Math.round(P.pos.x), y: Math.round(P.pos.y), z: Math.round(P.pos.z), hour: this.sky.hour, zone: P.pos.y > 1500 ? 'Outer Space' : zoneAt(P.pos.x, P.pos.z),

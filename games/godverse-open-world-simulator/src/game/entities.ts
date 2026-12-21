@@ -336,14 +336,14 @@ export class Entities {
   populate() {
     const g = this.game, city = g.city, T = g.terrain;
     const spots = city.spots;
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 240; i++) {
       const s = pick(spots.home.length ? spots.home : spots.work);
       const e = this.spawnNPC(s.x + rand(-60, 60), s.z + rand(-60, 60), true);
       e.d.home = pick(spots.home.length ? spots.home : spots.work).clone(); e.d.work = pick(spots.work).clone(); e.d.park = (spots.park.length ? pick(spots.park) : pick(spots.work)).clone();
     }
     // villagers
-    for (const v of city.villages) for (let i = 0; i < 5; i++) { const e = this.spawnNPC(v.x + rand(-40, 40), v.z + rand(-40, 40), false); e.d.center = new THREE.Vector3(v.x, 0, v.z); }
-    for (let i = 0; i < 80; i++) { const s = this.streetPoint(); this.spawnVehicle(pick(['sedan', 'sedan', 'sports', 'suv', 'taxi', 'truck', 'bus']), s.x, s.z, { lane: true }); }
+    for (const v of city.villages) for (let i = 0; i < 8; i++) { const e = this.spawnNPC(v.x + rand(-40, 40), v.z + rand(-40, 40), false); e.d.center = new THREE.Vector3(v.x, 0, v.z); }
+    for (let i = 0; i < 130; i++) { const s = this.streetPoint(); this.spawnVehicle(pick(['sedan', 'sedan', 'sports', 'suv', 'taxi', 'truck', 'bus']), s.x, s.z, { lane: true }); }
     // wild animals
     const wild = (types: string[], n: number, test: (x: number, z: number, h: number) => boolean) => {
       let c = 0;
@@ -818,7 +818,7 @@ export class Entities {
       if (away(x, z)) { const e = this.spawnNPC(x, z, true); e.d.home = s.clone(); e.d.work = pick(spots.work).clone(); e.d.park = (spots.park.length ? pick(spots.park) : pick(spots.work)).clone(); }
     }
     if (this.stats.veh < pop * 0.55) { const s = this.streetPoint(), x = s.x, z = s.z; if (away(x, z)) this.spawnVehicle(pick(['sedan', 'sedan', 'sports', 'suv', 'taxi', 'truck', 'bus']), x, z, { lane: true }); }
-    if (this.stats.animals < 30) { const x = rand(-1200, -400), z = rand(-600, 600); if (g.terrain.heightAt(x, z) > 1.5 && away(x, z)) this.spawnAnimal(pick(['deer', 'wolf', 'deer', 'cow']), x, z); }
+    if (this.stats.animals < 45) { const x = rand(-1200, -400), z = rand(-600, 600); if (g.terrain.heightAt(x, z) > 1.5 && away(x, z)) this.spawnAnimal(pick(['deer', 'wolf', 'deer', 'cow']), x, z); }
     if (this.list.length > 900) { for (let i = 0; i < this.list.length; i++) { const e = this.list[i]; if (e.gone || !e.alive) { g.scene.remove(e.obj); this.list.splice(i, 1); break; } } }
   }
 

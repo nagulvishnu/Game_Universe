@@ -102,6 +102,13 @@ export class Sky {
   rain: Precip; snow: Precip; sand: Precip;
   planets: Planet[] = [];
   space = 0; dayF = 1; flashI = 0; thunderT = 4; apocalypse = 0; underwater = false;
+  flareGroup = new THREE.Group();
+  private flareSprites: { s: THREE.Sprite; t: number; op: number }[] = [];
+  private flareTex: THREE.CanvasTexture | null = null;
+  private fFwd = new THREE.Vector3();
+  private fSun = new THREE.Vector3();
+  private fNdc = new THREE.Vector3();
+  private fV = new THREE.Vector3();
   fogCol = new THREE.Color();
   tmp = new THREE.Color(); tmp2 = new THREE.Color();
   shadowSize = 150;
@@ -168,6 +175,34 @@ export class Sky {
     mk('Mars', 'mars', new THREE.Vector3(3500, 7500, 3300), 650, 0xc2603a, false, 0xff7a4a);
     mk('Gas Giant', 'gas', new THREE.Vector3(-4000, 10000, 5400), 1100, 0xd8b070, true, 0xffd9a0);
     mk('Ice World', 'ice', new THREE.Vector3(500, 13500, -5200), 520, 0xa0d8ff, false, 0x80d0ff);
+    // sun lens flare (screen-space ghosts added over the scene)
+    const fcv = document.createElement('canvas'); fcv.width = fcv.height = 128;
+    const fg = fcv.getContext('2d')!;
+    const fgrad = fg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fgrad.addColorStop(0, 'rgba(255,255,255,1)');
+    fgrad.addColorStop(0.25, 'rgba(255,240,205,0.55)');
+    fgrad.addColorStop(1, 'rgba(255,220,150,0)');
+    fg.fillStyle = fgrad; fg.fillRect(0, 0, 128, 128);
+    this.flareTex = new THREE.CanvasTexture(fcv);
+    // [axis position: 0 = sun, 1 = screen centre, 2 = mirrored past centre] [scale] [opacity] [tint]
+    const flareDefs: [number, number, number, number][] = [
+      [0, 110, 0.9, 0xfff3d4],
+      [0.4, 34, 0.32, 0xffd9a0],
+      [1.2, 24, 0.3, 0x9adcff],
+      [1.65, 44, 0.16, 0xffb070],
+      [2.25, 17, 0.26, 0xa8ff9a],
+      [2.9, 64, 0.09, 0xd0b0ff],
+    ];
+    for (const [t, size, op, tint] of flareDefs) {
+      const m = new THREE.SpriteMaterial({ map: this.flareTex, color: tint, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
+      const sp = new THREE.Sprite(m);
+      sp.scale.setScalar(size);
+      sp.renderOrder = 20;
+      sp.visible = false;
+      this.flareGroup.add(sp);
+      this.flareSprites.push({ s: sp, t, op });
+    }
+    scene.add(this.flareGroup);
     // space station
     const st = new THREE.Group(); st.position.set(200, 2700, -300);
     const metal = new THREE.MeshStandardMaterial({ color: 0xcfd6dd, metalness: 0.9, roughness: 0.3 });
@@ -194,6 +229,7 @@ export class Sky {
   }
   destroyPlanet(p: Planet) {
     const g = this.game;
+    g.stats.planetsDestroyed++;
     p.alive = false; p.group.visible = false;
     const pos = p.pos;
     g.fx.explosion(pos.clone(), Math.min(p.radius * 0.5, 260), undefined, false);
@@ -304,6 +340,32 @@ export class Sky {
     for (const p of this.planets) { if (p.alive) p.group.rotation.y += p.spin * rdt * 0.2; }
     const showPlanets = this.space > 0.02 || this.dayF < 0.5;
     for (const p of this.planets) if (p.alive) p.group.visible = showPlanets;
+    this.updateFlare();
+  }
+
+  /** Screen-space lens flare ghosts strung along the sun → screen-centre axis. */
+  private updateFlare() {
+    const g = this.game, cam = g.camera;
+    const visible = this.dayF > 0.12 && this.space < 0.5 && !this.underwater && this.apocalypse < 0.5;
+    if (!visible) { this.flareGroup.visible = false; return; }
+    cam.getWorldDirection(this.fFwd);
+    const facing = this.fFwd.dot(this.sunDir);
+    if (facing <= 0.08) { this.flareGroup.visible = false; return; }
+    this.fSun.copy(cam.position).addScaledVector(this.sunDir, 6000);
+    this.fNdc.copy(this.fSun).project(cam);
+    if (Math.abs(this.fNdc.x) > 1.4 || Math.abs(this.fNdc.y) > 1.4) { this.flareGroup.visible = false; return; }
+    const edge = clamp(1 - Math.max(Math.abs(this.fNdc.x), Math.abs(this.fNdc.y)), 0, 1);
+    const cloudFade = 1 - clamp(this.cur.cloud * 0.7 + this.cur.dark * 0.5, 0, 0.9);
+    const base = clamp(facing * 2.2, 0, 1) * this.dayF * cloudFade * clamp(edge * 3, 0, 1) * (1 - this.flashI * 0.5);
+    if (base < 0.02) { this.flareGroup.visible = false; return; }
+    this.flareGroup.visible = true;
+    for (const f of this.flareSprites) {
+      // t = 0 at the sun, 1 at screen centre, 2+ mirrored past centre
+      this.fV.set(this.fNdc.x * (1 - f.t), this.fNdc.y * (1 - f.t), 0.5).unproject(cam);
+      f.s.position.copy(this.fV);
+      f.s.material.opacity = f.op * base;
+      f.s.visible = true;
+    }
   }
   flash(v = 1) { this.flashI = Math.max(this.flashI, v); }
   get hourStr() { const h = Math.floor(this.hour), m = Math.floor((this.hour - h) * 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }

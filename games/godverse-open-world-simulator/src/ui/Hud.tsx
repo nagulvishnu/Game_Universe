@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useHud, ref, hud } from '../game/store';
 import { POWER_MAP, POWERS, CATS, FORM_MAP, WEATHERS, FORMS } from '../game/types';
-import { RIVAL_GODS } from '../game/godwars';
+import { RIVAL_GODS, isPantheonConquered } from '../game/godwars';
 import { SPEED_NAMES } from '../game/player';
 import { readGameSave } from '../game/save';
 import { Icon } from './icons';
@@ -36,6 +36,23 @@ function Minimap() {
       for (const p of g.disasters.tornadoes) { ctx.fillStyle = '#e8e0d0'; ctx.beginPath(); ctx.arc((p.pos.x - g.player.pos.x) * scale, (p.pos.z - g.player.pos.z) * scale, 3, 0, 7); ctx.fill(); }
       for (const p of g.disasters.holes) { ctx.fillStyle = '#b070ff'; ctx.beginPath(); ctx.arc((p.pos.x - g.player.pos.x) * scale, (p.pos.z - g.player.pos.z) * scale, 4, 0, 7); ctx.fill(); }
       for (const p of g.disasters.portals) { ctx.strokeStyle = '#ff9a3d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((p.pos.x - g.player.pos.x) * scale, (p.pos.z - g.player.pos.z) * scale, 4, 0, 7); ctx.stroke(); }
+      // rival-god objective markers (dormant unless god wars are re-enabled)
+      const owned = hud.get().ownedRegions;
+      const pulse = 3.4 + Math.sin(performance.now() / 320) * 1.3;
+      for (const gd of RIVAL_GODS) {
+        if (!hud.get().godWarsEnabled) break;
+        if (owned.includes(gd.region)) continue;
+        const dx = (gd.x - g.player.pos.x) * scale, dz = (gd.z - g.player.pos.z) * scale;
+        if (Math.hypot(dx, dz) > w * 1.35) continue;
+        const hex = `#${gd.color.toString(16).padStart(6, '0')}`;
+        ctx.strokeStyle = hex; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(dx, dz, pulse + 2.5, 0, 7); ctx.stroke();
+        ctx.fillStyle = hex; ctx.beginPath(); ctx.arc(dx, dz, 3.4, 0, 7); ctx.fill();
+        ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 2.5;
+        ctx.strokeText(gd.name[0], dx, dz - pulse - 5);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(gd.name[0], dx, dz - pulse - 5);
+      }
       ctx.restore();
       ctx.save(); ctx.translate(w / 2, h / 2);
       ctx.fillStyle = '#ffd24d'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
@@ -92,6 +109,7 @@ function Crosshair() {
 function PlayerCard() {
   const s = useHud((x) => x);
   const f = FORM_MAP[s.form];
+  const conquered = isPantheonConquered(s.ownedRegions);
   const status = s.space > 0.5 ? 'ORBITAL FLIGHT' : s.underwater ? 'SUBMERGED' : s.flying ? (s.speed > 20 ? 'FLYING' : 'HOVERING') : 'GROUNDED';
   return (
     <div className="glass anim-up w-[290px] rounded-2xl p-3">
@@ -134,6 +152,11 @@ function PlayerCard() {
         )}
         {s.timeMode !== 'normal' && <span className="rounded-full bg-cyan-300/15 px-2 py-0.5 uppercase text-cyan-100">{s.timeMode === 'fast' ? 'time ×' + s.timeScale : 'time ' + s.timeMode}</span>}
       </div>
+      {conquered && (
+        <div className="mt-2 flex items-center justify-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-300/10 py-1 text-[10px] font-black tracking-[0.25em] text-amber-100" aria-label="Campaign complete">
+          <Icon name="Crown" size={12} /> PANTHEON CONQUERED
+        </div>
+      )}
     </div>
   );
 }
@@ -202,6 +225,7 @@ function WarPanel() {
   const s = useHud((state) => state);
   const god = RIVAL_GODS.find((candidate) => candidate.id === s.selectedGod) ?? RIVAL_GODS[0];
   const available = RIVAL_GODS.filter((candidate) => !s.ownedRegions.includes(candidate.region));
+  const dist = Math.round(Math.hypot(god.x - s.x, god.z - s.z));
   if (!s.started) return null;
   return (
     <div className="pointer-events-auto glass anim-up w-[min(360px,92vw)] rounded-2xl p-3">
@@ -251,11 +275,15 @@ function WarPanel() {
               </div>
               <div className="mt-1 flex justify-between text-[10px] text-white/50">
                 <span>{s.warStatus === 'defeat' ? 'Defeated — challenge again when ready' : `${god.title} · ${god.hp} HP`}</span>
-                <span>{s.unlockedPowers.length} powers</span>
+                <span>{dist.toLocaleString()} m away · {s.unlockedPowers.length} powers</span>
               </div>
             </>
           ) : (
-            <div className="mt-2 text-[11px] font-semibold tracking-wide text-emerald-100">All regions are under your control.</div>
+            <div className="mt-2 rounded-xl border border-amber-300/40 bg-amber-300/10 p-2.5 text-center">
+              <div className="display text-[13px] font-black tracking-widest text-amber-100">PANTHEON CONQUERED</div>
+              <div className="mt-0.5 text-[11px] text-white/65">Every region and every power is yours.</div>
+              <button className="mt-2 w-full rounded-lg border border-amber-200/50 bg-amber-200/20 px-3 py-1.5 text-[11px] font-bold tracking-wider text-amber-50 transition hover:bg-amber-200/30" onClick={() => hud.set({ victoryOpen: true })}>VIEW VICTORY SCREEN</button>
+            </div>
           )}
         </>
       )}
@@ -287,6 +315,7 @@ function Overlays() {
   const sp = Math.min(1, Math.max(0, (s.speed - 150) / 1500));
   return (
     <>
+      {s.cinematic && <div className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 170px rgba(2,4,12,0.55), inset 0 0 60px rgba(2,4,12,0.3)' }} aria-hidden="true" />}
       {s.underwater && <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(10,90,120,0.28), rgba(0,40,70,0.55))', backdropFilter: 'blur(1.5px) saturate(1.2)' }} />}
       {s.timeMode === 'freeze' && (
         <div className="pointer-events-none absolute inset-0" style={{ backdropFilter: 'grayscale(0.85) contrast(1.15) brightness(1.05)', background: 'radial-gradient(circle, transparent 40%, rgba(120,220,255,0.28))' }}>
@@ -313,7 +342,7 @@ function Help() {
   const rows: [string, string][] = [
     ['W A S D', 'Move / fly (flight follows camera pitch)'], ['Space', 'Jump · ascend · double-tap = toggle flight'], ['C / Ctrl', 'Descend (flight)'], ['Shift', 'Boost / sprint'],
     ['Mouse', 'Look · Left click = use power'], ['Scroll', 'Cycle powers (Alt+scroll = camera zoom)'], ['Q', 'Radial power wheel'], ['G', 'Dismount Shadow Dragon'], ['Tab / P', 'God control panel'],
-    ['1 – 6', 'Transform instantly'], ['F', 'Toggle flight'], ['R', 'Cycle speed mode'], ['Z', 'Freeze time'], ['X (hold)', 'Reverse time'], ['T', 'Teleport to target'], ['H', 'This help'],
+    ['1 – 6', 'Transform instantly'], ['F', 'Toggle flight'], ['R', 'Cycle speed mode'], ['Z', 'Freeze time'], ['X (hold)', 'Reverse time'], ['T', 'Teleport to target'], ['H', 'This help'], ['Esc', 'Pause menu'],
   ];
   return (
     <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
@@ -353,7 +382,7 @@ function StartScreen() {
       <div className="relative mx-4 max-w-[760px] text-center">
         <div className="tiny-label mb-2" style={{ letterSpacing: '0.5em' }}>The ultimate god-mode simulator</div>
         <h1 className="display text-[clamp(44px,9vw,92px)] font-black leading-none" style={{ background: 'linear-gradient(180deg,#fff,#ffd24d 55%,#ff7a2a)', WebkitBackgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 30px rgba(255,190,70,0.45))' }}>GODVERSE</h1>
-        <p className="mx-auto mt-4 max-w-[600px] text-[17px] text-white/75">Begin with a handful of divine skills. Challenge the gods who rule the regions, defeat them in direct combat, and claim their powers and lands.</p>
+        <p className="mx-auto mt-4 max-w-[600px] text-[17px] text-white/75">Every divine power is already yours. Rule from the Void Throne, then descend to terraform, bless and break a living open world full of cities and citizens.</p>
         <div className="mt-8">
           {!s.ready ? (
             <div className="mx-auto w-[320px]">
@@ -402,21 +431,136 @@ function PauseHint() {
   );
 }
 
+export function VictoryScreen() {
+  const open = useHud((s) => s.victoryOpen);
+  const s = useHud((x) => x);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter') hud.set({ victoryOpen: false });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  if (!open) return null;
+  const claimed = s.ownedRegions.filter((r) => r !== 'Aether Sanctum').length;
+  return (
+    <div className="pointer-events-auto absolute inset-0 z-50 grid place-items-center overflow-y-auto p-4" style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(92,70,18,0.5), rgba(3,3,10,0.94) 72%)', backdropFilter: 'blur(6px)' }} role="dialog" aria-modal="true" aria-label="Victory: Pantheon Conquered">
+      <div className="anim-up my-auto w-[min(820px,96vw)] rounded-3xl border border-amber-300/30 p-6 text-center shadow-[0_0_80px_rgba(255,190,70,0.25)]" style={{ background: 'linear-gradient(160deg, rgba(30,26,14,0.92), rgba(8,9,20,0.94))' }}>
+        <div className="tiny-label" style={{ letterSpacing: '0.5em', color: '#ffe9a8' }}>The campaign is complete</div>
+        <h1 className="display mt-1 text-[clamp(30px,6.5vw,60px)] font-black leading-none" style={{ background: 'linear-gradient(180deg,#ffffff,#ffd24d 55%,#ff9a3a)', WebkitBackgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 26px rgba(255,190,70,0.5))' }}>
+          PANTHEON CONQUERED
+        </h1>
+        <p className="mx-auto mt-3 max-w-[560px] text-[15px] text-white/75">
+          Every rival god has fallen. Their regions, their powers and their secrets are yours —
+          you are the <b className="text-amber-200">Primordial God</b>. The world remains yours to shape, break and rebuild.
+        </p>
+        <div className="mx-auto mt-5 grid max-w-[640px] grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            ['Powers', `${s.unlockedPowers.length} / ${POWERS.length}`],
+            ['Regions', `${claimed} / ${RIVAL_GODS.length}`],
+            ['Forms', `${FORMS.length}`],
+            ['Rival gods', `${RIVAL_GODS.length} defeated`],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+              <div className="tiny-label">{label}</div>
+              <div className="display text-[17px] font-black text-amber-100">{value}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mx-auto mt-5 flex max-w-[740px] flex-wrap justify-center gap-2">
+          {RIVAL_GODS.map((g) => {
+            const color = `#${g.color.toString(16).padStart(6, '0')}`;
+            return (
+              <div key={g.id} className="flex items-center gap-2 rounded-xl border px-3 py-2" style={{ borderColor: color + '88', background: color + '18' }}>
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full" style={{ background: color + '33', border: `1px solid ${color}` }}><Icon name="Crown" size={14} color={color} /></span>
+                <span className="text-left">
+                  <span className="block text-[12px] font-bold text-white">{g.name} · {g.region}</span>
+                  <span className="block text-[10px] text-white/55">{g.title}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <button autoFocus onClick={() => hud.set({ victoryOpen: false })} className="display rounded-full px-9 py-3.5 text-[15px] font-black tracking-[0.25em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#ffe27a,#ff9a3a)', boxShadow: '0 0 46px rgba(255,170,60,0.55)' }}>
+            CONTINUE YOUR REIGN
+          </button>
+          <button onClick={() => { try { ref.game?.saveState(); } catch (error) { ref.game?.toast(error instanceof Error ? error.message : 'Could not save the game.', '#ff8888'); } }} className="display rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-[14px] font-bold tracking-[0.2em] text-white/90 transition hover:bg-white/20">
+            SAVE STATE
+          </button>
+        </div>
+        <div className="mt-4 text-[10px] tracking-[0.3em] text-white/40">ESC OR ENTER TO RETURN TO THE WORLD</div>
+      </div>
+    </div>
+  );
+}
+
+export function PauseMenu() {
+  const open = useHud((s) => s.paused);
+  const realm = useHud((s) => s.realm);
+  if (!open) return null;
+  const btn = 'display w-full rounded-xl px-4 py-3 text-[13px] font-black tracking-[0.22em] transition hover:scale-[1.03] active:scale-95';
+  return (
+    <div className="pointer-events-auto absolute inset-0 z-50 grid place-items-center p-4" style={{ background: 'radial-gradient(ellipse at 50% 40%, rgba(20,26,60,0.55), rgba(2,3,10,0.9) 70%)', backdropFilter: 'blur(5px)' }} role="dialog" aria-modal="true" aria-label="Pause menu">
+      <div className="anim-up glass w-[min(420px,94vw)] rounded-3xl p-6 text-center">
+        <div className="tiny-label" style={{ letterSpacing: '0.4em' }}>The world waits</div>
+        <h2 className="display mt-1 text-[34px] font-black text-white" style={{ textShadow: '0 0 24px rgba(140,170,255,0.45)' }}>PAUSED</h2>
+        <div className="mt-5 flex flex-col gap-2.5">
+          <button autoFocus onClick={() => ref.game?.setPaused(false)} className={btn} style={{ background: 'linear-gradient(90deg,#ffe27a,#ff9a3a)', color: '#07080f', boxShadow: '0 0 34px rgba(255,170,60,0.4)' }}>RESUME</button>
+          <button onClick={() => { try { ref.game?.saveState(); } catch (error) { ref.game?.toast(error instanceof Error ? error.message : 'Could not save the game.', '#ff8888'); } }} className={btn} style={{ background: 'linear-gradient(90deg,#a8ffd2,#43d69b)', color: '#07080f' }}>SAVE STATE</button>
+          {realm === 'world' && <button onClick={() => ref.game?.enterThrone()} className={btn} style={{ background: 'linear-gradient(90deg,#9be8ff,#4fc3f7)', color: '#07080f', boxShadow: '0 0 30px rgba(79,195,247,0.35)' }}>VOID THRONE</button>}
+          <button onClick={() => { ref.game?.setPaused(false); ref.game?.setPanel(true); hud.set({ panelTab: 'settings' }); }} className={btn} style={{ background: 'rgba(255,255,255,0.08)', color: '#dfe6ff', border: '1px solid rgba(255,255,255,0.16)' }}>SETTINGS</button>
+          <button onClick={() => { hud.set({ started: false }); ref.game?.setPaused(false); ref.game?.unlock(); }} className={btn} style={{ background: 'rgba(255,255,255,0.05)', color: '#9fb0d8', border: '1px solid rgba(255,255,255,0.1)' }}>RETURN TO TITLE</button>
+        </div>
+        <div className="mt-4 text-[10px] tracking-[0.3em] text-white/40">ESC TO RESUME</div>
+      </div>
+    </div>
+  );
+}
+
+function ThroneOverlay() {
+  const s = useHud((x) => x);
+  if (!s.started || s.realm !== 'throne' || s.paused || s.panelOpen) return null;
+  return (
+    <div className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
+      <div className="glass anim-up w-[min(580px,94vw)] rounded-2xl p-4 text-center">
+        <div className="tiny-label" style={{ letterSpacing: '0.45em' }}>REALM OF NOTHINGNESS</div>
+        <div className="display mt-1 text-[26px] font-black text-white" style={{ textShadow: '0 0 26px rgba(79,216,255,0.5)' }}>THE VOID THRONE</div>
+        <p className="mx-auto mt-1.5 max-w-[460px] text-[12.5px] leading-relaxed text-white/65">
+          Holograms orbit your throne — soon they will hold universes, planets and the species you design.
+          Nothing exists yet; everything must be made.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <button onClick={() => ref.game?.enterWorld()} className="display rounded-full px-7 py-2.5 text-[13px] font-black tracking-[0.22em] text-black transition hover:scale-105" style={{ background: 'linear-gradient(90deg,#a8ffd2,#43d69b)', boxShadow: '0 0 34px rgba(80,230,160,0.35)' }}>DESCEND TO WORLD</button>
+          <span className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-bold tracking-widest text-white/60">TAB · GOD PANEL</span>
+          <span className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-bold tracking-widest text-white/60">ESC · PAUSE</span>
+        </div>
+        <div className="mt-2 text-[10px] tracking-[0.3em] text-white/40">RIGHT-DRAG TO LOOK AROUND THE THRONE</div>
+      </div>
+    </div>
+  );
+}
+
 export function Hud() {
   const started = useHud((s) => s.started);
   const panel = useHud((s) => s.panelOpen);
   const wheel = useHud((s) => s.wheelOpen);
+  const godWarsEnabled = useHud((s) => s.godWarsEnabled);
+  const realm = useHud((s) => s.realm);
   return (
     <div className="pointer-events-none absolute inset-0 z-10 select-none">
       <Overlays />
-      {started && !panel && (
+      {started && realm === 'throne' && <ThroneOverlay />}
+      {started && !panel && realm === 'world' && (
         <>
           <div className="absolute left-4 top-4"><PlayerCard /></div>
           <div className="absolute right-4 top-4"><WorldCard /></div>
-          <div className="absolute left-1/2 top-4 -translate-x-1/2"><WarPanel /></div>
+          {godWarsEnabled && <div className="absolute left-1/2 top-4 -translate-x-1/2"><WarPanel /></div>}
           <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2"><Pop /><Minimap /></div>
           <div className="absolute inset-x-0 bottom-4 flex justify-center"><div className={wheel ? 'opacity-0' : ''}><PowerBar /></div></div>
           <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
+            <button className="pointer-events-auto glass display rounded-xl px-4 py-2.5 text-[12px] font-bold tracking-[0.2em] text-slate-200 transition hover:scale-105 hover:text-white" onClick={() => ref.game?.setPaused(true)} aria-label="Pause game"><Icon name="Pause" size={14} className="mr-2 inline -mt-0.5" />PAUSE</button>
             <button className="pointer-events-auto glass display rounded-xl px-4 py-2.5 text-[12px] font-bold tracking-[0.2em] text-emerald-100 transition hover:scale-105 hover:text-white" onClick={() => {
               try {
                 ref.game?.saveState();

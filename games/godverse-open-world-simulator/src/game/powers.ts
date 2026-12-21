@@ -53,7 +53,11 @@ export class Powers {
 
   // ------------- input events -------------
   press() {
-    const g = this.g; this.down = true; this.tick = 0;
+    const g = this.g;
+    if (g.hud.get().realm === 'throne') return;
+    this.down = true; this.tick = 0;
+    g.stats.casts++;
+    g.fx.castBurst(g.player.hand(V3), this.pal);
     g.player.aiming = ['fire', 'ice', 'wind', 'beam', 'laser_eyes', 'divine_beam', 'nova', 'telekinesis', 'attract', 'lightning', 'blast', 'meteor', 'matter', 'terraform'].includes(this.current);
     if (g.godWars.active) {
       if (g.aim.hit === 'god') g.godWars.usePower(this.current);
@@ -80,7 +84,10 @@ export class Powers {
   burst: { id: string; t: number } | null = null;
   use(id: string) {
     const g = this.g, def = POWER_MAP[id];
+    if (g.hud.get().realm === 'throne') return;
     if (!def || !g.hud.get().unlockedPowers.includes(id)) { g.toast('Defeat the god who owns this power to unlock it', '#c4b8ff'); return; }
+    g.stats.casts++;
+    g.fx.castBurst(V.copy(g.aim.point), this.pal);
     if (this.down) this.release();
     const prev = this.current; this.current = id;
     if (g.godWars.active) {
@@ -139,7 +146,11 @@ export class Powers {
       this.orb.visible = true; this.orb.position.copy(hand).addScaledVector(V4.set(-Math.sin(g.input.yaw), 0, -Math.cos(g.input.yaw)), 1 + s * 0.6);
       this.orbCore.scale.setScalar(s * (0.9 + Math.sin(g.clock * 30) * 0.08)); this.orbGlow.scale.setScalar(s * 1.3);
       (this.orbGlow.material as THREE.MeshBasicMaterial).color.copy(this.pal.b);
-      for (let i = 0; i < 4; i++) { const d = V.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(4, 9) + s); g.fx.add.emit(this.orb.position.x + d.x, this.orb.position.y + d.y, this.orb.position.z + d.z, -d.x * 3, -d.y * 3, -d.z * 3, 0.45, 0.8, 0.1, this.pal.a, this.pal.b, 1, 0, 0); }
+      for (let i = 0; i < 6; i++) {
+        const d = V.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(4, 9) + s);
+        const sw = rand(2.5, 6);
+        g.fx.add.emit(this.orb.position.x + d.x, this.orb.position.y + d.y, this.orb.position.z + d.z, -d.x * 3 - d.z * sw * 0.4, -d.y * 3, -d.z * 3 + d.x * sw * 0.4, 0.45, 0.8, 0.1, this.pal.a, this.pal.b, 1, 0, 0);
+      }
       g.hud.set({ charge: this.charge / 3.5 });
       g.fx.flash(this.orb.position, this.pal.b, 4 + this.charge * 4, 70);
     }
@@ -213,6 +224,8 @@ export class Powers {
             g.ents.forEach(end, radius + 3, (e) => g.ents.damage(e, damage, end));
             g.scatter.damageSphere(end, radius, true);
             g.fx.explosion(end, radius * 0.35, this.pal, false);
+            if (Math.random() < 0.6) g.terrain.paint(end.x, end.z, radius + 3, col(0x171310), 0.35);
+            if (id === 'divine_beam') g.fx.shockwave(end, radius * 1.7, this.pal.b, 0.4, true, false);
           }
           const spread = id === 'divine_beam' ? 8 : 3;
           g.fx.add.emit(end.x, end.y, end.z, rand(-spread, spread), rand(5, spread * 2), rand(-spread, spread), 0.7, 3, 0.2, this.pal.a, this.pal.b, 1, 0, 0.4, 20);
@@ -561,6 +574,7 @@ export class Powers {
   }
   createBuilding(kind: string, structure: boolean) {
     const g = this.g, A = g.aim;
+    g.stats.creations++;
     if (A.hit === 'sky') { g.toast('Aim at the ground to build', '#5dff9a'); return; }
     const p = this.freeSpot(A.point, kind === 'pyramid' ? 45 : kind === 'castle' ? 40 : 18);
     const along = Math.abs(g.input.forward(V2).x) > Math.abs(V2.z) ? 'x' : 'z';
@@ -572,6 +586,7 @@ export class Powers {
   }
   createVehicle(kind: string) {
     const g = this.g, A = g.aim;
+    g.stats.creations++;
     const p = A.hit === 'sky' ? V.copy(g.camera.position).addScaledVector(g.input.forward(V2), 60) : V.copy(A.point);
     const y = g.terrain.heightAt(p.x, p.z);
     const e = g.ents.spawnVehicle(kind, p.x, p.z, { y: A.hit === 'sky' ? Math.max(p.y, y + 20) : undefined, lane: true, heading: g.input.yaw + Math.PI });
@@ -582,6 +597,7 @@ export class Powers {
   }
   createNPCs(n: number) {
     const g = this.g, A = g.aim;
+    g.stats.creations++;
     if (A.hit === 'sky') { g.toast('Aim at the ground to create people', '#ffd0a0'); return; }
     const p = A.point, rad = Math.sqrt(n) * 3 + 2;
     for (let i = 0; i < n; i++) {
@@ -595,6 +611,7 @@ export class Powers {
   }
   createAnimal(kind: string) {
     const g = this.g, A = g.aim;
+    g.stats.creations++;
     const p = A.hit === 'sky' ? V.copy(g.camera.position).addScaledVector(g.input.forward(V2), 60) : V.copy(A.point);
     const h = g.terrain.heightAt(p.x, p.z), water = h < g.ocean.level - 2;
     if ((kind === 'fish' || kind === 'whale') && !water) { g.toast('Fish and whales need deep water — aim at the sea', '#b0ff6b'); return; }
@@ -606,6 +623,7 @@ export class Powers {
   }
   createWeapon(kind: string) {
     const g = this.g, A = g.aim, pal = this.pal;
+    g.stats.creations++;
     const target = A.hit === 'sky' ? this.groundPt().clone() : A.point.clone();
     const hand = g.player.hand(new THREE.Vector3()); hand.y += 1;
     if (kind === 'swords') g.disasters.sword(target, pal);
@@ -616,6 +634,7 @@ export class Powers {
   }
   createSettlement() {
     const g = this.g, A = g.aim;
+    g.stats.creations++;
     if (A.hit === 'sky') { g.toast('Aim at the ground to found a settlement', '#9aff8a'); return; }
     const c = A.point.clone();
     if (g.terrain.heightAt(c.x, c.z) < 1) { g.toast('Settlements need dry land', '#9aff8a'); return; }
