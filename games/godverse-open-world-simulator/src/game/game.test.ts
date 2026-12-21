@@ -14,6 +14,10 @@ import { clamp, lerp, smoothstep, hash2, fbm, angleLerp, pick } from './noise';
 import { zoneAt, SAT_CITIES, Terrain } from './terrain';
 import { City } from './city';
 import { ThroneScene, THRONE_Y, ORB_COLORS } from './throne';
+import {
+  createSpecies, validateSpecies, serializeSpecies, parseSpecies, loadSpecies, saveSpecies,
+  randomSpeciesName, MAX_SPECIES, MIN_TRAITS, MAX_TRAITS, SPARKS, FOODS, TRAITS, BODIES,
+} from './species';
 import * as THREE from 'three';
 import { ICONS } from '../ui/icons';
 
@@ -67,6 +71,57 @@ test('premise: every power unlocked from the start, rival-god campaign dormant',
   assert.equal(initialHud.warActive, false, 'no war may be running by default');
   assert.equal(initialHud.victoryOpen, false);
   assert.equal(initialHud.realm, 'throne', 'every session begins on the Void Throne');
+});
+
+test('species: catalog integrity — unique ids, valid refs', () => {
+  for (const [name, list] of [['sparks', SPARKS], ['foods', FOODS], ['traits', TRAITS], ['bodies', BODIES]] as const) {
+    const ids = new Set<string>();
+    for (const x of list as { id: string }[]) {
+      assert.ok(!ids.has(x.id), `${name}: duplicate id "${x.id}"`);
+      ids.add(x.id);
+    }
+  }
+  assert.ok(SPARKS.length >= 2, 'both origin sparks exist');
+  assert.ok(FOODS.length >= 6, 'all food sources exist');
+  assert.equal(MIN_TRAITS, 2);
+  assert.equal(MAX_TRAITS, 3);
+  assert.ok(MAX_SPECIES >= 6, 'room for a healthy archive');
+});
+
+test('species: creation defaults, validation, trait limits, name generator', () => {
+  const a = createSpecies();
+  const b = createSpecies();
+  assert.notEqual(a.id, b.id, 'ids must be unique');
+  assert.ok(a.name.length > 0, 'species get a name');
+  assert.equal(validateSpecies(a), null, 'fresh species must validate');
+  assert.equal(validateSpecies({ ...a, name: '' }), 'Name must be 1–24 characters');
+  assert.equal(validateSpecies({ ...a, traits: ['peaceful'] }), `Nature needs ${MIN_TRAITS}–${MAX_TRAITS} traits`);
+  assert.equal(validateSpecies({ ...a, colors: { ...a.colors, skin: 'red' } }), 'Invalid colors');
+  assert.equal(validateSpecies(null), 'Not a species record');
+  // trait clamping on create
+  const many = createSpecies({ traits: ['peaceful', 'industrial', 'devout', 'warlike', 'curious'] });
+  assert.equal(many.traits.length, MAX_TRAITS, 'traits clamp to the maximum');
+  const few = createSpecies({ traits: ['devout'] });
+  assert.equal(few.traits.length, MIN_TRAITS, 'under-traited species get defaults');
+  // name generator produces non-empty syllable names
+  for (let i = 0; i < 20; i++) assert.ok(randomSpeciesName().length >= 3);
+  // both sparks round-trip through create
+  for (const sp of SPARKS) assert.equal(createSpecies({ spark: sp.id }).spark, sp.id);
+});
+
+test('species: serialize/parse round-trip drops invalid records; storage is safe headless', () => {
+  const list = [createSpecies({ name: 'Zylara' }), createSpecies({ name: 'Keth' })];
+  const raw = serializeSpecies(list);
+  const back = parseSpecies(raw);
+  assert.equal(back.length, 2);
+  assert.equal(back[0].name, 'Zylara');
+  assert.equal(parseSpecies('not json').length, 0);
+  assert.equal(parseSpecies('{"a":1}').length, 0);
+  const poisoned = JSON.stringify([list[0], { id: 'x', name: '' }]);
+  assert.equal(parseSpecies(poisoned).length, 1, 'invalid records are dropped');
+  // headless environment: storage helpers must never throw
+  assert.ok(Array.isArray(loadSpecies()));
+  assert.equal(typeof saveSpecies(list), 'boolean');
 });
 
 test('void throne scene: populated, orbits the camera, survives extreme input', () => {

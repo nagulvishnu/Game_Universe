@@ -4,7 +4,7 @@
   "description": "Begin with every divine power already unlocked — terraform continents, summon disasters, build and bless four bustling cities full of life, fly to orbit and reshape an entire open world as an all-powerful god. No gating, no battles: only creation, observation, and destruction.",
   "genre": "Open World",
   "category": "3D",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "thumbnail": "thumbnail.svg",
   "entry": "dist/index.html",
   "featured": false,
