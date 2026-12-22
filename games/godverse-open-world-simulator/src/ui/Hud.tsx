@@ -6,6 +6,7 @@ import { SPEED_NAMES } from '../game/player';
 import { readGameSave } from '../game/save';
 import { envOf, eraName } from '../game/cosmos';
 import { Icon } from './icons';
+import { ThroneDrawer } from './ThroneDrawer';
 
 const CAT_MAP = Object.fromEntries(CATS.map((c) => [c.id, c]));
 
@@ -522,7 +523,7 @@ export function PauseMenu() {
 
 function ThroneOverlay() {
   const s = useHud((x) => x);
-  if (!s.started || s.realm !== 'throne' || s.paused || s.panelOpen) return null;
+  if (!s.started || s.realm !== 'throne' || s.paused || s.panelOpen || s.throneU !== null) return null;
   const g = ref.game;
   const st = g?.cosmos;
   const planets = st?.planets ?? [];
@@ -561,7 +562,7 @@ function ThroneOverlay() {
           </button>
           <span className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-bold tracking-widest text-white/60">TAB · GOD PANEL</span>
         </div>
-        <div className="mt-2 text-[10px] tracking-[0.3em] text-white/40">RIGHT-DRAG TO LOOK AROUND · GOD PANEL → COSMOS TO WATCH &amp; ANNIHILATE</div>
+        <div className="mt-2 text-[10px] tracking-[0.3em] text-white/40">CLICK A UNIVERSE HOLOGRAM TO OPEN IT · RIGHT-DRAG TO LOOK AROUND</div>
       </div>
     </div>
   );
@@ -609,6 +610,7 @@ export function Hud() {
     <div className="pointer-events-none absolute inset-0 z-10 select-none">
       <Overlays />
       {started && realm === 'throne' && <ThroneOverlay />}
+      {started && <ThroneDrawer />}
       {started && !panel && realm === 'world' && (
         <>
           <div className="absolute left-4 top-4"><PlayerCard /></div>

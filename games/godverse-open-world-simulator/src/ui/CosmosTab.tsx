@@ -4,7 +4,7 @@ import { eraName, maxEra, eraIndex, rulerAchieved, envOf, PLANETS_PER_UNIVERSE, 
 import { loadSpecies } from '../game/species';
 import { Icon } from './icons';
 
-function FaithBar({ v }: { v: number }) {
+export function FaithBar({ v }: { v: number }) {
   const col = v >= 60 ? '#ffd24d' : v >= 30 ? '#9fe8a0' : '#7de8ff';
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -13,7 +13,7 @@ function FaithBar({ v }: { v: number }) {
   );
 }
 
-function PopSpark({ data }: { data: number[] }) {
+export function PopSpark({ data }: { data: number[] }) {
   if (data.length < 2) return <span className="text-[10px] text-white/40">history forming…</span>;
   const max = Math.max(...data, 1);
   const pts = data.map((v, i) => `${(i / (data.length - 1)) * 100},${20 - (v / max) * 18}`).join(' ');

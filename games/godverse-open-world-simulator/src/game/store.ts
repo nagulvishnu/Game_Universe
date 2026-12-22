@@ -29,6 +29,9 @@ export interface HudState {
   omnipotence: boolean;
   /** Bumped whenever cosmos state is saved — lets React re-read engine.cosmos. */
   cosmosRev: number;
+  /** Throne hologram drill-down: selected universe / planet (null = root view). */
+  throneU: string | null;
+  throneP: string | null;
 }
 
 export const initialHud: HudState = {
@@ -49,6 +52,8 @@ export const initialHud: HudState = {
   rulerOpen: false,
   omnipotence: false,
   cosmosRev: 0,
+  throneU: null,
+  throneP: null,
 };
 
 let state: HudState = { ...initialHud };
