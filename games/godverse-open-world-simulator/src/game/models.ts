@@ -131,7 +131,7 @@ export class Humanoid {
     this.height = 1.8 * sc;
   }
 
-  /** drive joints. mode strings: idle walk run panic cheer kneel dead flail fly hover punch charge point */
+  /** drive joints. mode strings: idle walk run panic cheer kneel sit dead flail fly hover punch charge point */
   pose(mode: string, dt: number, speed: number, t: number, k = 12) {
     const T = this.T;
     T.fill(0);
@@ -153,6 +153,11 @@ export class Humanoid {
         T[10] = Math.abs(Math.sin(t * 6)) * 0.12; T[7] = 0.2; T[9] = 0.2; T[12] = -0.25; break;
       case 'kneel':
         T[10] = -0.4; T[7] = 1.6; T[9] = 1.6; T[0] = -2.5; T[3] = -2.5; T[1] = -0.3; T[4] = 0.3; T[2] = -0.4; T[5] = -0.4; T[11] = 0.1; T[12] = -0.4; break;
+      case 'sit': // enthroned: thighs forward, shins down, hands resting on the armrests
+        T[10] = -0.93; T[6] = -1.5; T[8] = -1.5; T[7] = 1.5; T[9] = 1.5;
+        T[0] = -0.3 + Math.sin(t * 1.4) * 0.02; T[3] = -0.3 - Math.sin(t * 1.4) * 0.02;
+        T[1] = -0.14; T[4] = 0.14; T[2] = -1.3; T[5] = -1.3;
+        T[11] = -0.05 + Math.sin(t * 1.4) * 0.012; T[12] = -0.06; break;
       case 'dead':
         T[13] = -1.5; T[14] = 0.15; T[1] = -0.5; T[4] = 0.5; T[0] = 0.2; T[3] = 0.2; T[6] = 0.1; T[8] = -0.1; break;
       case 'flail':

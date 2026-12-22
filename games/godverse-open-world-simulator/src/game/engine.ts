@@ -65,6 +65,8 @@ export class Game {
   // ---- Godverse 2.0: cosmos (universes, planets, ruler arc) ----
   cosmos: CosmosState = loadCosmos();
   cosmosSaveT = 0;
+  /** last free-cursor position in NDC for throne hologram picking (starts off-screen) */
+  mouseNdc = new THREE.Vector2(10, 10);
   manifestT = 0; manifestUntil = 0; manifestPitch = 0; manifestZoom = 0;
   annihilating = false; annihT = 0; annihDone = false; annihStrike = false; annihPlanet: PlanetDef | null = null;
 
@@ -143,7 +145,11 @@ export class Game {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('mousedown', (e) => {
       const s = hud.get(); if (!s.started || s.panelOpen || s.victoryOpen || s.paused) return;
-      if (s.realm === 'throne') { if (e.button === 2) this.input.rdown = true; return; }
+      if (s.realm === 'throne') {
+        if (e.button === 2) this.input.rdown = true;
+        else if (e.button === 0) this.throneClick(e);
+        return;
+      }
       this.audio.init();
       if (s.wheelOpen) return;
       if (e.button === 2) { this.input.rdown = true; return; }
@@ -153,6 +159,7 @@ export class Game {
     window.addEventListener('mouseup', (e) => { if (e.button === 2) this.input.rdown = false; if (e.button === 0 && this.powers?.down) this.powers.release(); });
     window.addEventListener('mousemove', (e) => {
       const s = hud.get(); if (!s.started || s.panelOpen || s.wheelOpen || s.victoryOpen || s.paused) return;
+      if (s.realm === 'throne') this.mouseNdc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
       if (this.input.locked || this.input.rdown) {
         const k = 0.0022 * this.input.sens * (hud.get().sens);
         this.input.yaw -= e.movementX * k; this.input.pitch = clamp(this.input.pitch - e.movementY * k, -1.5, 1.5);
@@ -259,6 +266,18 @@ export class Game {
     this.lock();
     this.toast('Descending to the world…', '#6bffd8');
   }
+  /** Left-click on the throne: pick a hologram (universe → drawer, ghost → creator); empty space closes. */
+  throneClick(e: MouseEvent) {
+    const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    const orb = this.throne.pick(ndc, this.camera);
+    if (orb) {
+      this.audio.play('tick');
+      if (orb.universeId) hud.set({ throneU: orb.universeId, throneP: null, cosmosWizard: false });
+      else hud.set({ cosmosWizard: true });
+      return;
+    }
+    if (hud.get().throneU !== null) hud.set({ throneU: null, throneP: null });
+  }
   /** Return to the Void Throne; the world keeps its state, waiting. */
   enterThrone() {
     if (hud.get().realm === 'throne') return;
@@ -298,6 +317,7 @@ export class Game {
   cosmosDeletePlanet(id: string) {
     const def = this.cosmos.planets.find((p) => p.id === id);
     if (!def) return;
+    if (hud.get().throneP === id) hud.set({ throneU: null, throneP: null });
     if (this.cosmos.activeId === id && hud.get().realm === 'world') this.enterThrone();
     removePlanet(this.cosmos, id);
     this.saveCosmosNow();
@@ -307,6 +327,7 @@ export class Game {
   cosmosDeleteUniverse(id: string) {
     const u = this.cosmos.universes.find((x) => x.id === id);
     if (!u) return;
+    if (hud.get().throneU === id) hud.set({ throneU: null, throneP: null });
     if (this.cosmos.planets.some((p) => p.universeId === id && p.id === this.cosmos.activeId) && hud.get().realm === 'world') this.enterThrone();
     removeUniverse(this.cosmos, id);
     this.saveCosmosNow();
@@ -325,7 +346,7 @@ export class Game {
     if (snap) this.restoreWorld(snap);
     this.cosmos.activeId = id;
     this.saveCosmosNow();
-    hud.set({ cosmosWizard: false, rulerOpen: false });
+    hud.set({ cosmosWizard: false, rulerOpen: false, throneU: null, throneP: null });
     this.enterWorld();
   }
 
@@ -886,6 +907,21 @@ export class Game {
     // ---- Void Throne realm: the world sleeps, only the throne scene renders ----
     if (s.realm === 'throne') {
       this.throne.update(rdt, this.camera, this.input.yaw, this.input.pitch);
+      // holograms mirror the cosmos: one per universe, planet dots orbiting each
+      this.throne.syncUniverses(this.cosmos.universes.map((u) => ({
+        id: u.id,
+        name: u.name,
+        color: parseInt(u.color.slice(1), 16) || 0x4fd8ff,
+        planets: this.cosmos.planets.filter((p) => p.universeId === u.id).map((p) => parseInt(envOf(p).color.slice(1), 16) || 0x57d98a),
+      })));
+      const ui = hud.get();
+      const interactive = !ui.panelOpen && !ui.paused && !ui.wheelOpen && !ui.victoryOpen;
+      this.throne.orbit = ui.throneU === null;
+      this.throne.focus = ui.throneU !== null ? this.throne.orbs.find((o) => o.universeId === ui.throneU)?.azimuth ?? null : null;
+      if (interactive) {
+        const hit = this.throne.pick(this.mouseNdc, this.camera);
+        this.renderer.domElement.style.cursor = hit ? 'pointer' : '';
+      } else this.renderer.domElement.style.cursor = '';
       this.renderPass.scene = this.throne.scene;
       this.fx.setScale(this.renderer.domElement.height, this.camera.fov);
       this.sky.envTintAmt = 0;

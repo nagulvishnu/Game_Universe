@@ -134,7 +134,9 @@ test('species: serialize/parse round-trip drops invalid records; storage is safe
 test('void throne scene: populated, orbits the camera, survives extreme input', () => {
   const t = new ThroneScene();
   assert.ok(t.scene.children.length > 6, 'throne scene should be populated');
-  assert.equal(t.orbs.length, ORB_COLORS.length, 'placeholder holograms for future universes');
+  assert.equal(t.orbs.length, 1, 'the ghost hologram invites the first universe');
+  assert.equal(t.orbs[0].universeId, null, 'the ghost belongs to no universe');
+  assert.equal(ORB_COLORS.length, 4, 'four universe colour slots');
   const cam = new THREE.PerspectiveCamera(72, 16 / 9, 0.4, 70000);
   t.update(0.16, cam, 0, 0);
   for (const v of [cam.position.x, cam.position.y, cam.position.z]) assert.ok(Number.isFinite(v), 'camera must be finite');
@@ -142,6 +144,40 @@ test('void throne scene: populated, orbits the camera, survives extreme input', 
   assert.ok(d > 10 && d < 60, `camera should orbit the throne (got ${d.toFixed(1)})`);
   for (let i = 0; i < 30; i++) t.update(0.05, cam, 3, 1.4);
   assert.ok(Number.isFinite(cam.position.x + cam.position.y + cam.position.z), 'extreme look input must stay finite');
+  // the god SITS on the throne: thighs forward, shins down, pelvis on the seat
+  for (let i = 0; i < 40; i++) t.update(0.05, cam, 0, 0);
+  assert.ok(t.god.C[6] < -1.3, `left thigh forward (got ${t.god.C[6].toFixed(2)})`);
+  assert.ok(t.god.C[8] < -1.3, `right thigh forward (got ${t.god.C[8].toFixed(2)})`);
+  assert.ok(t.god.C[7] > 1.2, `knees bent down (got ${t.god.C[7].toFixed(2)})`);
+  assert.ok(t.god.C[10] < -0.8, `pelvis lowered onto the seat (got ${t.god.C[10].toFixed(2)})`);
+});
+
+test('throne holograms mirror universes: sync, planet dots, raycast picking', () => {
+  const t = new ThroneScene();
+  const alpha = { id: 'u1', name: 'Alpha', color: 0x4fd8ff, planets: [0x57d98a, 0x8ad8ff] };
+  const beta = { id: 'u2', name: 'Beta', color: 0x7dff9a, planets: [0xff7a4d] };
+  t.syncUniverses([alpha, beta]);
+  assert.equal(t.orbs.length, 2, 'one hologram per universe');
+  assert.deepEqual(t.orbs.map((o) => o.universeId), ['u1', 'u2'], 'holograms carry their universe ids');
+  assert.equal(t.orbs[0].ring?.children.length, 2, 'two planets → two orbiting dots');
+  assert.equal(t.orbs[1].ring?.children.length, 1, 'one planet → one orbiting dot');
+  const first = t.orbs[0];
+  t.syncUniverses([alpha, beta]);
+  assert.equal(t.orbs[0], first, 'unchanged cosmos keeps the same holograms (no rebuild)');
+  t.syncUniverses([{ ...alpha, planets: [...alpha.planets, 0xff7a4d] }, beta]);
+  assert.notEqual(t.orbs[0], first, 'a new planet rebuilds the hologram');
+  assert.equal(t.orbs[0].ring?.children.length, 3, 'the new planet adds a dot');
+  // raycast picking against the rebuilt scene
+  const cam = new THREE.PerspectiveCamera(72, 16 / 9, 0.4, 70000);
+  const target = t.orbs[0].group.position.clone();
+  cam.position.set(target.x, target.y, target.z + 12);
+  cam.lookAt(target);
+  cam.updateMatrixWorld();
+  assert.equal(t.pick(new THREE.Vector2(0, 0), cam)?.universeId, 'u1', 'centered ray hits the first hologram');
+  assert.equal(t.pick(new THREE.Vector2(5, 5), cam), null, 'off-screen ray hits nothing');
+  t.syncUniverses([]);
+  assert.equal(t.orbs.length, 1, 'clearing the cosmos returns to the ghost');
+  assert.equal(t.orbs[0].universeId, null);
 });
 
 test('rival gods: unique ids & regions, valid power refs, positive HP', () => {
