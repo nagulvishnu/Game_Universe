@@ -1,0 +1,16 @@
+{
+  "id": "elemental-master",
+  "title": "Elemental Master: The Eight Seals of Eternity",
+  "description": "Explore a vast fantasy world as a Sealbearer in this third-person 3D action RPG. Wield eight elements, master weapons and battle the forces beneath the Eight Seals of Eternity.",
+  "genre": "RPG",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Fantasy", "Magic", "RPG", "Open World", "3D"],
+  "controls": ["WASD", "Mouse", "Shift", "Space", "Ctrl", "Q", "E", "R", "Tab", "1-7"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

@@ -1,0 +1,452 @@
+"use client";
+import { useState } from "react";
+import { item, ITEMS, RARITY_COLOR, RECIPES, type Slot } from "@/game/data/items";
+import { BOSSES, SPECIES } from "@/game/data/species";
+import { QUESTS } from "@/game/data/quests";
+import { useGame, type PanelId } from "@/game/store";
+import * as rules from "@/game/systems/rules";
+import type { ItemStack, Settings } from "@/game/systems/rules";
+import { BIOMES } from "@/game/world/biomes";
+import { LOCATION_BY_ID, LOCATIONS } from "@/game/world/locations";
+import { WorldMap } from "./WorldMap";
+
+const SLOTS: Slot[] = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"];
+const ICON: Record<string, string> = { weapon: "⚔️", armor: "🛡️", consumable: "🧪", material: "🪨", quest: "✉️" };
+const label = (k: string) => ({ critDamage: "crit damage", crit: "crit %" })[k] ?? k;
+
+function useEngine() {
+  useGame((s) => s.version);
+  return useGame((s) => s.engine)!;
+}
+
+function ItemName({ stack }: { stack: ItemStack }) {
+  const def = item(stack.id);
+  return (
+    <span style={{ color: RARITY_COLOR[def.rarity] }} className="font-bold">
+      {def.name}
+      {stack.upgrade ? ` +${stack.upgrade}` : ""}
+      {stack.qty > 1 ? ` ×${stack.qty}` : ""}
+    </span>
+  );
+}
+
+function StatList({ stack, compare }: { stack: ItemStack; compare?: ItemStack }) {
+  const a = rules.itemStats(stack), b = compare ? rules.itemStats(compare) : {};
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])] as (keyof typeof a)[];
+  return (
+    <div className="text-xs">
+      {keys.map((k) => {
+        const diff = (a[k] ?? 0) - (b[k] ?? 0);
+        return (
+          <div key={k} className="flex justify-between capitalize">
+            <span>{label(k)}</span>
+            <span>
+              {a[k] ?? 0}
+              {compare && diff !== 0 && <b className={diff > 0 ? "ml-2 text-emerald-300" : "ml-2 text-rose-300"}>{diff > 0 ? "▲" : "▼"}{Math.abs(diff)}</b>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Inventory() {
+  const engine = useEngine();
+  const data = engine.data;
+  const [sort, setSort] = useState<rules.SortKey>("type");
+  const [selected, setSelected] = useState<string | null>(null);
+  const list = rules.sortInventory(data.inventory, sort);
+  const stack = list.find((s) => s.uid === selected) ?? Object.values(data.equipment).find((s) => s?.uid === selected);
+  const def = stack ? item(stack.id) : null;
+  const worn = def?.slot ? data.equipment[def.slot] : undefined;
+  return (
+    <div className="grid grid-cols-[180px_1fr_220px] gap-4">
+      <div>
+        <h3 className="title-font mb-2 text-amber-300">Equipment</h3>
+        {SLOTS.map((slot) => {
+          const s = data.equipment[slot];
+          return (
+            <button key={slot} className="btn mb-1.5 block w-full text-left text-xs" onClick={() => s && setSelected(s.uid)}>
+              <span className="block text-[10px] uppercase text-slate-400">{slot}</span>
+              {s ? <ItemName stack={s} /> : <span className="text-slate-500">empty</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div>
+        <div className="mb-2 flex items-center gap-1 text-xs">
+          Sort:
+          {(["type", "rarity", "name", "value"] as const).map((k) => (
+            <button key={k} className={`btn text-xs ${sort === k ? "btn-gold" : ""}`} onClick={() => setSort(k)}>{k}</button>
+          ))}
+        </div>
+        <div className="scroll grid max-h-[55vh] grid-cols-2 content-start gap-1.5 pr-1">
+          {list.map((s) => (
+            <button key={s.uid} className={`btn text-left text-xs ${selected === s.uid ? "ring-2 ring-amber-300" : ""}`} onClick={() => setSelected(s.uid)}>
+              {ICON[item(s.id).kind]} <ItemName stack={s} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="chip p-3">
+        {stack && def ? (
+          <>
+            <ItemName stack={stack} />
+            <div className="text-[11px] uppercase text-slate-400">{def.rarity} {def.weapon ?? def.slot ?? def.kind}{def.level && def.level > 1 ? ` · requires Lv ${def.level}` : ""}</div>
+            <p className="my-2 text-xs text-slate-300">{def.description}</p>
+            <StatList stack={stack} compare={worn && worn.uid !== stack.uid ? worn : undefined} />
+            {stack.durability !== undefined && <div className="mt-1 text-xs">Durability {Math.ceil(stack.durability)}%{stack.durability <= 0 && " (broken: repair at a forge)"}</div>}
+            <div className="mt-1 text-xs text-slate-400">Sells for {rules.sellPrice(stack)} gold</div>
+            <div className="mt-3 flex flex-col gap-1.5">
+              {def.slot && worn?.uid !== stack.uid && <button className="btn btn-gold" onClick={() => engine.action((d) => rules.equip(d, stack.uid))}>Equip</button>}
+              {def.slot && worn?.uid === stack.uid && <button className="btn" onClick={() => engine.action((d) => rules.unequip(d, def.slot!))}>Unequip</button>}
+              {def.effect && <button className="btn btn-gold" onClick={() => engine.consume(stack.uid)}>Use</button>}
+            </div>
+          </>
+        ) : (
+          <p className="text-xs text-slate-400">Select an item to inspect and compare it.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Character() {
+  const engine = useEngine();
+  const data = engine.data;
+  const d = engine.player.stats;
+  const rows: [string, string | number][] = [
+    ["Level", data.player.level], ["Experience", `${data.player.xp} / ${rules.xpToNext(data.player.level)}`], ["Health", d.health], ["Mana", d.mana], ["Stamina", d.stamina],
+    ["Attack", d.attack], ["Defense", d.defense], ["Luck", d.luck], ["Critical chance", `${d.crit.toFixed(1)}%`], ["Critical damage", `${d.critDamage}%`], ["Movement speed", `${d.speed}%`],
+  ];
+  return (
+    <div className="grid grid-cols-3 gap-5">
+      <div>
+        <h3 className="title-font mb-2 text-amber-300">Status</h3>
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between border-b border-white/10 py-1 text-sm"><span className="text-slate-300">{k}</span><b>{v}</b></div>
+        ))}
+      </div>
+      <div>
+        <h3 className="title-font mb-2 text-amber-300">Attributes <span className="text-sm text-emerald-300">{data.player.points} points</span></h3>
+        {rules.ATTRIBUTES.map((a) => (
+          <div key={a.id} className="mb-2 flex items-center justify-between">
+            <div><b>{a.name}</b> {data.player.attributes[a.id]}<div className="text-[11px] text-slate-400">{a.effect}</div></div>
+            <button className="btn btn-gold" disabled={!data.player.points} aria-label={`Increase ${a.name}`} onClick={() => engine.action((g) => rules.spendPoint(g, a.id))}>+</button>
+          </div>
+        ))}
+      </div>
+      <div>
+        <h3 className="title-font mb-2 text-amber-300">Skills</h3>
+        {rules.SKILLS.map((s, i) => (
+          <div key={s.id} className={`mb-2 text-sm ${data.player.level < s.level ? "opacity-45" : ""}`}>
+            <b>{s.icon} {s.name}</b> <span className="text-xs text-slate-400">key {i + 1} · {s.mana} MP · Lv {s.level}</span>
+            <div className="text-xs text-slate-300">{s.description}</div>
+          </div>
+        ))}
+        <h3 className="title-font mb-1 mt-3 text-amber-300">Travel unlocked</h3>
+        <div className="text-sm">{data.world.unlocks.join(", ") || "On foot only, for now."}</div>
+        <h3 className="title-font mb-1 mt-3 text-amber-300">Equipment bonuses</h3>
+        {SLOTS.map((s) => data.equipment[s] && (
+          <div key={s} className="text-xs"><ItemName stack={data.equipment[s]!} />: {Object.entries(rules.itemStats(data.equipment[s]!)).map(([k, v]) => `+${v} ${label(k)}`).join(", ")}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Journal() {
+  const engine = useEngine();
+  const bump = useGame((s) => s.bump);
+  const data = engine.data;
+  return (
+    <div className="grid grid-cols-[2fr_1fr] gap-5">
+      <div className="scroll max-h-[60vh] pr-2">
+        <h3 className="title-font mb-2 text-amber-300">Active quests</h3>
+        {!data.quests.active.length && <p className="text-sm text-slate-400">No active quests. Speak with Elder Maren in Hearthvale, or visit a guild board.</p>}
+        {data.quests.active.map((state) => {
+          const q = rules.questDef(state.id)!;
+          const tracked = data.quests.tracked === q.id;
+          return (
+            <div key={q.id} className="chip mb-2 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div><span className="title-font font-bold text-amber-200">{q.name}</span> <span className="text-[11px] uppercase text-slate-400">{q.category}</span></div>
+                <button className={`btn text-xs ${tracked ? "btn-gold" : ""}`} onClick={() => { data.quests.tracked = q.id; bump(); }}>{tracked ? "Tracking" : "Track"}</button>
+              </div>
+              <p className="my-1 text-xs text-slate-300">{q.summary}</p>
+              {q.objectives.map((o, i) => (
+                <div key={o.text} className={`text-xs ${state.progress[i] >= o.count ? "text-emerald-300" : ""}`}>◆ {o.text} ({state.progress[i]}/{o.count})</div>
+              ))}
+              <div className="mt-1 text-[11px] text-slate-400">Reward: {q.rewards.xp} XP, {q.rewards.gold} gold{q.rewards.unlock ? `, unlocks ${q.rewards.unlock}` : ""}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div>
+        <h3 className="title-font mb-2 text-amber-300">Completed ({data.quests.done.length}/{QUESTS.length})</h3>
+        {data.quests.done.map((id) => <div key={id} className="text-sm text-emerald-300">✓ {rules.questDef(id)?.name}</div>)}
+      </div>
+    </div>
+  );
+}
+
+function Craft({ forge }: { forge: boolean }) {
+  const engine = useEngine();
+  const data = engine.data;
+  return (
+    <div className="scroll grid max-h-[55vh] grid-cols-2 gap-2 pr-1">
+      {RECIPES.filter((r) => forge ? r.station === "forge" : true).map((r) => {
+        const def = item(r.out);
+        const error = rules.canCraft(data, r.id, forge);
+        return (
+          <div key={r.id} className="chip flex items-center justify-between gap-2 p-2">
+            <div className="text-xs">
+              <b style={{ color: RARITY_COLOR[def.rarity] }}>{def.name}{r.qty > 1 ? ` ×${r.qty}` : ""}</b>
+              <div className="text-slate-400">
+                {r.needs.map(([id, n]) => <span key={id} className={`mr-2 ${rules.countItem(data, id) >= n ? "text-emerald-300" : ""}`}>{ITEMS.get(id)!.name} {rules.countItem(data, id)}/{n}</span>)}
+                {r.gold ? `${r.gold} gold` : ""}
+              </div>
+            </div>
+            <button className="btn text-xs" disabled={!!error} title={error ?? "Craft"} onClick={() => engine.action((d) => rules.craft(d, r.id, forge))}>
+              {r.station === "forge" && !forge ? "Forge only" : "Craft"}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Shop({ smith }: { smith: boolean }) {
+  const engine = useEngine();
+  const data = engine.data;
+  const [tab, setTab] = useState(smith ? "upgrade" : "buy");
+  const level = data.player.level;
+  const stock = smith
+    ? ["traveler_sword", "iron_greatsword", "ash_spear", "hunter_bow", "leather_cap", "leather_gloves", ...(level >= 6 ? ["iron_helm", "iron_mail", "iron_gauntlets", "iron_greaves"] : []), "iron_ore"]
+    : ["minor_potion", "ether", "stamina_tonic", "cooked_meat", "lucky_charm", "leather_vest", "leather_boots", "apprentice_staff", "twin_fang", ...(level >= 8 ? ["potion", "warding_brew"] : [])];
+  const tabs = smith ? ["upgrade", "forge", "buy", "sell"] : ["buy", "sell"];
+  const gear = [...Object.values(data.equipment), ...data.inventory].filter((s): s is ItemStack => !!s && !!item(s.id).slot && item(s.id).slot !== "accessory");
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-1.5">
+        {tabs.map((t) => <button key={t} className={`btn capitalize ${tab === t ? "btn-gold" : ""}`} onClick={() => setTab(t)}>{t}</button>)}
+        {smith && <button className="btn" disabled={!rules.repairCost(data)} onClick={() => engine.action((d) => rules.repairAll(d))}>Repair all ({rules.repairCost(data)}g)</button>}
+        <span className="ml-auto font-bold text-amber-300">🪙 {data.player.gold}</span>
+      </div>
+      {tab === "forge" && <Craft forge />}
+      {tab !== "forge" && (
+        <div className="scroll grid max-h-[52vh] grid-cols-2 gap-2 pr-1">
+          {tab === "buy" && stock.map((id) => {
+            const def = item(id);
+            return (
+              <div key={id} className="chip flex items-center justify-between p-2 text-xs">
+                <div><b style={{ color: RARITY_COLOR[def.rarity] }}>{def.name}</b><div className="text-slate-400">{def.description}</div></div>
+                <button className="btn ml-2 shrink-0" disabled={data.player.gold < def.value} onClick={() => engine.action((d) => rules.buy(d, id))}>Buy {def.value}g</button>
+              </div>
+            );
+          })}
+          {tab === "sell" && data.inventory.filter((s) => item(s.id).kind !== "quest").map((s) => (
+            <div key={s.uid} className="chip flex items-center justify-between p-2 text-xs">
+              <ItemName stack={s} />
+              <button className="btn" onClick={() => engine.action((d) => rules.sell(d, s.uid))}>Sell {rules.sellPrice(s)}g</button>
+            </div>
+          ))}
+          {tab === "upgrade" && gear.map((s) => {
+            const cost = rules.upgradeCost(s);
+            const max = (s.upgrade ?? 0) >= 5;
+            return (
+              <div key={s.uid} className="chip flex items-center justify-between p-2 text-xs">
+                <div><ItemName stack={s} /><div className="text-slate-400">{max ? "Fully upgraded" : `${cost.gold}g + ${cost.ore} ${item(cost.oreId).name} (have ${rules.countItem(data, cost.oreId)})`}</div></div>
+                <button className="btn" disabled={max || data.player.gold < cost.gold || rules.countItem(data, cost.oreId) < cost.ore} onClick={() => engine.action((d) => rules.upgrade(d, s))}>Upgrade</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Bestiary() {
+  const engine = useEngine();
+  const book = engine.data.world.bestiary;
+  const all = [...SPECIES, ...BOSSES];
+  const seen = all.filter((s) => book[s.id]?.seen).length;
+  return (
+    <div>
+      <div className="mb-2 text-sm text-slate-300">Recorded {seen} of {all.length} creatures</div>
+      <div className="scroll grid max-h-[58vh] grid-cols-3 gap-2 pr-1">
+        {all.map((s) => {
+          const e = book[s.id];
+          const boss = "title" in s;
+          return (
+            <div key={s.id} className={`chip p-2 text-xs ${e?.seen ? "" : "opacity-45"}`}>
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-4 w-4 rounded-full border border-white/30" style={{ background: e?.seen ? `#${s.color.toString(16).padStart(6, "0")}` : "#222" }} />
+                <b className={boss ? "text-rose-300" : "text-amber-200"}>{e?.seen ? s.name : "???"}</b>
+              </div>
+              <div className="text-slate-400">{s.biomes.map((b) => BIOMES.find((x) => x.id === b)!.name).join(", ")}</div>
+              {e?.seen && <><div>Lv {s.level} · {boss ? "legend" : s.temperament} · {s.active === "any" ? "day & night" : s.active}</div><div className="text-slate-300">{s.lore}</div><div className="text-slate-400">Slain {e.kills} · Drops {s.drops.map((d) => ITEMS.get(d)!.name).join(", ")}</div></>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function SettingsView() {
+  const settings = useGame((s) => s.settings);
+  const engine = useGame((s) => s.engine);
+  const [binding, setBinding] = useState<string | null>(null);
+  const update = (patch: Partial<Settings>) => {
+    const next = { ...settings, ...patch };
+    useGame.setState({ settings: next });
+    engine?.applySettings(next);
+  };
+  return (
+    <div className="grid grid-cols-[260px_1fr] gap-6">
+      <div className="space-y-4 text-sm">
+        <div>
+          <div className="mb-1 text-amber-300">Graphics quality</div>
+          <div className="flex gap-1">
+            {(["low", "medium", "high", "ultra"] as const).map((q) => <button key={q} className={`btn capitalize ${settings.quality === q ? "btn-gold" : ""}`} onClick={() => update({ quality: q })}>{q}</button>)}
+          </div>
+        </div>
+        {([["volume", "Master volume", 0, 1], ["music", "Music", 0, 1], ["sensitivity", "Mouse sensitivity", 0.3, 2.5]] as const).map(([key, name, min, max]) => (
+          <label key={key} className="block">
+            <span className="text-amber-300">{name}</span>
+            <input type="range" className="w-full accent-amber-400" min={min} max={max} step={0.05} value={settings[key]} onChange={(e) => update({ [key]: Number(e.target.value) })} />
+          </label>
+        ))}
+        <p className="text-xs text-slate-400">Left click attack · Right click block/parry · Mouse wheel zoom</p>
+      </div>
+      <div>
+        <div className="mb-1 flex items-center justify-between text-sm text-amber-300">
+          Key bindings
+          <button className="btn text-xs" onClick={() => update({ keys: rules.DEFAULT_KEYS })}>Reset</button>
+        </div>
+        <div className="scroll grid max-h-[50vh] grid-cols-2 gap-1 pr-1">
+          {Object.entries(settings.keys).map(([action, code]) => (
+            <button
+              key={action}
+              className={`btn flex justify-between text-xs ${binding === action ? "btn-gold" : ""}`}
+              onClick={() => setBinding(action)}
+              onKeyDown={(e) => {
+                if (binding !== action) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.code !== "Escape") {
+                  const keys = { ...settings.keys };
+                  const other = Object.keys(keys).find((k) => keys[k] === e.code);
+                  if (other) keys[other] = code; // swap to avoid duplicates
+                  keys[action] = e.code;
+                  update({ keys });
+                }
+                setBinding(null);
+              }}
+            >
+              <span className="capitalize">{action}</span>
+              <span>{binding === action ? "press a key" : code.replace(/^(Key|Digit)/, "")}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Travel() {
+  const engine = useEngine();
+  const p = engine.player.pos;
+  return (
+    <div>
+      <p className="mb-2 text-sm text-slate-300">Waystones you have attuned ({engine.data.world.waystones.length} of {LOCATIONS.filter((l) => l.kind === "city" || l.kind === "village").length}). Travel takes a little in-game time.</p>
+      <div className="scroll grid max-h-[55vh] grid-cols-3 gap-2">
+        {engine.data.world.waystones.map((id) => {
+          const l = LOCATION_BY_ID.get(id)!;
+          return (
+            <button key={id} className="btn text-left" onClick={() => engine.travel(id)}>
+              {l.kind === "city" ? "🏰" : "🏠"} {l.name}
+              <span className="block text-xs font-normal text-slate-300">{(Math.hypot(l.x - p.x, l.z - p.z) / 1000).toFixed(1)} km</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Pause() {
+  const engine = useEngine();
+  const setPanel = useGame((s) => s.setPanel);
+  const slot = useGame((s) => s.slot);
+  return (
+    <div className="mx-auto flex w-64 flex-col gap-2">
+      <button className="btn btn-gold" onClick={() => setPanel(null)}>Resume</button>
+      <button className="btn" onClick={() => void engine.save(false)}>Save now (slot {slot})</button>
+      <button className="btn" onClick={() => setPanel("saves")}>Save to another slot</button>
+      <button className="btn" onClick={() => setPanel("settings")}>Settings</button>
+      <button
+        className="btn"
+        onClick={async () => {
+          await engine.save();
+          engine.enterMenu();
+          useGame.setState({ screen: "menu", panel: null, hud: null });
+        }}
+      >
+        Save and return to title
+      </button>
+    </div>
+  );
+}
+
+function SaveTo() {
+  const engine = useEngine();
+  const slot = useGame((s) => s.slot);
+  return (
+    <div className="mx-auto flex w-72 flex-col gap-2">
+      {[1, 2, 3].map((n) => (
+        <button key={n} className={`btn ${slot === n ? "btn-gold" : ""}`} onClick={() => { useGame.setState({ slot: n }); void engine.save(false); }}>
+          Save into slot {n}{slot === n ? " (current)" : ""}
+        </button>
+      ))}
+      <p className="text-xs text-slate-400">Saving replaces what is in that slot. The previous record is kept as a recovery backup.</p>
+    </div>
+  );
+}
+
+const TITLES: Record<PanelId, string> = {
+  inventory: "Inventory", character: "Character", map: "World Map", journal: "Quest Journal", craft: "Field Crafting", shop: "Market", smith: "Blacksmith",
+  bestiary: "Bestiary", settings: "Settings", travel: "Waystone Travel", pause: "Paused", saves: "Save Management",
+};
+
+export function Panels() {
+  const panel = useGame((s) => s.panel);
+  const setPanel = useGame((s) => s.setPanel);
+  if (!panel) return null;
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/45 p-4" onMouseDown={(e) => e.target === e.currentTarget && setPanel(null)}>
+      <section className={`frame scroll max-h-[94vh] w-full p-5 ${panel === "pause" || panel === "saves" ? "max-w-sm" : "max-w-4xl"}`} data-testid={`panel-${panel}`}>
+        <header className="mb-4 flex items-center justify-between border-b border-amber-300/30 pb-2">
+          <h2 className="title-font text-2xl font-black text-amber-300">{TITLES[panel]}</h2>
+          <button className="btn" onClick={() => setPanel(null)} aria-label="Close">✕</button>
+        </header>
+        {panel === "inventory" && <Inventory />}
+        {panel === "character" && <Character />}
+        {panel === "map" && <WorldMap />}
+        {panel === "journal" && <Journal />}
+        {panel === "craft" && <Craft forge={false} />}
+        {panel === "shop" && <Shop smith={false} />}
+        {panel === "smith" && <Shop smith />}
+        {panel === "bestiary" && <Bestiary />}
+        {panel === "settings" && <SettingsView />}
+        {panel === "travel" && <Travel />}
+        {panel === "pause" && <Pause />}
+        {panel === "saves" && <SaveTo />}
+      </section>
+    </div>
+  );
+}

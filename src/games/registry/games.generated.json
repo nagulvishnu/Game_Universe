@@ -176,6 +176,75 @@
       "bannerUrl": null
     },
     {
+      "id": "riftbreaker",
+      "title": "Riftbreaker: 3D Arena Combat",
+      "description": "Battle through escalating waves of enemies in a fast 3D arena. Chain combos, master five weapons and dash through rifts to survive.",
+      "genre": "Action",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Action",
+        "Arena",
+        "Combat",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Left Click",
+        "Right Click / Shift",
+        "Space",
+        "1-5"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "3d-combat-game-development",
+      "external": false,
+      "launchUrl": "/play/3d-combat-game-development/dist/index.html",
+      "thumbnailUrl": "/play/3d-combat-game-development/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "elemental-chaos-arena",
+      "title": "Elemental Chaos: Magic Arena",
+      "description": "A 3D anime elemental arena battler with sixteen elements and infinite fusion spells. Fight survival waves, bosses, trials, dungeon rooms and local PvP duels.",
+      "genre": "Action",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Anime",
+        "Elemental",
+        "Arena",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Q",
+        "E",
+        "R",
+        "Space",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "3d-elemental-magic-battler",
+      "external": false,
+      "launchUrl": "/play/3d-elemental-magic-battler/dist/index.html",
+      "thumbnailUrl": "/play/3d-elemental-magic-battler/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
       "id": "dungeon-awakening",
       "title": "Dungeon Awakening",
       "description": "An anime 3D action RPG deep in the abyss. Master 7 cel-shaded weapon classes including the Soulreaper Scythe, customize your hero in a 360° 3D armory, unleash 3 Awakening forms, and conquer 6 boss dungeons.",
@@ -425,6 +494,44 @@
       "bannerUrl": null
     },
     {
+      "id": "aether-blades",
+      "title": "Aether Blades: 3D Anime Combat",
+      "description": "An anime-styled 3D action combat game. Wield forged weapons, unlock skills and upgrades, and cut through waves of enemies in a stylized arena.",
+      "genre": "Action",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Anime",
+        "Fighting",
+        "Combat",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Left Click",
+        "Right Click",
+        "Space",
+        "Shift",
+        "Q",
+        "E",
+        "R",
+        "Tab"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "build-3d-combat-game",
+      "external": false,
+      "launchUrl": "/play/build-3d-combat-game/dist/index.html",
+      "thumbnailUrl": "/play/build-3d-combat-game/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
       "id": "skybound-flight-simulator",
       "title": "SKYBOUND: Flight Simulator",
       "description": "A 3D browser flight simulator with six articulated aircraft classes, animated ailerons, elevators, rudders, flaps, retractable landing gear, jet afterburners, dynamic weather, career mode, and eight flight modes.",
@@ -660,6 +767,39 @@
       "bannerUrl": null
     },
     {
+      "id": "neon-velocity",
+      "title": "Neon Velocity: Cyberpunk Hoverboard Racing",
+      "description": "Ride an anti-gravity hoverboard through a neon cyberpunk city in this endless racing game. Earn credits, upgrade boards, complete missions and chase your best distance.",
+      "genre": "Racing",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Racing",
+        "Cyberpunk",
+        "Hoverboard",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Arrows",
+        "Space",
+        "Shift",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "cyberpunk-hoverboard-racing-game",
+      "external": false,
+      "launchUrl": "/play/cyberpunk-hoverboard-racing-game/dist/index.html",
+      "thumbnailUrl": "/play/cyberpunk-hoverboard-racing-game/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
       "id": "demon-lord-simulator",
       "title": "Demon Lord Simulator",
       "description": "Rule your own dark realm as the demon lord — grow your power, command from the throne, and become an unstoppable force.",
@@ -819,6 +959,244 @@
       "external": false,
       "launchUrl": "/play/eclipse-master-development-directive/dist/index.html",
       "thumbnailUrl": "/play/eclipse-master-development-directive/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "eclipse-realms",
+      "title": "Eclipse Realms: The Seven Seals of Eternity",
+      "description": "An open-world 3D fantasy action RPG. Explore seven elemental regions, master weapons and magic, and uncover the Seven Seals of Eternity across story, boss rush, survival and hunting modes.",
+      "genre": "RPG",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Fantasy",
+        "Magic",
+        "RPG",
+        "Open World",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Left Click",
+        "Right Click",
+        "E",
+        "R",
+        "F",
+        "Q",
+        "C",
+        "V",
+        "Space",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "eclipse-realms-game-development",
+      "external": false,
+      "launchUrl": "/play/eclipse-realms-game-development/dist/index.html",
+      "thumbnailUrl": "/play/eclipse-realms-game-development/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "eclipse-realms-vessel",
+      "title": "Eclipse Realms: Vessel of the Seals",
+      "description": "An open-world 3D fantasy action RPG with seven regions, bosses, quests, crafting and IndexedDB saves. Shape your Vessel and break the Seven Seals of Eternity.",
+      "genre": "RPG",
+      "category": "3D",
+      "entry": "out/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Fantasy",
+        "Magic",
+        "RPG",
+        "Open World",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Left Click",
+        "Right Click",
+        "E",
+        "R",
+        "F",
+        "Q",
+        "C",
+        "V",
+        "Space",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "eclipse-realms-rpg-development",
+      "external": false,
+      "launchUrl": "/play/eclipse-realms-rpg-development/out/index.html",
+      "thumbnailUrl": "/play/eclipse-realms-rpg-development/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "elemental-chaos",
+      "title": "Elemental Chaos: Online Arena",
+      "description": "Anime-inspired third-person elemental combat arena with a live-discovery fusion engine. Raise elements, fuse new magic, clear PvE modes and host online room lobbies.",
+      "genre": "Action",
+      "category": "3D",
+      "entry": "out/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Anime",
+        "Elemental",
+        "Arena",
+        "Online",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Q",
+        "E",
+        "R",
+        "Space",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "elemental-chaos-game-development",
+      "external": false,
+      "launchUrl": "/play/elemental-chaos-game-development/out/index.html",
+      "thumbnailUrl": "/play/elemental-chaos-game-development/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "elemental-chaos-fusion",
+      "title": "Elemental Chaos: Fusion Combat",
+      "description": "Sixteen elements, infinite fusions. Master elemental magic in a 3D arena across survival, boss, trial and dungeon modes, or duel a friend in local PvP.",
+      "genre": "Action",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Anime",
+        "Elemental",
+        "Arena",
+        "PvP",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Q",
+        "E",
+        "R",
+        "Space",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "elemental-magic-combat-game",
+      "external": false,
+      "launchUrl": "/play/elemental-magic-combat-game/dist/index.html",
+      "thumbnailUrl": "/play/elemental-magic-combat-game/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "elemental-master",
+      "title": "Elemental Master: The Eight Seals of Eternity",
+      "description": "Explore a vast fantasy world as a Sealbearer in this third-person 3D action RPG. Wield eight elements, master weapons and battle the forces beneath the Eight Seals of Eternity.",
+      "genre": "RPG",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Fantasy",
+        "Magic",
+        "RPG",
+        "Open World",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Mouse",
+        "Shift",
+        "Space",
+        "Ctrl",
+        "Q",
+        "E",
+        "R",
+        "Tab",
+        "1-7"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "elemental-master-game-design",
+      "external": false,
+      "launchUrl": "/play/elemental-master-game-design/dist/index.html",
+      "thumbnailUrl": "/play/elemental-master-game-design/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "eternal-frontier",
+      "title": "Eternal Frontier",
+      "description": "A single-player anime-styled open-world 3D fantasy RPG. Explore a 64 x 64 km world, fight creatures and bosses, complete quests, craft gear and sail, ride or fly across the frontier.",
+      "genre": "RPG",
+      "category": "3D",
+      "entry": "out/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Anime",
+        "Fantasy",
+        "RPG",
+        "Open World",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Shift",
+        "Space",
+        "Left Click",
+        "Right Click",
+        "Q",
+        "E",
+        "R",
+        "G",
+        "B",
+        "I",
+        "M",
+        "J",
+        "K",
+        "L",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "eternal-frontier-rpg-development",
+      "external": false,
+      "launchUrl": "/play/eternal-frontier-rpg-development/out/index.html",
+      "thumbnailUrl": "/play/eternal-frontier-rpg-development/thumbnail.svg",
       "bannerUrl": null
     },
     {
@@ -1000,6 +1378,47 @@
       "bannerUrl": null
     },
     {
+      "id": "neon-requiem",
+      "title": "Neon Requiem",
+      "description": "A browser-based anime cyberpunk action RPG set in ELYSIUM-09. Master the Requiem Core, chain stylish combos, upgrade skills and face the mind that silenced the world.",
+      "genre": "Action",
+      "category": "3D",
+      "entry": "out/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Anime",
+        "Cyberpunk",
+        "Action RPG",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Shift",
+        "Space",
+        "Ctrl",
+        "Left Click",
+        "Right Click",
+        "Q",
+        "R",
+        "F",
+        "G",
+        "E",
+        "Tab",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "neon-requiem-game-prompt",
+      "external": false,
+      "launchUrl": "/play/neon-requiem-game-prompt/out/index.html",
+      "thumbnailUrl": "/play/neon-requiem-game-prompt/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
       "id": "pokemon-open-world-adventure",
       "title": "Pokemon World: The Living Realms",
       "description": "Explore a connected 3D open world as an independent Charmander. Free your allies, build a sanctuary, battle wild creatures and stop the Obsidian Order across living, streaming biomes.",
@@ -1030,6 +1449,39 @@
       "external": false,
       "launchUrl": "/play/pokemon-open-world-adventure/dist/index.html",
       "thumbnailUrl": "/play/pokemon-open-world-adventure/thumbnail.svg",
+      "bannerUrl": null
+    },
+    {
+      "id": "road-rush-extreme",
+      "title": "Road Rush: Extreme",
+      "description": "Tear through real roads on cars and superbikes in a 3D racing game. Race circuits, run from traffic, customize your ride and upgrade your garage.",
+      "genre": "Racing",
+      "category": "3D",
+      "entry": "dist/index.html",
+      "thumbnail": "thumbnail.svg",
+      "version": "1.0.0",
+      "tags": [
+        "Racing",
+        "Cars",
+        "Bikes",
+        "3D"
+      ],
+      "controls": [
+        "WASD",
+        "Arrows",
+        "Space",
+        "Shift",
+        "Esc"
+      ],
+      "featured": false,
+      "status": "playable",
+      "developer": "Game Universe",
+      "releaseDate": "2026-12-26",
+      "flagship": false,
+      "folder": "road-rush-extreme-development",
+      "external": false,
+      "launchUrl": "/play/road-rush-extreme-development/dist/index.html",
+      "thumbnailUrl": "/play/road-rush-extreme-development/thumbnail.svg",
       "bannerUrl": null
     },
     {
@@ -1241,6 +1693,20 @@
       "messages": []
     },
     {
+      "folder": "3d-combat-game-development",
+      "id": "riftbreaker",
+      "title": "Riftbreaker: 3D Arena Combat",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "3d-elemental-magic-battler",
+      "id": "elemental-chaos-arena",
+      "title": "Elemental Chaos: Magic Arena",
+      "level": "ok",
+      "messages": []
+    },
+    {
       "folder": "anime-action-rpg-development",
       "id": "dungeon-awakening",
       "title": "Dungeon Awakening",
@@ -1286,6 +1752,13 @@
       "folder": "build-3d-badminton-game",
       "id": "badminton-masters",
       "title": "Badminton Masters: 3D Sports",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "build-3d-combat-game",
+      "id": "aether-blades",
+      "title": "Aether Blades: 3D Anime Combat",
       "level": "ok",
       "messages": []
     },
@@ -1339,6 +1812,13 @@
       "messages": []
     },
     {
+      "folder": "cyberpunk-hoverboard-racing-game",
+      "id": "neon-velocity",
+      "title": "Neon Velocity: Cyberpunk Hoverboard Racing",
+      "level": "ok",
+      "messages": []
+    },
+    {
       "folder": "demon-lord-simulator-development",
       "id": "demon-lord-simulator",
       "title": "Demon Lord Simulator",
@@ -1370,6 +1850,55 @@
       "folder": "eclipse-master-development-directive",
       "id": "eclipse-last-awakening",
       "title": "ECLIPSE: The Last Awakening",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "eclipse-realms-game-development",
+      "id": "eclipse-realms",
+      "title": "Eclipse Realms: The Seven Seals of Eternity",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "eclipse-realms-rpg-development",
+      "id": "eclipse-realms-vessel",
+      "title": "Eclipse Realms: Vessel of the Seals",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "elemental-chaos-game-development",
+      "id": "elemental-chaos",
+      "title": "Elemental Chaos: Online Arena",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "elemental-chaos-game-development (1)",
+      "level": "error",
+      "messages": [
+        "Missing game.json — folder skipped"
+      ]
+    },
+    {
+      "folder": "elemental-magic-combat-game",
+      "id": "elemental-chaos-fusion",
+      "title": "Elemental Chaos: Fusion Combat",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "elemental-master-game-design",
+      "id": "elemental-master",
+      "title": "Elemental Master: The Eight Seals of Eternity",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "eternal-frontier-rpg-development",
+      "id": "eternal-frontier",
+      "title": "Eternal Frontier",
       "level": "ok",
       "messages": []
     },
@@ -1409,9 +1938,23 @@
       "messages": []
     },
     {
+      "folder": "neon-requiem-game-prompt",
+      "id": "neon-requiem",
+      "title": "Neon Requiem",
+      "level": "ok",
+      "messages": []
+    },
+    {
       "folder": "pokemon-open-world-adventure",
       "id": "pokemon-open-world-adventure",
       "title": "Pokemon World: The Living Realms",
+      "level": "ok",
+      "messages": []
+    },
+    {
+      "folder": "road-rush-extreme-development",
+      "id": "road-rush-extreme",
+      "title": "Road Rush: Extreme",
       "level": "ok",
       "messages": []
     },

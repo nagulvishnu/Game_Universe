@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Neon Requiem">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#040b16"/>
+      <stop offset="52%" stop-color="#0b2838"/>
+      <stop offset="100%" stop-color="#16163a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="63%" cy="32%" r="62%">
+      <stop offset="0%" stop-color="#38c8ff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#3fe0a0" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#040b16" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="55%" stop-color="#38c8ff"/>
+      <stop offset="100%" stop-color="#3fe0a0"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3fe0a0" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#38c8ff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="211.1" cy="510.8" r="1.40" fill="#eef6ff" opacity="0.23"/><circle cx="435.6" cy="204.7" r="1.89" fill="#eef6ff" opacity="0.81"/><circle cx="1114.0" cy="399.2" r="2.17" fill="#eef6ff" opacity="0.55"/><circle cx="301.7" cy="235.4" r="2.45" fill="#eef6ff" opacity="0.67"/><circle cx="435.3" cy="282.6" r="1.53" fill="#eef6ff" opacity="0.52"/><circle cx="560.7" cy="83.3" r="0.87" fill="#eef6ff" opacity="0.87"/><circle cx="22.1" cy="225.8" r="1.03" fill="#eef6ff" opacity="0.83"/><circle cx="1197.8" cy="116.7" r="1.92" fill="#eef6ff" opacity="0.21"/><circle cx="954.4" cy="409.7" r="2.06" fill="#eef6ff" opacity="0.57"/><circle cx="784.5" cy="202.1" r="1.73" fill="#eef6ff" opacity="0.58"/><circle cx="689.0" cy="272.2" r="0.81" fill="#eef6ff" opacity="0.21"/><circle cx="376.6" cy="531.2" r="0.85" fill="#eef6ff" opacity="0.50"/><circle cx="1166.6" cy="444.0" r="1.84" fill="#eef6ff" opacity="0.47"/><circle cx="730.0" cy="60.8" r="2.25" fill="#eef6ff" opacity="0.32"/><circle cx="285.9" cy="74.1" r="1.46" fill="#eef6ff" opacity="0.48"/><circle cx="700.5" cy="528.9" r="1.98" fill="#eef6ff" opacity="0.27"/><circle cx="875.2" cy="372.4" r="1.73" fill="#eef6ff" opacity="0.77"/><circle cx="381.6" cy="243.1" r="1.22" fill="#eef6ff" opacity="0.89"/><circle cx="711.7" cy="295.0" r="2.21" fill="#eef6ff" opacity="0.48"/><circle cx="613.9" cy="39.6" r="1.78" fill="#eef6ff" opacity="0.71"/><circle cx="535.9" cy="403.5" r="2.65" fill="#eef6ff" opacity="0.47"/><circle cx="378.9" cy="482.1" r="1.66" fill="#eef6ff" opacity="0.64"/><circle cx="68.4" cy="266.5" r="0.73" fill="#eef6ff" opacity="0.36"/><circle cx="675.6" cy="2.0" r="2.23" fill="#eef6ff" opacity="0.24"/><circle cx="344.4" cy="508.0" r="1.05" fill="#eef6ff" opacity="0.27"/><circle cx="487.8" cy="82.8" r="0.99" fill="#eef6ff" opacity="0.22"/><circle cx="1090.1" cy="523.5" r="2.26" fill="#eef6ff" opacity="0.47"/><circle cx="756.4" cy="422.3" r="0.86" fill="#eef6ff" opacity="0.56"/><circle cx="355.9" cy="497.8" r="2.76" fill="#eef6ff" opacity="0.82"/><circle cx="826.7" cy="29.6" r="1.05" fill="#eef6ff" opacity="0.87"/><circle cx="1133.0" cy="50.7" r="2.49" fill="#eef6ff" opacity="0.57"/><circle cx="366.7" cy="266.3" r="2.51" fill="#eef6ff" opacity="0.34"/><circle cx="461.0" cy="504.5" r="1.53" fill="#eef6ff" opacity="0.60"/><circle cx="1197.0" cy="182.1" r="2.73" fill="#eef6ff" opacity="0.24"/><circle cx="1187.3" cy="65.6" r="2.75" fill="#eef6ff" opacity="0.42"/><circle cx="433.8" cy="300.0" r="2.44" fill="#eef6ff" opacity="0.71"/><circle cx="1043.7" cy="406.4" r="1.28" fill="#eef6ff" opacity="0.72"/><circle cx="994.1" cy="145.0" r="1.47" fill="#eef6ff" opacity="0.54"/><circle cx="76.1" cy="134.1" r="1.51" fill="#eef6ff" opacity="0.25"/><circle cx="827.8" cy="492.9" r="1.81" fill="#eef6ff" opacity="0.87"/><circle cx="335.9" cy="91.0" r="2.79" fill="#eef6ff" opacity="0.31"/><circle cx="723.1" cy="83.9" r="2.38" fill="#eef6ff" opacity="0.72"/>
+  
+        <!-- Ringed Planet -->
+        <g transform="translate(731, 215)">
+          <circle r="118" fill="url(#sun)" opacity="0.9"/>
+          <ellipse rx="205" ry="38" transform="rotate(-16)" fill="none" stroke="#3fe0a0" stroke-width="5" stroke-opacity="0.65"/>
+        </g>
+        <!-- Floating World Core -->
+        <g transform="translate(461, 315)">
+          <circle r="86" fill="#38c8ff" opacity="0.22" filter="url(#soft)"/>
+          <polygon points="0,-78 54,0 0,78 -54,0" fill="#0b1d2e" stroke="#38c8ff" stroke-width="3.5"/>
+          <polygon points="0,-46 28,0 0,46 -28,0" fill="#38c8ff"/>
+        </g>
+        <polygon points="0,750 0,505 133,439 267,467 400,421 533,419 667,443 800,408 933,481 1067,496 1200,522 1200,750" fill="#0b2236" opacity="0.78"/>
+        <polygon points="0,750 0,585 120,523 240,535 360,546 480,525 600,499 720,531 840,516 960,542 1080,577 1200,568 1200,750" fill="#071526" opacity="0.9"/>
+        <polygon points="0,750 0,650 150,633 300,620 450,625 600,579 750,603 900,612 1050,641 1200,668 1200,750" fill="#040a14" opacity="0.98"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#38c8ff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#38c8ff" stroke-opacity="0.22" stroke-width="2"/>
+  
+</svg>

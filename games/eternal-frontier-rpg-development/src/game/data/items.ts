@@ -1,0 +1,155 @@
+export type WeaponType = "sword" | "greatsword" | "dagger" | "spear" | "bow" | "staff";
+export type Slot = "weapon" | "helmet" | "armor" | "gloves" | "boots" | "accessory";
+export type Rarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
+export type ItemKind = "weapon" | "armor" | "consumable" | "material" | "quest";
+
+export interface Stats { attack?: number; defense?: number; health?: number; mana?: number; stamina?: number; luck?: number; crit?: number; critDamage?: number; speed?: number }
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  rarity: Rarity;
+  value: number;
+  description: string;
+  slot?: Slot;
+  weapon?: WeaponType;
+  stats?: Stats;
+  color?: number;
+  level?: number;
+  durability?: number;
+  effect?: { heal?: number; mana?: number; stamina?: number; buff?: "attack" | "defense" | "speed"; seconds?: number };
+}
+
+export const RARITY_COLOR: Record<Rarity, string> = { common: "#d6d3c4", uncommon: "#7ee08a", rare: "#69b7ff", epic: "#c48bff", legendary: "#ffb84d" };
+
+const defs: ItemDef[] = [];
+const weapon = (id: string, name: string, type: WeaponType, rarity: Rarity, attack: number, level: number, value: number, color: number, description: string, stats: Stats = {}) =>
+  defs.push({ id, name, kind: "weapon", slot: "weapon", weapon: type, rarity, value, level, color, description, stats: { attack, ...stats }, durability: 100 });
+const armor = (id: string, name: string, slot: Slot, rarity: Rarity, level: number, value: number, stats: Stats, description: string, color = 0x9aa7b8) =>
+  defs.push({ id, name, kind: "armor", slot, rarity, level, value, stats, description, color, durability: slot === "accessory" ? undefined : 100 });
+const material = (id: string, name: string, rarity: Rarity, value: number, description: string) => defs.push({ id, name, kind: "material", rarity, value, description });
+const consumable = (id: string, name: string, rarity: Rarity, value: number, effect: ItemDef["effect"], description: string) =>
+  defs.push({ id, name, kind: "consumable", rarity, value, effect, description });
+
+weapon("traveler_sword", "Traveler's Sword", "sword", "common", 8, 1, 30, 0xd5dde8, "Balanced and honest steel.");
+weapon("iron_greatsword", "Iron Greatsword", "greatsword", "common", 15, 2, 90, 0xaeb8c6, "Slow, heavy, and very persuasive.");
+weapon("twin_fang", "Fang Dagger", "dagger", "uncommon", 7, 3, 110, 0xf1ead6, "Quick strikes with a keen critical edge.", { crit: 8, speed: 3 });
+weapon("ash_spear", "Ashwood Spear", "spear", "common", 11, 2, 80, 0xd8dee6, "Keeps trouble at arm's length.");
+weapon("hunter_bow", "Hunter's Bow", "bow", "common", 9, 1, 60, 0xb98a52, "Loose arrows from safety.");
+weapon("apprentice_staff", "Apprentice Staff", "staff", "common", 10, 1, 60, 0x6fd8ff, "Channels mana into bolts of light.", { mana: 20 });
+weapon("silver_sword", "Moonsilver Blade", "sword", "rare", 26, 12, 620, 0xcfe4ff, "Forged from highland silver.", { crit: 4 });
+weapon("frost_greatsword", "Glacier Cleaver", "greatsword", "rare", 44, 16, 950, 0x9fe0ff, "Cold to the touch even in summer.", { health: 30 });
+weapon("wyvern_spear", "Wyvern Lance", "spear", "rare", 38, 18, 880, 0x8fb0d8, "Tipped with a wyvern's scale.", { defense: 6 });
+weapon("ember_daggers", "Cinder Kris", "dagger", "epic", 34, 24, 1500, 0xff8a4a, "Still warm from the forge of the world.", { crit: 14, critDamage: 20 });
+weapon("silk_bow", "Silkstring Longbow", "bow", "epic", 33, 14, 1100, 0xf2c8ff, "Strung with the Silkmother's own thread.", { crit: 10 });
+weapon("crystal_staff", "Prismatic Staff", "staff", "epic", 48, 26, 1900, 0xc59bff, "Every colour, all at once.", { mana: 70 });
+weapon("star_sword", "Starfall Edge", "sword", "epic", 58, 32, 2600, 0xfff0a8, "Starsilver that hums at night.", { crit: 8, luck: 6 });
+weapon("sovereign_blade", "Sovereign's Regret", "greatsword", "legendary", 70, 18, 4000, 0xb08aff, "The Night Sovereign's own blade.", { critDamage: 35, health: 60 });
+weapon("dawn_spear", "Plume of First Light", "spear", "legendary", 92, 38, 7000, 0xffd97a, "A spear that remembers sunrise.", { speed: 6, luck: 10 });
+
+armor("leather_cap", "Leather Cap", "helmet", "common", 1, 25, { defense: 2 }, "Better than hair.", 0x8a5c38);
+armor("leather_vest", "Leather Vest", "armor", "common", 1, 60, { defense: 5, health: 10 }, "Stitched by village hands.", 0x8a5c38);
+armor("leather_gloves", "Leather Gloves", "gloves", "common", 1, 25, { defense: 2, attack: 1 }, "A firmer grip.", 0x8a5c38);
+armor("leather_boots", "Trail Boots", "boots", "common", 1, 30, { defense: 2, speed: 4 }, "Broken in and ready.", 0x6b432c);
+armor("iron_helm", "Iron Helm", "helmet", "uncommon", 7, 180, { defense: 7, health: 20 }, "A solid city-forged helm.");
+armor("iron_mail", "Iron Mail", "armor", "uncommon", 7, 340, { defense: 14, health: 45 }, "Heavy links, light worries.");
+armor("iron_gauntlets", "Iron Gauntlets", "gloves", "uncommon", 7, 160, { defense: 6, attack: 3 }, "For punching problems.");
+armor("iron_greaves", "Iron Greaves", "boots", "uncommon", 7, 170, { defense: 6, stamina: 15 }, "Steady footing.");
+armor("chitin_plate", "Chitin Plate", "armor", "rare", 14, 800, { defense: 26, health: 70, stamina: 20 }, "Light desert armour.", 0xc88a48);
+armor("wyvern_mail", "Wyvern Mail", "armor", "epic", 24, 2200, { defense: 48, health: 160 }, "Scales that turn blade and flame.", 0x5b7fb8);
+armor("star_helm", "Starsilver Circlet", "helmet", "epic", 28, 1500, { defense: 20, mana: 60, luck: 5 }, "Cool and weightless.", 0xcfe0ff);
+armor("sky_boots", "Cloudstep Boots", "boots", "epic", 28, 1600, { defense: 18, speed: 15, stamina: 30 }, "Lined with nimbus fleece.", 0xbfd8ff);
+armor("lucky_charm", "Clover Charm", "accessory", "uncommon", 1, 150, { luck: 6, crit: 3 }, "Grandmother swears by it.");
+armor("fang_necklace", "Fang Necklace", "accessory", "uncommon", 4, 220, { attack: 5, critDamage: 12 }, "Proof of a good hunt.");
+armor("elderhorn_crest", "Crest of the Elderhorn", "accessory", "legendary", 6, 1500, { health: 80, stamina: 30, defense: 8 }, "The forest's blessing.");
+armor("rimefang_heart", "Rimefang Heart", "accessory", "legendary", 22, 3500, { attack: 22, defense: 18, health: 100 }, "Beats once a minute.");
+armor("warden_heart", "Heart of the Warden", "accessory", "legendary", 40, 12000, { attack: 40, defense: 40, health: 300, mana: 100, luck: 15 }, "The frontier answers to you now.");
+
+consumable("minor_potion", "Minor Health Potion", "common", 25, { heal: 60 }, "Restores 60 health.");
+consumable("potion", "Health Potion", "uncommon", 80, { heal: 220 }, "Restores 220 health.");
+consumable("ether", "Mana Draught", "common", 40, { mana: 80 }, "Restores 80 mana.");
+consumable("stamina_tonic", "Stamina Tonic", "common", 30, { stamina: 100 }, "Restores all the bounce to your step.");
+consumable("cooked_meat", "Hunter's Skewer", "common", 20, { heal: 45, buff: "attack", seconds: 90 }, "Heals and sharpens attack for 90s.");
+consumable("warding_brew", "Ironbark Brew", "uncommon", 70, { buff: "defense", seconds: 120 }, "Raises defense for 120s.");
+consumable("swift_salad", "Skypetal Salad", "uncommon", 90, { heal: 80, buff: "speed", seconds: 120 }, "Heals and quickens your stride.");
+
+material("soft_pelt", "Soft Pelt", "common", 6, "Supple and warm.");
+material("thick_hide", "Thick Hide", "uncommon", 16, "Tough leather stock.");
+material("raw_meat", "Raw Meat", "common", 5, "Better cooked.");
+material("horn", "Horn", "common", 10, "Carvable horn.");
+material("wolf_fang", "Wolf Fang", "common", 8, "Sharp trophy.");
+material("frost_fang", "Frost Fang", "uncommon", 22, "Never melts.");
+material("spider_silk", "Spider Silk", "common", 9, "Stronger than it looks.");
+material("venom_sac", "Venom Sac", "uncommon", 14, "Handle with care.");
+material("chitin", "Chitin Plate Shard", "common", 11, "Glossy armour segment.");
+material("great_feather", "Great Feather", "uncommon", 18, "Longer than your arm.");
+material("wyvern_scale", "Wyvern Scale", "rare", 70, "Iridescent and hard.");
+material("wyrm_scale", "Wyrm Scale", "rare", 60, "Sand-polished scale.");
+material("sky_fleece", "Sky Fleece", "rare", 55, "Weighs nothing.");
+material("ancient_coin", "Ancient Coin", "uncommon", 35, "Currency of a lost realm.");
+material("living_seed", "Living Seed", "uncommon", 24, "It twitches.");
+material("hardwood", "Hardwood", "common", 7, "Dense timber.");
+material("ancient_bark", "Ancient Bark", "rare", 48, "From the eldest trees.");
+material("sunleaf", "Sunleaf", "common", 5, "A healing herb of the lowlands.");
+material("frostbloom", "Frostbloom", "uncommon", 15, "Blooms through snow.");
+material("sandroot", "Sandroot", "common", 9, "Stores water and vigour.");
+material("tidepearl", "Tide Pearl", "rare", 50, "Gleams like the sea.");
+material("emberbloom", "Emberbloom", "uncommon", 22, "Warm petals.");
+material("glowcap", "Glowcap", "uncommon", 18, "A luminous mushroom.");
+material("skypetal", "Skypetal", "rare", 36, "Grows only on high ground.");
+material("iron_ore", "Iron Ore", "common", 8, "The smith's bread and butter.");
+material("silver_ore", "Silver Ore", "uncommon", 24, "Bright veins of silver.");
+material("sunstone", "Sunstone", "rare", 45, "Holds the day's heat.");
+material("emberite", "Emberite", "rare", 58, "Volcanic metal.");
+material("mana_crystal", "Mana Crystal", "uncommon", 30, "Solidified magic.");
+material("starsilver", "Starsilver", "epic", 120, "Metal that fell from the sky.");
+material("frost_core", "Frost Core", "rare", 52, "The heart of living ice.");
+material("ember_core", "Ember Core", "rare", 62, "The heart of living flame.");
+material("queen_silk", "Silkmother's Thread", "legendary", 600, "Unbreakable.");
+material("dunemaw_tooth", "Dunemaw Tooth", "legendary", 900, "As long as a sword.");
+material("leviathan_scale", "Leviathan Scale", "legendary", 900, "A shield's worth of armour in one scale.");
+material("prism_core", "Prism Core", "legendary", 1400, "It is still singing.");
+material("pyraxis_fang", "Pyraxis Fang", "legendary", 2000, "Never cools.");
+material("dawn_plume", "Dawn Plume", "legendary", 2400, "Morning, held in your hand.");
+
+defs.push({ id: "parcel", name: "Sealed Letter", kind: "quest", rarity: "common", value: 0, description: "For the guild in Elderreach." });
+
+export const ITEMS = new Map(defs.map((d) => [d.id, d]));
+export const item = (id: string): ItemDef => {
+  const d = ITEMS.get(id);
+  if (!d) throw new Error(`Unknown item ${id}`);
+  return d;
+};
+
+export interface Recipe { id: string; out: string; qty: number; needs: [string, number][]; station: "forge" | "kit" ; gold?: number }
+const r = (out: string, needs: [string, number][], station: Recipe["station"] = "forge", qty = 1, gold = 0): Recipe => ({ id: `r_${out}`, out, qty, needs, station, gold });
+
+export const RECIPES: Recipe[] = [
+  r("minor_potion", [["sunleaf", 2]], "kit", 2),
+  r("cooked_meat", [["raw_meat", 1]], "kit"),
+  r("potion", [["sunleaf", 3], ["living_seed", 1]], "kit"),
+  r("ether", [["mana_crystal", 1], ["sunleaf", 1]], "kit", 2),
+  r("stamina_tonic", [["sandroot", 2]], "kit", 2),
+  r("warding_brew", [["hardwood", 2], ["venom_sac", 1]], "kit"),
+  r("swift_salad", [["skypetal", 2], ["sunleaf", 2]], "kit"),
+  r("twin_fang", [["wolf_fang", 4], ["iron_ore", 2]]),
+  r("iron_greatsword", [["iron_ore", 8], ["hardwood", 2]]),
+  r("silver_sword", [["silver_ore", 6], ["iron_ore", 4], ["frost_fang", 2]], "forge", 1, 150),
+  r("frost_greatsword", [["frost_core", 4], ["silver_ore", 6]], "forge", 1, 250),
+  r("wyvern_spear", [["wyvern_scale", 4], ["hardwood", 4], ["silver_ore", 3]], "forge", 1, 250),
+  r("silk_bow", [["queen_silk", 1], ["hardwood", 6], ["spider_silk", 8]], "forge", 1, 300),
+  r("ember_daggers", [["ember_core", 5], ["emberite", 4]], "forge", 1, 500),
+  r("crystal_staff", [["prism_core", 1], ["mana_crystal", 8]], "forge", 1, 600),
+  r("star_sword", [["starsilver", 6], ["dunemaw_tooth", 1]], "forge", 1, 900),
+  r("dawn_spear", [["dawn_plume", 1], ["starsilver", 10], ["pyraxis_fang", 1]], "forge", 1, 2000),
+  r("iron_helm", [["iron_ore", 5], ["soft_pelt", 2]]),
+  r("iron_mail", [["iron_ore", 10], ["soft_pelt", 3]]),
+  r("iron_gauntlets", [["iron_ore", 4], ["soft_pelt", 2]]),
+  r("iron_greaves", [["iron_ore", 4], ["thick_hide", 1]]),
+  r("chitin_plate", [["chitin", 10], ["thick_hide", 4]], "forge", 1, 200),
+  r("wyvern_mail", [["wyvern_scale", 8], ["leviathan_scale", 1]], "forge", 1, 800),
+  r("star_helm", [["starsilver", 4], ["mana_crystal", 4]], "forge", 1, 400),
+  r("sky_boots", [["sky_fleece", 4], ["great_feather", 6]], "forge", 1, 400),
+  r("fang_necklace", [["wolf_fang", 6], ["spider_silk", 2]]),
+];

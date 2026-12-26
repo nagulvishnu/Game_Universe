@@ -1,0 +1,16 @@
+{
+  "id": "elemental-chaos-fusion",
+  "title": "Elemental Chaos: Fusion Combat",
+  "description": "Sixteen elements, infinite fusions. Master elemental magic in a 3D arena across survival, boss, trial and dungeon modes, or duel a friend in local PvP.",
+  "genre": "Action",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Anime", "Elemental", "Arena", "PvP", "3D"],
+  "controls": ["WASD", "Mouse", "Q", "E", "R", "Space", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

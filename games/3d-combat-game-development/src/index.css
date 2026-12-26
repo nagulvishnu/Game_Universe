@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dmg-number {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 900;
+  font-style: italic;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #000, 0 0 6px #000;
+  will-change: transform, opacity;
+}
+
+.title-text {
+  background: linear-gradient(180deg, #fff 20%, #ffd166 55%, #ff5d3b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(255, 110, 50, 0.55));
+  padding-inline: 0.15em;
+}
+
+.banner {
+  animation: banner 1.8s ease-out forwards;
+}
+
+@keyframes banner {
+  0% { opacity: 0; transform: scale(2); }
+  12% { opacity: 1; transform: scale(0.95); }
+  20% { transform: scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-20px); }
+}
+
+.combo-pop {
+  animation: pop 0.18s ease-out;
+}
+
+@keyframes pop {
+  from { transform: scale(1.5) rotate(-6deg); }
+  to { transform: scale(1); }
+}
+
+.card-in {
+  animation: card 0.35s ease-out;
+}
+
+@keyframes card {
+  from { opacity: 0; translate: 0 30px; }
+  to { opacity: 1; translate: 0 0; }
+}

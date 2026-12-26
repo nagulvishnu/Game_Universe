@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Eclipse Realms: Vessel of the Seals">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#040510"/>
+      <stop offset="52%" stop-color="#130d33"/>
+      <stop offset="100%" stop-color="#091b2e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="66%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#9d7bff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#35e6ff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#040510" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e879f9"/>
+      <stop offset="55%" stop-color="#9d7bff"/>
+      <stop offset="100%" stop-color="#35e6ff"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#35e6ff" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#9d7bff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#e879f9" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="1064.4" cy="361.9" r="2.01" fill="#eef6ff" opacity="0.42"/><circle cx="974.3" cy="406.6" r="2.37" fill="#eef6ff" opacity="0.66"/><circle cx="1100.8" cy="422.3" r="1.48" fill="#eef6ff" opacity="0.35"/><circle cx="634.8" cy="373.3" r="1.01" fill="#eef6ff" opacity="0.67"/><circle cx="1147.8" cy="328.5" r="1.78" fill="#eef6ff" opacity="0.23"/><circle cx="440.4" cy="124.0" r="2.10" fill="#eef6ff" opacity="0.57"/><circle cx="213.1" cy="491.1" r="2.17" fill="#eef6ff" opacity="0.85"/><circle cx="101.2" cy="216.2" r="0.83" fill="#eef6ff" opacity="0.79"/><circle cx="979.2" cy="79.1" r="1.97" fill="#eef6ff" opacity="0.35"/><circle cx="153.9" cy="478.0" r="1.90" fill="#eef6ff" opacity="0.76"/><circle cx="211.1" cy="477.6" r="1.35" fill="#eef6ff" opacity="0.35"/><circle cx="809.3" cy="100.3" r="1.11" fill="#eef6ff" opacity="0.83"/><circle cx="767.0" cy="52.8" r="2.24" fill="#eef6ff" opacity="0.74"/><circle cx="1105.2" cy="216.1" r="0.91" fill="#eef6ff" opacity="0.40"/><circle cx="1082.7" cy="144.3" r="1.03" fill="#eef6ff" opacity="0.66"/><circle cx="283.8" cy="534.7" r="1.84" fill="#eef6ff" opacity="0.63"/><circle cx="1193.9" cy="385.7" r="1.16" fill="#eef6ff" opacity="0.51"/><circle cx="942.3" cy="544.3" r="1.76" fill="#eef6ff" opacity="0.90"/><circle cx="460.1" cy="278.6" r="1.22" fill="#eef6ff" opacity="0.49"/><circle cx="907.1" cy="21.8" r="1.76" fill="#eef6ff" opacity="0.88"/><circle cx="118.3" cy="244.6" r="2.75" fill="#eef6ff" opacity="0.22"/><circle cx="1122.1" cy="359.3" r="1.13" fill="#eef6ff" opacity="0.68"/><circle cx="374.5" cy="48.7" r="1.73" fill="#eef6ff" opacity="0.28"/><circle cx="1168.2" cy="2.1" r="2.23" fill="#eef6ff" opacity="0.71"/><circle cx="810.8" cy="514.0" r="1.00" fill="#eef6ff" opacity="0.63"/><circle cx="534.0" cy="290.1" r="1.64" fill="#eef6ff" opacity="0.81"/><circle cx="503.2" cy="66.5" r="2.73" fill="#eef6ff" opacity="0.21"/><circle cx="263.1" cy="211.0" r="1.36" fill="#eef6ff" opacity="0.68"/><circle cx="162.4" cy="548.4" r="1.81" fill="#eef6ff" opacity="0.32"/><circle cx="463.8" cy="420.9" r="2.10" fill="#eef6ff" opacity="0.25"/><circle cx="118.3" cy="183.6" r="1.35" fill="#eef6ff" opacity="0.47"/><circle cx="862.2" cy="205.7" r="2.60" fill="#eef6ff" opacity="0.40"/><circle cx="576.9" cy="400.5" r="0.95" fill="#eef6ff" opacity="0.77"/><circle cx="1002.0" cy="345.4" r="1.34" fill="#eef6ff" opacity="0.46"/><circle cx="102.0" cy="261.7" r="1.21" fill="#eef6ff" opacity="0.45"/><circle cx="866.9" cy="549.4" r="1.01" fill="#eef6ff" opacity="0.60"/><circle cx="505.3" cy="450.1" r="1.21" fill="#eef6ff" opacity="0.37"/><circle cx="1033.8" cy="40.2" r="1.28" fill="#eef6ff" opacity="0.36"/><circle cx="749.7" cy="261.6" r="0.78" fill="#eef6ff" opacity="0.20"/><circle cx="1130.0" cy="256.1" r="2.49" fill="#eef6ff" opacity="0.68"/><circle cx="1063.5" cy="249.8" r="2.32" fill="#eef6ff" opacity="0.73"/><circle cx="929.7" cy="450.8" r="2.70" fill="#eef6ff" opacity="0.78"/>
+  
+        <!-- Arcane runic rings -->
+        <circle cx="600" cy="340" r="230" fill="none" stroke="#9d7bff" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="14 10"/>
+        <circle cx="600" cy="340" r="175" fill="none" stroke="#35e6ff" stroke-opacity="0.45" stroke-width="2.5"/>
+        <!-- Monolith Portal Gate -->
+        <g transform="translate(600, 380)">
+          <polygon points="-135,230 -105,-185 -55,-225 -55,230" fill="#090c1d" stroke="#9d7bff" stroke-width="2.5"/>
+          <polygon points="135,230 105,-185 55,-225 55,230" fill="#090c1d" stroke="#9d7bff" stroke-width="2.5"/>
+          <polygon points="-115,-175 0,-255 115,-175 68,-145 0,-195 -68,-145" fill="#0d1229" stroke="#35e6ff" stroke-width="2.5"/>
+          <ellipse cx="0" cy="10" rx="52" ry="165" fill="url(#beam)"/>
+          <ellipse cx="0" cy="10" rx="22" ry="120" fill="#ffffff" opacity="0.82"/>
+        </g>
+        <!-- Floating crystal shards -->
+        <polygon points="270,250 292,195 312,255 290,295" fill="#9d7bff" opacity="0.75"/>
+        <polygon points="905,230 928,175 948,238 925,278" fill="#35e6ff" opacity="0.75"/>
+        <polygon points="0,750 0,615 120,593 240,546 360,579 480,574 600,526 720,572 840,597 960,580 1080,609 1200,601 1200,750" fill="#050713" opacity="0.96"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#9d7bff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#9d7bff" stroke-opacity="0.22" stroke-width="2"/>
+  
+</svg>

@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Orbitron", "Eurostile", "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #050316;
+  font-family: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer components {
+  .panel {
+    background: linear-gradient(140deg, rgba(14, 18, 48, 0.82), rgba(32, 10, 52, 0.72));
+    border: 1px solid rgba(94, 214, 255, 0.28);
+    border-radius: 12px;
+    backdrop-filter: blur(8px);
+  }
+
+  .hud-label {
+    display: block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: rgba(165, 243, 252, 0.75);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #eafcff;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: box-shadow 0.2s, border-color 0.2s, filter 0.2s;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: linear-gradient(100deg, #0894d8, #6a3df0 55%, #d81fb4);
+    border-color: rgba(170, 240, 255, 0.55);
+    box-shadow: 0 0 22px rgba(80, 130, 255, 0.45);
+  }
+  .btn-ghost {
+    background: rgba(13, 20, 52, 0.75);
+    border-color: rgba(94, 214, 255, 0.35);
+  }
+  .btn-danger {
+    background: rgba(70, 8, 40, 0.75);
+    border-color: rgba(255, 80, 150, 0.5);
+  }
+  .btn:not(:disabled):hover {
+    filter: brightness(1.2);
+    box-shadow: 0 0 24px rgba(46, 230, 255, 0.45);
+  }
+}
+
+.menu-shade {
+  background: linear-gradient(90deg, rgba(5, 3, 22, 0.85) 0%, rgba(5, 3, 22, 0.45) 35%, transparent 60%);
+}
+@media (max-width: 640px) {
+  .menu-shade {
+    background: linear-gradient(0deg, rgba(5, 3, 22, 0.92) 0%, rgba(5, 3, 22, 0.4) 50%, rgba(5, 3, 22, 0.5) 100%);
+  }
+}
+
+.title {
+  font-size: clamp(2.8rem, 9vw, 5.6rem);
+  font-weight: 900;
+  line-height: 0.95;
+  font-style: italic;
+}
+.title span {
+  display: block;
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 20%, #6ff0ff 50%, #8a5bff 75%, #ff2bd6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.15em;
+  filter: drop-shadow(0 0 14px rgba(46, 230, 255, 0.55));
+  animation: flicker 5s infinite;
+}
+.title span::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 3px;
+  top: 0;
+  color: #ff2bd6;
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: glitch 4s infinite steps(1);
+}
+.title-small {
+  font-size: clamp(1.5rem, 5vw, 2.2rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #ff5fd0;
+  text-shadow: 0 0 18px #ff2bd6;
+}
+
+@keyframes flicker {
+  0%, 93%, 96%, 100% { opacity: 1; }
+  94% { opacity: 0.55; }
+}
+@keyframes glitch {
+  0%, 100% { opacity: 0; transform: none; }
+  90% { opacity: 0.6; transform: translate(5px, -2px); clip-path: inset(20% 0 45% 0); }
+  93% { opacity: 0.6; transform: translate(-7px, 1px); clip-path: inset(60% 0 10% 0); }
+  96% { opacity: 0; }
+}
+
+.touch-controls {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .touch-controls {
+    display: flex;
+  }
+  .power-dock {
+    bottom: 6rem !important;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "neon-requiem",
+  "title": "Neon Requiem",
+  "description": "A browser-based anime cyberpunk action RPG set in ELYSIUM-09. Master the Requiem Core, chain stylish combos, upgrade skills and face the mind that silenced the world.",
+  "genre": "Action",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "out/index.html",
+  "featured": false,
+  "tags": ["Anime", "Cyberpunk", "Action RPG", "3D"],
+  "controls": ["WASD", "Shift", "Space", "Ctrl", "Left Click", "Right Click", "Q", "R", "F", "G", "E", "Tab", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

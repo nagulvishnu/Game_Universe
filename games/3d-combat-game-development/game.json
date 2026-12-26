@@ -1,0 +1,16 @@
+{
+  "id": "riftbreaker",
+  "title": "Riftbreaker: 3D Arena Combat",
+  "description": "Battle through escalating waves of enemies in a fast 3D arena. Chain combos, master five weapons and dash through rifts to survive.",
+  "genre": "Action",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Action", "Arena", "Combat", "3D"],
+  "controls": ["WASD", "Mouse", "Left Click", "Right Click / Shift", "Space", "1-5"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

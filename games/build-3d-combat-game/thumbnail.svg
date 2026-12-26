@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Aether Blades: 3D Anime Combat">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#070612"/>
+      <stop offset="52%" stop-color="#1d0e2e"/>
+      <stop offset="100%" stop-color="#0c182c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="52%" cy="56%" r="62%">
+      <stop offset="0%" stop-color="#48e5ff" stop-opacity="0.38"/>
+      <stop offset="48%" stop-color="#ff5d8f" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#070612" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe07d"/>
+      <stop offset="55%" stop-color="#48e5ff"/>
+      <stop offset="100%" stop-color="#ff5d8f"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff5d8f" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#48e5ff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ffe07d" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <circle cx="893.7" cy="453.7" r="0.94" fill="#eef6ff" opacity="0.64"/><circle cx="158.5" cy="451.2" r="2.72" fill="#eef6ff" opacity="0.67"/><circle cx="316.6" cy="514.5" r="1.57" fill="#eef6ff" opacity="0.85"/><circle cx="892.0" cy="524.8" r="1.27" fill="#eef6ff" opacity="0.59"/><circle cx="856.9" cy="377.5" r="2.56" fill="#eef6ff" opacity="0.55"/><circle cx="1126.6" cy="443.9" r="0.90" fill="#eef6ff" opacity="0.65"/><circle cx="979.5" cy="447.0" r="0.83" fill="#eef6ff" opacity="0.69"/><circle cx="366.2" cy="425.6" r="1.58" fill="#eef6ff" opacity="0.22"/><circle cx="1136.2" cy="172.9" r="0.85" fill="#eef6ff" opacity="0.67"/><circle cx="107.7" cy="135.7" r="2.01" fill="#eef6ff" opacity="0.42"/><circle cx="910.4" cy="118.8" r="2.31" fill="#eef6ff" opacity="0.31"/><circle cx="625.5" cy="382.8" r="1.06" fill="#eef6ff" opacity="0.57"/><circle cx="627.9" cy="355.6" r="2.25" fill="#eef6ff" opacity="0.84"/><circle cx="556.0" cy="95.6" r="0.79" fill="#eef6ff" opacity="0.75"/><circle cx="650.1" cy="129.7" r="0.87" fill="#eef6ff" opacity="0.44"/><circle cx="202.0" cy="354.7" r="1.22" fill="#eef6ff" opacity="0.68"/><circle cx="816.0" cy="180.8" r="2.66" fill="#eef6ff" opacity="0.79"/><circle cx="1045.0" cy="358.3" r="1.76" fill="#eef6ff" opacity="0.62"/><circle cx="406.4" cy="243.2" r="0.98" fill="#eef6ff" opacity="0.50"/><circle cx="869.4" cy="492.8" r="2.08" fill="#eef6ff" opacity="0.27"/><circle cx="912.3" cy="528.0" r="1.08" fill="#eef6ff" opacity="0.56"/><circle cx="954.3" cy="242.4" r="1.43" fill="#eef6ff" opacity="0.42"/><circle cx="480.2" cy="347.2" r="2.54" fill="#eef6ff" opacity="0.38"/><circle cx="242.0" cy="355.3" r="1.40" fill="#eef6ff" opacity="0.73"/><circle cx="153.4" cy="312.3" r="1.12" fill="#eef6ff" opacity="0.35"/><circle cx="289.8" cy="347.5" r="2.40" fill="#eef6ff" opacity="0.50"/><circle cx="580.8" cy="384.1" r="1.27" fill="#eef6ff" opacity="0.68"/><circle cx="341.0" cy="283.2" r="0.77" fill="#eef6ff" opacity="0.68"/><circle cx="179.7" cy="309.5" r="0.96" fill="#eef6ff" opacity="0.81"/><circle cx="1093.8" cy="214.4" r="1.55" fill="#eef6ff" opacity="0.58"/><circle cx="1103.0" cy="75.3" r="1.34" fill="#eef6ff" opacity="0.75"/><circle cx="73.9" cy="341.8" r="1.00" fill="#eef6ff" opacity="0.75"/><circle cx="441.6" cy="54.6" r="1.05" fill="#eef6ff" opacity="0.90"/><circle cx="373.0" cy="16.8" r="1.11" fill="#eef6ff" opacity="0.50"/><circle cx="1002.4" cy="141.9" r="2.23" fill="#eef6ff" opacity="0.36"/><circle cx="364.2" cy="491.8" r="2.68" fill="#eef6ff" opacity="0.31"/><circle cx="561.8" cy="240.0" r="1.99" fill="#eef6ff" opacity="0.57"/><circle cx="1032.7" cy="22.9" r="0.84" fill="#eef6ff" opacity="0.42"/><circle cx="961.2" cy="262.9" r="2.02" fill="#eef6ff" opacity="0.40"/><circle cx="191.1" cy="425.3" r="1.13" fill="#eef6ff" opacity="0.74"/><circle cx="417.4" cy="376.7" r="1.83" fill="#eef6ff" opacity="0.67"/><circle cx="140.2" cy="531.0" r="0.97" fill="#eef6ff" opacity="0.39"/>
+  
+        <circle cx="528" cy="295" r="175" fill="url(#sun)" opacity="0.92"/>
+        <!-- Dynamic anime slash arcs -->
+        <path d="M130 610 Q560 110 1070 210" fill="none" stroke="#48e5ff" stroke-width="26" opacity="0.32" filter="url(#soft)"/>
+        <path d="M130 610 Q560 110 1070 210" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+        <path d="M190 180 Q630 560 1060 470" fill="none" stroke="#ff5d8f" stroke-width="20" opacity="0.35" filter="url(#soft)"/>
+        <path d="M190 180 Q630 560 1060 470" fill="none" stroke="#ff5d8f" stroke-width="5" stroke-linecap="round"/>
+        <!-- Warrior crest / emblem silhouette -->
+        <g transform="translate(528, 365)">
+          <polygon points="0,-135 42,-28 135,0 42,28 0,135 -42,28 -135,0 -42,-28" fill="#090d1c" stroke="#ffe07d" stroke-width="3"/>
+          <circle r="28" fill="#48e5ff"/>
+        </g>
+        <polygon points="0,750 0,600 133,542 267,550 400,553 533,564 667,500 800,568 933,583 1067,592 1200,588 1200,750" fill="#070916" opacity="0.94"/>
+      
+  
+    <g opacity="0.42" fill="none" stroke="#48e5ff" stroke-width="1.5">
+      <path d="M36 78 V36 H78"/>
+      <path d="M1122 36 H1164 V78"/>
+      <path d="M36 672 V714 H78"/>
+      <path d="M1122 714 H1164 V672"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="748" fill="none" stroke="#48e5ff" stroke-opacity="0.22" stroke-width="2"/>
+  
+</svg>

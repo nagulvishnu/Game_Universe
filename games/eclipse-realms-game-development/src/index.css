@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #07060f;
+  color: #ece8f8;
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+}
+
+.title-font { font-family: "Cinzel", "Trajan Pro", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: 0.06em; }
+
+.glass {
+  background: linear-gradient(160deg, rgba(30, 24, 56, 0.92), rgba(10, 9, 22, 0.94));
+  border: 1px solid rgba(217, 184, 110, 0.35);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.hud-chip { background: rgba(10, 8, 22, 0.62); border: 1px solid rgba(217, 184, 110, 0.28); border-radius: 0.6rem; }
+
+.btn {
+  border: 1px solid rgba(217, 184, 110, 0.45);
+  background: linear-gradient(180deg, rgba(74, 56, 120, 0.7), rgba(34, 26, 66, 0.8));
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s, filter 0.12s;
+}
+.btn:hover:not(:disabled) { border-color: #ffe3a1; filter: brightness(1.25); transform: translateY(-1px); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-gold { background: linear-gradient(180deg, #d9a93f, #8a6420); color: #1b1305; font-weight: 700; }
+
+.dmg-num {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 900;
+  font-style: italic;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 0 3px #000, 0 2px 0 #000;
+  will-change: transform, opacity;
+}
+
+.scroll { scrollbar-width: thin; scrollbar-color: #6b5a9a transparent; }
+
+@keyframes toast-in { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+.toast { animation: toast-in 0.25s ease-out; }
+@keyframes banner { 0% { opacity: 0; transform: translateY(14px) scale(0.96); letter-spacing: 0.3em; } 14% { opacity: 1; transform: none; letter-spacing: 0.08em; } 85% { opacity: 1; } 100% { opacity: 0; } }
+.banner { animation: banner 3.2s ease forwards; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+.flash { animation: flash 0.45s ease-out forwards; }
+@keyframes combo { from { transform: scale(1.5); } to { transform: scale(1); } }
+.combo-pop { animation: combo 0.18s ease-out; }
+@keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.1) translate(-1%, -1%); } }
+.drift { animation: drift 24s ease-in-out infinite alternate; }

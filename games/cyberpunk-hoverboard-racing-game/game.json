@@ -1,0 +1,16 @@
+{
+  "id": "neon-velocity",
+  "title": "Neon Velocity: Cyberpunk Hoverboard Racing",
+  "description": "Ride an anti-gravity hoverboard through a neon cyberpunk city in this endless racing game. Earn credits, upgrade boards, complete missions and chase your best distance.",
+  "genre": "Racing",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Racing", "Cyberpunk", "Hoverboard", "3D"],
+  "controls": ["WASD", "Arrows", "Space", "Shift", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

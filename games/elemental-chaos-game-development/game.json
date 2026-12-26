@@ -1,0 +1,16 @@
+{
+  "id": "elemental-chaos",
+  "title": "Elemental Chaos: Online Arena",
+  "description": "Anime-inspired third-person elemental combat arena with a live-discovery fusion engine. Raise elements, fuse new magic, clear PvE modes and host online room lobbies.",
+  "genre": "Action",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "out/index.html",
+  "featured": false,
+  "tags": ["Anime", "Elemental", "Arena", "Online", "3D"],
+  "controls": ["WASD", "Mouse", "Q", "E", "R", "Space", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

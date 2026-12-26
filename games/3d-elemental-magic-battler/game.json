@@ -1,0 +1,16 @@
+{
+  "id": "elemental-chaos-arena",
+  "title": "Elemental Chaos: Magic Arena",
+  "description": "A 3D anime elemental arena battler with sixteen elements and infinite fusion spells. Fight survival waves, bosses, trials, dungeon rooms and local PvP duels.",
+  "genre": "Action",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Anime", "Elemental", "Arena", "3D"],
+  "controls": ["WASD", "Mouse", "Q", "E", "R", "Space", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

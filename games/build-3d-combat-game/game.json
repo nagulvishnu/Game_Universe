@@ -1,0 +1,16 @@
+{
+  "id": "aether-blades",
+  "title": "Aether Blades: 3D Anime Combat",
+  "description": "An anime-styled 3D action combat game. Wield forged weapons, unlock skills and upgrades, and cut through waves of enemies in a stylized arena.",
+  "genre": "Action",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Anime", "Fighting", "Combat", "3D"],
+  "controls": ["WASD", "Mouse", "Left Click", "Right Click", "Space", "Shift", "Q", "E", "R", "Tab"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

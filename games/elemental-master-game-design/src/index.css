@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #020617;
+  font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+
+.title-bg {
+  background:
+    radial-gradient(ellipse at 50% 120%, #1f4f3a 0%, transparent 55%),
+    radial-gradient(ellipse at 15% 10%, #2a1a52 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 15%, #5a2414 0%, transparent 45%),
+    linear-gradient(#070b1c, #0b1228 60%, #050810);
+}
+.orb { animation: float 6s ease-in-out infinite; opacity: 0.55; }
+@keyframes float { 50% { transform: translateY(-18px) scale(1.12); opacity: 0.9; } }
+
+.banner { animation: banner 3.6s ease both; }
+@keyframes banner { 0% { opacity: 0; transform: translateY(12px) scale(0.96); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.toast { animation: toast 4.2s ease both; }
+@keyframes toast { 0% { opacity: 0; transform: translateX(30px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.pop { animation: pop 0.18s ease-out; }
+@keyframes pop { from { transform: scale(1.5); } to { transform: none; } }
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: #6b5a2e; border-radius: 4px; }

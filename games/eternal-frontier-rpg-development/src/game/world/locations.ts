@@ -1,0 +1,157 @@
+import { makeRng, WORLD_SEED, type Rng } from "../core/random";
+import { BIOMES, type BiomeId } from "./biomes";
+import { biomeIndexAt, rawHeight, registerFlatZones, WORLD_HALF } from "./terrain";
+
+export type LocationKind = "city" | "village" | "dungeon" | "landmark" | "boss";
+export type DungeonType = "ruins" | "labyrinth" | "castle" | "nest" | "cave" | "temple" | "arcane" | "sunken";
+export type LandmarkType = "elderwood" | "waterfall" | "obelisk" | "shrine" | "arch" | "tower" | "statue" | "crystalspire" | "ribcage" | "stones";
+
+export interface WorldLocation {
+  id: string;
+  kind: LocationKind;
+  name: string;
+  x: number;
+  z: number;
+  y: number;
+  biome: BiomeId;
+  radius: number;
+  description: string;
+  dungeonType?: DungeonType;
+  landmark?: LandmarkType;
+  bossId?: string;
+  port?: boolean;
+}
+
+const CITY_NAMES: [BiomeId, string][] = [
+  ["verdant", "Elderreach"], ["verdant", "Larkspire"], ["frost", "Hrimgard"], ["frost", "Vael Ostra"], ["solara", "Qasr Solene"], ["solara", "Mirage Gate"],
+  ["azure", "Port Cerulea"], ["azure", "Tidewhistle"], ["ember", "Cinderhold"], ["crystal", "Prismfall"], ["celestial", "Aetherrest"], ["ancient", "Last Lantern"],
+];
+
+const PRE = ["Alder", "Bram", "Cress", "Dusk", "Elm", "Fen", "Glim", "Hollow", "Iver", "Juniper", "Kettle", "Lumen", "Moss", "North", "Oak", "Pine", "Quill", "Raven", "Sorrel", "Thistle", "Umber", "Vesper", "Willow", "Yarrow"];
+const SUF = ["wick", "stead", "brook", "ford", "haven", "mere", "crest", "moor", "field", "watch"];
+const DUNGEON_WORD: Record<DungeonType, string> = {
+  ruins: "Ruins", labyrinth: "Labyrinth", castle: "Keep", nest: "Nest", cave: "Caverns", temple: "Temple", arcane: "Sanctum", sunken: "Sunken Vault",
+};
+const DUNGEON_ADJ = ["Forgotten", "Weeping", "Silent", "Shattered", "Moonlit", "Buried", "Howling", "Verdant", "Ashen", "Starless", "Gilded", "Sleeping", "Thorned", "Hollow"];
+const BIOME_DUNGEONS: Record<BiomeId, DungeonType[]> = {
+  verdant: ["ruins", "nest", "cave", "castle"], frost: ["cave", "castle", "ruins"], solara: ["temple", "labyrinth", "ruins"], azure: ["sunken", "ruins", "cave"],
+  ember: ["nest", "labyrinth", "castle"], crystal: ["cave", "arcane", "labyrinth"], celestial: ["arcane", "temple"], ancient: ["ruins", "temple", "nest", "labyrinth"],
+};
+const BIOME_LANDMARKS: Record<BiomeId, LandmarkType[]> = {
+  verdant: ["elderwood", "waterfall", "stones", "shrine", "tower"], frost: ["obelisk", "statue", "ribcage", "tower"], solara: ["obelisk", "arch", "statue", "ribcage"],
+  azure: ["tower", "arch", "shrine", "waterfall"], ember: ["ribcage", "obelisk", "statue"], crystal: ["crystalspire", "stones", "arch"], celestial: ["arch", "shrine", "crystalspire", "waterfall"],
+  ancient: ["elderwood", "ribcage", "stones", "statue"],
+};
+const LANDMARK_WORD: Record<LandmarkType, string> = {
+  elderwood: "Elderwood", waterfall: "Falls", obelisk: "Obelisk", shrine: "Shrine", arch: "Arch", tower: "Watchtower", statue: "Colossus", crystalspire: "Spire", ribcage: "Titan Bones", stones: "Standing Stones",
+};
+const DESCRIPTIONS: Record<LandmarkType, string> = {
+  elderwood: "A tree older than any kingdom, visible for leagues.", waterfall: "Mist and thunder pour from a lonely cliff.", obelisk: "Runes spiral up its weathered faces.",
+  shrine: "A quiet shrine. Travellers leave offerings here.", arch: "The remains of a gate that once led somewhere grand.", tower: "An old lookout commanding the horizon.",
+  statue: "A stone guardian whose name has been lost.", crystalspire: "It hums softly when the wind passes.", ribcage: "The bones of something impossibly large.", stones: "A ring of stones aligned to forgotten stars.",
+};
+
+export const BOSS_SITES: { bossId: string; biome: BiomeId; x: number; z: number; name: string }[] = [
+  { bossId: "elderhorn", biome: "verdant", x: -900, z: 720, name: "The Antlered Glade" },
+  { bossId: "silkqueen", biome: "verdant", x: 2900, z: -1900, name: "Silkmother's Hollow" },
+  { bossId: "rimefang", biome: "frost", x: 2200, z: -10400, name: "Rimefang Summit" },
+  { bossId: "dunemaw", biome: "solara", x: 10600, z: 7900, name: "The Devouring Flats" },
+  { bossId: "leviathan", biome: "azure", x: -11300, z: 3900, name: "Leviathan Shallows" },
+  { bossId: "pyraxis", biome: "ember", x: 17200, z: -2600, name: "Pyraxis Caldera" },
+  { bossId: "prismcolossus", biome: "crystal", x: -3600, z: 12100, name: "The Resonant Hall" },
+  { bossId: "seraphroc", biome: "celestial", x: 12900, z: -13500, name: "Roost of the Dawn" },
+  { bossId: "nightsovereign", biome: "verdant", x: -2600, z: -2300, name: "The Moonless Barrow" },
+  { bossId: "worldwarden", biome: "ancient", x: -15600, z: -14800, name: "Warden's Threshold" },
+];
+
+export const START = { x: 3.4, z: 16 };
+
+function slopeRaw(x: number, z: number) {
+  return Math.hypot(rawHeight(x + 8, z) - rawHeight(x - 8, z), rawHeight(x, z + 8) - rawHeight(x, z - 8)) / 16;
+}
+
+function generate(): WorldLocation[] {
+  const rng = makeRng(WORLD_SEED * 7 + 3);
+  const list: WorldLocation[] = [];
+  const free = (x: number, z: number, gap: number) => list.every((l) => Math.hypot(l.x - x, l.z - z) > gap);
+  const add = (l: Omit<WorldLocation, "y" | "biome"> & { biome?: BiomeId }) => {
+    const y = Math.max(2.6, rawHeight(l.x, l.z));
+    list.push({ ...l, y, biome: l.biome ?? BIOMES[biomeIndexAt(l.x, l.z)].id });
+  };
+  const find = (biome: BiomeId, r: Rng, spread: number, gap: number, maxSlope: number) => {
+    const b = BIOMES.find((q) => q.id === biome)!;
+    for (let attempt = 0; attempt < 500; attempt++) {
+      const reach = spread * (0.15 + attempt / 500);
+      const x = Math.round(b.anchor[0] + (r() - 0.5) * 2 * reach);
+      const z = Math.round(b.anchor[1] + (r() - 0.5) * 2 * reach);
+      if (Math.abs(x) > WORLD_HALF - 3000 || Math.abs(z) > WORLD_HALF - 3000) continue;
+      if (BIOMES[biomeIndexAt(x, z)].id !== biome) continue;
+      const h = rawHeight(x, z);
+      if (h < 3 || slopeRaw(x, z) > maxSlope) continue;
+      if (!free(x, z, gap)) continue;
+      return { x, z };
+    }
+    return null;
+  };
+
+  // Hand-authored heartland around the starting village.
+  add({ id: "hearthvale", kind: "village", name: "Hearthvale", x: 0, z: 0, radius: 62, description: "A peaceful village where every adventure begins." });
+  add({ id: "mossroot", kind: "dungeon", name: "Mossroot Ruins", x: 360, z: -300, radius: 16, dungeonType: "ruins", description: "Roots have split the old stonework open." });
+  add({ id: "old-elder", kind: "landmark", name: "Grandmother Elderwood", x: 240, z: 520, radius: 20, landmark: "elderwood", description: DESCRIPTIONS.elderwood });
+  add({ id: "silverveil", kind: "landmark", name: "Silverveil Falls", x: -470, z: -420, radius: 30, landmark: "waterfall", description: DESCRIPTIONS.waterfall });
+  add({ id: "dawnstones", kind: "landmark", name: "Dawn Stones", x: -210, z: 250, radius: 16, landmark: "stones", description: DESCRIPTIONS.stones });
+  add({ id: "kingswatch", kind: "landmark", name: "King's Watchtower", x: 760, z: 180, radius: 14, landmark: "tower", description: DESCRIPTIONS.tower });
+  for (const site of BOSS_SITES) {
+    add({ id: `lair-${site.bossId}`, kind: "boss", name: site.name, x: site.x, z: site.z, radius: 40, bossId: site.bossId, biome: site.biome, description: "Something powerful dwells here." });
+  }
+  // the Leviathan's arena is wading-depth water rather than dry ground
+  list.find((l) => l.bossId === "leviathan")!.y = -1.2;
+  for (const [biome, name] of CITY_NAMES) {
+    const spot = name === "Elderreach" ? { x: 1850, z: 650 } : find(biome, rng, 4200, 1500, 0.25);
+    if (!spot) continue;
+    add({ id: `city-${name.toLowerCase().replace(/\W+/g, "-")}`, kind: "city", name, ...spot, radius: 130, biome, port: biome === "azure", description: `A great city of the ${BIOMES.find((b) => b.id === biome)!.name}.` });
+  }
+  const used = new Set<string>(["Hearthvale"]);
+  const uniqueName = (make: () => string) => {
+    for (let i = 0; i < 40; i++) {
+      const n = make();
+      if (!used.has(n)) { used.add(n); return n; }
+    }
+    const n = `${make()} ${used.size}`;
+    used.add(n);
+    return n;
+  };
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rng() * arr.length)];
+  for (let i = 0; i < 40; i++) {
+    const biome = BIOMES[i % BIOMES.length].id;
+    const spot = find(biome, rng, 4800, 750, 0.22);
+    if (!spot) continue;
+    add({ id: `village-${i}`, kind: "village", name: uniqueName(() => pick(PRE) + pick(SUF)), ...spot, radius: 60, biome, description: "A small settlement of hardy folk." });
+  }
+  for (let i = 0; i < 55; i++) {
+    const biome = BIOMES[i % BIOMES.length].id;
+    const spot = find(biome, rng, 5200, 420, 0.45);
+    if (!spot) continue;
+    const type = pick(BIOME_DUNGEONS[biome]);
+    add({ id: `dungeon-${i}`, kind: "dungeon", name: uniqueName(() => `${pick(DUNGEON_ADJ)} ${DUNGEON_WORD[type]} of ${pick(PRE)}${pick(SUF)}`), ...spot, radius: 16, biome, dungeonType: type, description: "An entrance leads down into darkness." });
+  }
+  for (let i = 0; i < 96; i++) {
+    const biome = BIOMES[i % BIOMES.length].id;
+    const spot = find(biome, rng, 5500, 360, 0.5);
+    if (!spot) continue;
+    const type = pick(BIOME_LANDMARKS[biome]);
+    add({ id: `landmark-${i}`, kind: "landmark", name: uniqueName(() => `${pick(PRE)}${pick(SUF)} ${LANDMARK_WORD[type]}`), ...spot, radius: 16, biome, landmark: type, description: DESCRIPTIONS[type] });
+  }
+  return list;
+}
+
+export const LOCATIONS: WorldLocation[] = generate();
+export const LOCATION_BY_ID = new Map(LOCATIONS.map((l) => [l.id, l]));
+
+registerFlatZones(
+  LOCATIONS.map((l) => ({ x: l.x, z: l.z, y: l.y, r: l.kind === "city" ? l.radius + 15 : l.radius + 6 })),
+);
+
+export function locationsNear(x: number, z: number, radius: number): WorldLocation[] {
+  return LOCATIONS.filter((l) => Math.abs(l.x - x) < radius && Math.abs(l.z - z) < radius && Math.hypot(l.x - x, l.z - z) < radius);
+}

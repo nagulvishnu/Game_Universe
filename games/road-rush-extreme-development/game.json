@@ -1,0 +1,16 @@
+{
+  "id": "road-rush-extreme",
+  "title": "Road Rush: Extreme",
+  "description": "Tear through real roads on cars and superbikes in a 3D racing game. Race circuits, run from traffic, customize your ride and upgrade your garage.",
+  "genre": "Racing",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Racing", "Cars", "Bikes", "3D"],
+  "controls": ["WASD", "Arrows", "Space", "Shift", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

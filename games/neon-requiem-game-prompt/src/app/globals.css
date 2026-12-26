@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #07040f;
+  overscroll-behavior: none;
+}
+
+.nr-root {
+  font-family: "Chakra Petch", "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+  color: #e8ecff;
+}
+
+.nr-title {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  background: linear-gradient(100deg, #ffffff 10%, #4ff2ff 45%, #ff4fd8 85%);
+  text-shadow: none;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 79, 216, 0.45));
+}
+
+.nr-panel {
+  background: linear-gradient(160deg, rgba(22, 14, 48, 0.94), rgba(8, 6, 22, 0.96));
+  border: 1px solid rgba(125, 200, 255, 0.25);
+  box-shadow: 0 0 40px rgba(120, 60, 220, 0.25), inset 0 0 30px rgba(79, 242, 255, 0.04);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+
+.nr-card {
+  background: rgba(120, 140, 255, 0.07);
+  border: 1px solid rgba(150, 170, 255, 0.16);
+  padding: 0.7rem 0.85rem;
+}
+
+.nr-btn {
+  cursor: pointer;
+  border: 1px solid rgba(79, 242, 255, 0.45);
+  background: rgba(79, 242, 255, 0.08);
+  padding: 0.4rem 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.nr-btn:hover:not(:disabled),
+.nr-btn:focus-visible {
+  background: rgba(255, 79, 216, 0.28);
+  box-shadow: 0 0 18px rgba(255, 79, 216, 0.5);
+  outline: none;
+  transform: translateX(2px);
+}
+.nr-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.nr-btn.active {
+  background: linear-gradient(90deg, rgba(255, 79, 216, 0.45), rgba(79, 242, 255, 0.25));
+  border-color: #ff4fd8;
+}
+
+.nr-menu-btn {
+  font-size: 1.05rem;
+  text-align: left;
+  padding: 0.75rem 1.4rem;
+  width: 17rem;
+}
+
+.nr-bar {
+  position: relative;
+  height: 10px;
+  background: rgba(10, 6, 24, 0.75);
+  border: 1px solid rgba(200, 220, 255, 0.25);
+  transform: skewX(-18deg);
+  overflow: hidden;
+}
+.nr-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  transition: width 0.12s linear;
+}
+
+.nr-shadow {
+  text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8);
+}
+
+.nr-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #6a4ac0 transparent;
+}

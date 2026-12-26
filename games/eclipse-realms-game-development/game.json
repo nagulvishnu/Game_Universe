@@ -1,0 +1,16 @@
+{
+  "id": "eclipse-realms",
+  "title": "Eclipse Realms: The Seven Seals of Eternity",
+  "description": "An open-world 3D fantasy action RPG. Explore seven elemental regions, master weapons and magic, and uncover the Seven Seals of Eternity across story, boss rush, survival and hunting modes.",
+  "genre": "RPG",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "dist/index.html",
+  "featured": false,
+  "tags": ["Fantasy", "Magic", "RPG", "Open World", "3D"],
+  "controls": ["WASD", "Mouse", "Left Click", "Right Click", "E", "R", "F", "Q", "C", "V", "Space", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

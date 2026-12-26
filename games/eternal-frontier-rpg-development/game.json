@@ -1,0 +1,16 @@
+{
+  "id": "eternal-frontier",
+  "title": "Eternal Frontier",
+  "description": "A single-player anime-styled open-world 3D fantasy RPG. Explore a 64 x 64 km world, fight creatures and bosses, complete quests, craft gear and sail, ride or fly across the frontier.",
+  "genre": "RPG",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "out/index.html",
+  "featured": false,
+  "tags": ["Anime", "Fantasy", "RPG", "Open World", "3D"],
+  "controls": ["WASD", "Shift", "Space", "Left Click", "Right Click", "Q", "E", "R", "G", "B", "I", "M", "J", "K", "L", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

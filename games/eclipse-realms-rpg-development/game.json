@@ -1,0 +1,16 @@
+{
+  "id": "eclipse-realms-vessel",
+  "title": "Eclipse Realms: Vessel of the Seals",
+  "description": "An open-world 3D fantasy action RPG with seven regions, bosses, quests, crafting and IndexedDB saves. Shape your Vessel and break the Seven Seals of Eternity.",
+  "genre": "RPG",
+  "category": "3D",
+  "version": "1.0.0",
+  "thumbnail": "thumbnail.svg",
+  "entry": "out/index.html",
+  "featured": false,
+  "tags": ["Fantasy", "Magic", "RPG", "Open World", "3D"],
+  "controls": ["WASD", "Mouse", "Left Click", "Right Click", "E", "R", "F", "Q", "C", "V", "Space", "Esc"],
+  "status": "playable",
+  "developer": "Game Universe",
+  "releaseDate": "2026-12-26"
+}

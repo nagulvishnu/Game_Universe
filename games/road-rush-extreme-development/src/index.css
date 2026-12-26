@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+html, body, #root { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: #07090f; }
+.speedlines {
+  background: repeating-conic-gradient(from 0deg at 50% 52%, transparent 0deg 3.2deg, rgba(255,255,255,0.28) 3.5deg, transparent 3.9deg 9deg);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 52%, transparent 42%, black 88%);
+  mask-image: radial-gradient(ellipse at 50% 52%, transparent 42%, black 88%);
+  animation: speedspin 0.18s steps(3) infinite;
+}
+@keyframes speedspin { to { transform: rotate(9deg) scale(1.02); } }
