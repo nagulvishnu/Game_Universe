@@ -3,13 +3,15 @@ import { clamp } from "../core/random";
 import { item, type WeaponType } from "../data/items";
 import type { Element } from "../data/species";
 import type { Engine } from "../engine";
+import { movementInput, type Stick, type TouchAction } from "../input";
 import { box, cyl, disposeTree, merge, toon } from "../render/geo";
 import { computeDamage, derived, SKILLS, wear } from "../systems/rules";
 import type { Monster } from "../systems/monsters";
+import { buildCompanion, PET_FLIGHT, PET_SPEEDS, type PetFlight } from "./companion";
 import { buildCreature, type CreatureModel } from "./creature";
 import { attackPose, COMBOS, Humanoid, locomotionPose, type Locomotion, type Look } from "./humanoid";
 
-export type Mount = "none" | "horse" | "griffin" | "boat";
+export type Mount = "none" | "horse" | "griffin" | "boat" | "pet";
 
 const WEAPONS: Record<WeaponType, { duration: number; mult: number; reach: number; arc: number; stamina: number; poise: number; knock: number; heavy: number }> = {
   sword: { duration: 0.48, mult: 1, reach: 2.4, arc: 0.3, stamina: 9, poise: 14, knock: 4, heavy: 2.4 },
@@ -31,10 +33,14 @@ export class Player {
   camDistance = 7;
   model = new Humanoid({ hair: 0x2e2452, hairStyle: 0, tunic: 0x2f6fd0, cape: 0xc0392b, eyes: "#e8902a" } as Look);
   keys = new Set<string>();
+  touchMove: Stick = { x: 0, y: 0 };
+  touchHeld = new Set<TouchAction>();
   mouseLeft = false;
   mouseRight = false;
   onGround = true;
   mount: Mount = "none";
+  petFlight: PetFlight = "ground";
+  petBoosting = false;
   state: Locomotion = "idle";
   crouching = false;
   attack: Attack | null = null;
@@ -63,6 +69,8 @@ export class Player {
   private weaponKey = "";
   private mountModel: CreatureModel | null = null;
   private boat: THREE.Mesh | null = null;
+  private petTakeoff = false;
+  private petTrail = 0;
   private tmpA = new THREE.Vector3();
   private tmpB = new THREE.Vector3();
   private clock = 0;
@@ -86,7 +94,12 @@ export class Player {
 
   private pressed(action: string) {
     const code = this.engine.settings.keys[action];
-    return this.keys.has(code) || (code === "ShiftLeft" && this.keys.has("ShiftRight"));
+    return this.keys.has(code) || (code === "ShiftLeft" && this.keys.has("ShiftRight")) || this.touchHeld.has(action as TouchAction);
+  }
+
+  resetTouch() {
+    this.touchMove = { x: 0, y: 0 };
+    this.touchHeld.clear();
   }
 
   teleport(x: number, z: number, y?: number) {
@@ -123,7 +136,12 @@ export class Player {
   }
 
   jump() {
-    if (this.dead || this.mount !== "none") return;
+    if (this.dead) return;
+    if (this.mount === "pet") {
+      if (this.petFlight !== "flying") this.beginPetFlight();
+      return;
+    }
+    if (this.mount !== "none") return;
     if ((this.onGround || this.state === "climb") && this.state !== "swim" && this.spend(8)) {
       this.vel.y = this.state === "climb" ? 7 : 8.4;
       this.onGround = false;
@@ -137,7 +155,7 @@ export class Player {
     if (this.dead || this.mount !== "none" || this.dodge > 0 || !this.onGround || this.state === "swim") return;
     if (!this.spend(22)) return;
     const move = this.moveInput();
-    this.dodgeDir.copy(move.lengthSq() ? move : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)));
+    this.dodgeDir.copy(move.lengthSq() ? move : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw))).normalize();
     this.yaw = Math.atan2(this.dodgeDir.x, this.dodgeDir.z);
     this.dodge = 0.55;
     this.attack = null;
@@ -146,7 +164,7 @@ export class Player {
 
   startAttack(heavy: boolean) {
     const weapon = this.weapon;
-    if (this.dead || this.mount === "boat" || this.mount === "griffin" || this.state === "swim" || this.state === "climb" || this.dodge > 0 || this.hurt > 0) return;
+    if (this.dead || this.mount === "boat" || this.mount === "griffin" || (this.mount === "pet" && this.petFlight !== "ground") || this.state === "swim" || this.state === "climb" || this.dodge > 0 || this.hurt > 0) return;
     if (!weapon) return;
     if (this.attack) { this.attack.queued = true; return; }
     const spec = WEAPONS[weapon];
@@ -319,26 +337,58 @@ export class Player {
     const ground = engine.groundAt(this.pos.x, this.pos.z, this.pos.y + 1);
     if (this.mount === kind) {
       if (kind === "griffin" && this.pos.y - ground > 2.5) return engine.say("Fly closer to the ground to dismount (hold C)");
+      if (kind === "pet" && this.petFlight !== "ground" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land before dismounting (use Pet flight or hold Dive)");
       return this.setMount("none");
     }
     if (engine.dungeon) return engine.say("You cannot do that underground");
-    if (!engine.data.world.unlocks.includes(kind)) {
+    if (kind === "pet" && this.mount === "griffin" && this.pos.y - ground > 2.5) return engine.say("Fly closer to the ground before switching mounts (hold C)");
+    if (this.mount === "pet" && this.petFlight !== "ground" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land before changing mounts (use Pet flight or hold Dive)");
+    if (kind !== "pet" && !engine.data.world.unlocks.includes(kind)) {
       return engine.say({ horse: "A horse is earned by completing 'Roots of the Past'", boat: "Old Teague in Hearthvale may lend you a boat", griffin: "The skies open after 'Legends Stir'" }[kind]);
     }
     const depth = -engine.groundAt(this.pos.x, this.pos.z, this.pos.y);
     if (kind === "boat" && depth < 0.8) return engine.say("Wade into deeper water to launch the boat");
     if (kind === "horse" && depth > 1) return engine.say("Your horse will not swim that far");
     this.setMount(kind);
+    if (kind === "pet" && engine.depthAt(this.pos.x, this.pos.z) > 1.5) this.beginPetFlight();
+  }
+
+  togglePetFlight() {
+    if (this.dead) return;
+    if (this.engine.dungeon) return this.engine.say("You cannot do that underground");
+    const previous = this.mount;
+    if (previous !== "pet") this.toggleMount("pet");
+    if (this.mount !== "pet") return;
+    if (previous !== "pet" && this.petFlight === "flying") return;
+    if (this.petFlight === "flying") {
+      this.petFlight = "landing";
+      this.petTakeoff = false;
+    } else this.beginPetFlight();
+  }
+
+  private beginPetFlight() {
+    if (this.mount !== "pet" || this.dead || this.engine.dungeon) return;
+    this.petFlight = "flying";
+    this.petTakeoff = true;
+    this.attack = null;
+    this.vel.y = Math.max(this.vel.y, 0);
+    this.onGround = false;
+    this.engine.audio.play("magic", 1.2, 0.35);
   }
 
   setMount(kind: Mount) {
     if (this.mountModel) { this.mountModel.root.removeFromParent(); disposeTree(this.mountModel.root); this.mountModel = null; }
     if (this.boat) { this.boat.removeFromParent(); this.boat.geometry.dispose(); this.boat = null; }
     this.mount = kind;
+    this.petFlight = "ground";
+    this.petTakeoff = false;
+    this.petBoosting = false;
+    this.petTrail = 0;
     this.attack = null;
     this.crouching = false;
     if (kind === "horse") this.mountModel = buildCreature({ plan: "quad", color: 0xa0673c, accent: 0x3a2418, eye: 0x221408, features: ["mane"], scale: 1.45 });
     if (kind === "griffin") this.mountModel = buildCreature({ plan: "flyer", color: 0xd9a441, accent: 0xfdf3df, eye: 0x2a1a10, features: [], scale: 1.7 });
+    if (kind === "pet") this.mountModel = buildCompanion();
     if (kind === "boat") {
       this.boat = new THREE.Mesh(merge([
         { geo: box(2, 0.5, 3.6), color: 0x8a5c34, pos: [0, 0, 0] },
@@ -351,7 +401,8 @@ export class Player {
       this.engine.scene.add(this.boat);
     }
     if (this.mountModel) this.engine.scene.add(this.mountModel.root);
-    this.engine.audio.play("jump", 0.7);
+    if (kind === "pet") this.place();
+    this.engine.audio.play(kind === "pet" ? "magic" : "jump", kind === "pet" ? 0.8 : 0.7, kind === "pet" ? 0.6 : 1);
   }
 
   attach(scene: THREE.Scene) {
@@ -363,8 +414,9 @@ export class Player {
   private moveInput() {
     const f = (this.pressed("forward") ? 1 : 0) - (this.pressed("back") ? 1 : 0);
     const s = (this.pressed("right") ? 1 : 0) - (this.pressed("left") ? 1 : 0);
-    const v = new THREE.Vector3(-Math.sin(this.camYaw) * f + Math.cos(this.camYaw) * s, 0, -Math.cos(this.camYaw) * f - Math.sin(this.camYaw) * s);
-    return v.lengthSq() ? v.normalize() : v;
+    const input = movementInput(s, -f, this.touchMove);
+    const forward = -input.y;
+    return new THREE.Vector3(-Math.sin(this.camYaw) * forward + Math.cos(this.camYaw) * input.x, 0, -Math.cos(this.camYaw) * forward - Math.sin(this.camYaw) * input.x);
   }
 
   /* ---------- simulation ---------- */
@@ -389,7 +441,7 @@ export class Player {
       this.dead -= dt;
       this.model.apply(locomotionPose("dead", this.clock, 0, null), dt, 7);
       if (this.dead <= 0) { this.dead = 0; engine.respawn(); }
-      this.place();
+      this.place(dt);
       return;
     }
     if (this.dot.time > 0) {
@@ -410,19 +462,27 @@ export class Player {
     const swimming = this.mount === "none" && depth > 1.35 && this.pos.y < -0.9 + (this.onGround ? 0.5 : 0);
     if (depth > 1.5 && this.mount === "horse") this.setMount("none");
     if (depth < 0.4 && this.mount === "boat") this.setMount("none");
-    this.blocking = this.mouseRight && this.mount === "none" && !swimming && this.onGround && !this.attack && this.dodge <= 0 && data.sp > 1;
-    if (!this.mouseRight) this.blockStarted = -10;
+    if (depth > 1.5 && this.mount === "pet" && this.petFlight === "ground") this.beginPetFlight();
+    const block = this.mouseRight || this.touchHeld.has("block");
+    this.blocking = block && this.mount === "none" && !swimming && this.onGround && !this.attack && this.dodge <= 0 && data.sp > 1;
+    if (!block) this.blockStarted = -10;
     else if (this.blocking && this.blockStarted < 0) this.blockStarted = this.clock;
 
-    let sprint = this.pressed("sprint") && moving && data.sp > 1 && !this.crouching && !this.blocking;
+    let sprint = this.pressed("sprint") && moving && (this.mount === "pet" || data.sp > 1) && !this.crouching && !this.blocking;
     let speed = (this.crouching ? 2.4 : sprint ? 9.6 : 6) * (stats.speed / 100) * (this.slow > 0 ? 0.6 : 1);
     if (this.mount === "horse") speed = sprint ? 19 : 12.5;
     if (this.mount === "boat") speed = sprint ? 17 : 11;
     if (this.mount === "griffin") speed = sprint ? 46 : 26;
+    if (this.mount === "pet") {
+      const mode = this.petFlight === "ground" ? PET_SPEEDS.ground : PET_SPEEDS.flight;
+      speed = sprint ? mode.boost : mode.normal;
+    }
     if (swimming) speed = sprint ? 5.2 : 3.4;
+    speed *= Math.min(1, move.length());
     if (this.blocking) speed = 2.2;
     if (this.attack) speed = this.weapon === "bow" || this.weapon === "staff" ? 2 : 1;
     if (this.busy > 0 || this.hurt > 0) speed = 0;
+    this.petBoosting = this.mount === "pet" && sprint && !this.attack && this.busy <= 0 && this.hurt <= 0;
 
     let climbing = false;
     if (this.mount === "none" && !swimming && moving && !this.attack && this.dodge <= 0) {
@@ -437,7 +497,7 @@ export class Player {
       }
     }
 
-    const accel = 1 - Math.exp(-dt * (this.onGround || this.mount !== "none" ? (this.mount === "horse" || this.mount === "boat" ? 3.5 : 12) : 3));
+    const accel = 1 - Math.exp(-dt * (this.onGround || this.mount !== "none" ? (this.mount === "horse" || this.mount === "boat" ? 3.5 : this.mount === "pet" ? 6 : 12) : 3));
     this.vel.x += (move.x * speed - this.vel.x) * accel;
     this.vel.z += (move.z * speed - this.vel.z) * accel;
 
@@ -461,19 +521,55 @@ export class Player {
     engine.resolve(this.pos, this.mount === "none" ? 0.4 : 1.1);
 
     const newGround = engine.groundAt(this.pos.x, this.pos.z, this.pos.y + (climbing ? 2.5 : 0.8));
+    const petDepth = this.mount === "pet" ? engine.depthAt(this.pos.x, this.pos.z) : 0;
+    if (this.mount === "pet" && this.petFlight === "ground" && petDepth > 1.5) this.beginPetFlight();
     this.underwater = false;
     if (this.mount === "griffin") {
-      const up = (this.keys.has(engine.settings.keys.jump) ? 1 : 0) - (this.pressed("dive") ? 1 : 0);
+      const up = (this.pressed("jump") ? 1 : 0) - (this.pressed("dive") ? 1 : 0);
       this.vel.y += (up * 16 - this.vel.y) * Math.min(1, dt * 4);
       this.pos.y = clamp(this.pos.y + this.vel.y * dt, Math.max(newGround, 0) + 0.2, 700);
       this.onGround = false;
+    } else if (this.mount === "pet" && this.petFlight !== "ground") {
+      const floor = Math.max(newGround, 0) + (petDepth > 1.5 ? 0.2 : 0);
+      const takeoffTarget = floor + PET_FLIGHT.takeoff;
+      const rise = this.pressed("jump"), dive = this.pressed("dive");
+      if (rise && this.petFlight === "landing") this.beginPetFlight();
+      let vertical = 0;
+      if (rise && !dive) {
+        vertical = PET_FLIGHT.rise;
+        if (this.pos.y >= floor + PET_FLIGHT.takeoff) this.petTakeoff = false;
+      } else if (dive && !rise) {
+        this.petTakeoff = false;
+        vertical = -PET_FLIGHT.descend;
+      } else if (this.petFlight === "landing") {
+        vertical = Math.max(-PET_FLIGHT.descend, (floor - this.pos.y) * 4);
+      } else if (this.petTakeoff) {
+        if (this.pos.y >= takeoffTarget - 0.08) {
+          if (this.pos.y <= takeoffTarget + 0.08) { this.pos.y = takeoffTarget; this.vel.y = 0; }
+          this.petTakeoff = false;
+        } else vertical = Math.min(PET_FLIGHT.rise, (takeoffTarget - this.pos.y) * 5);
+      }
+      this.vel.y += (vertical - this.vel.y) * Math.min(1, dt * 5);
+      let next = clamp(this.pos.y + this.vel.y * dt, floor, PET_FLIGHT.maxAltitude);
+      if (this.petTakeoff && !rise && !dive && this.pos.y < takeoffTarget && next >= takeoffTarget) {
+        next = takeoffTarget; this.vel.y = 0; this.petTakeoff = false;
+      }
+      if (next === floor || next === PET_FLIGHT.maxAltitude) this.vel.y = 0;
+      this.pos.y = next;
+      this.onGround = false;
+      if (this.pos.y <= floor + 0.08 && (this.petFlight === "landing" || dive && !rise)) {
+        this.pos.y = floor;
+        this.vel.y = 0;
+        if (petDepth <= 1.5) { this.petFlight = "ground"; this.onGround = true; }
+        else { this.petFlight = "flying"; this.petTakeoff = false; }
+      }
     } else if (this.mount === "boat") {
       this.pos.y = 0.15 + Math.sin(this.clock * 1.8) * 0.08;
       this.vel.y = 0;
       this.onGround = true;
     } else if (swimming) {
       const dive = this.pressed("dive");
-      const rise = this.keys.has(engine.settings.keys.jump);
+      const rise = this.pressed("jump");
       let y = this.pos.y + ((rise ? 3 : 0) - (dive ? 3 : 0)) * dt;
       if (!dive && !rise && y > -2.2) y += (-1.15 - y) * Math.min(1, dt * 4);
       this.pos.y = clamp(y, newGround, -1.05);
@@ -505,14 +601,19 @@ export class Player {
     }
 
     // resources
-    const exerting = (sprint && this.mount !== "griffin" && this.mount !== "boat") || climbing;
-    if (sprint && this.mount !== "griffin" && this.mount !== "boat") data.sp = Math.max(0, data.sp - (this.mount === "horse" ? 4 : 9) * dt);
+    const exerting = (sprint && this.mount !== "griffin" && this.mount !== "boat" && this.mount !== "pet") || climbing;
+    if (sprint && this.mount !== "griffin" && this.mount !== "boat" && this.mount !== "pet") data.sp = Math.max(0, data.sp - (this.mount === "horse" ? 4 : 9) * dt);
     if (swimming && this.underwater) data.sp = Math.max(0, data.sp - 2 * dt);
     if (!exerting && !this.attack && !this.blocking && this.dodge <= 0) data.sp = Math.min(stats.stamina, data.sp + (moving ? 18 : 30) * dt);
     data.mp = Math.min(stats.mana, data.mp + (1.6 + stats.mana * 0.008) * dt);
     const calm = !engine.inCombat;
     data.hp = Math.min(stats.health, data.hp + (calm ? stats.health * 0.012 : 0) * dt);
     if (sprint && moving && this.mount === "none") this.noise = Math.max(this.noise, 19);
+    this.petTrail -= dt;
+    if (this.petBoosting && this.petTrail <= 0) {
+      this.petTrail = 0.13;
+      engine.fx.burst(this.pos.clone().setY(this.pos.y + (this.petFlight === "ground" ? 0.18 : 0.65)), this.petFlight === "ground" ? 0xffd77a : 0x78eff3, 2, 1.4, 0, 0.35);
+    }
 
     const planar = Math.hypot(this.vel.x, this.vel.z);
     if (this.attack || this.dash > 0) { /* facing set on attack */ }
@@ -525,7 +626,7 @@ export class Player {
 
     // animation
     let state: Locomotion = "idle";
-    if (this.mount === "horse" || this.mount === "griffin") state = "ride";
+    if (this.mount === "horse" || this.mount === "griffin" || this.mount === "pet") state = "ride";
     else if (this.mount === "boat") state = "sit";
     else if (this.hurt > 0) state = "hurt";
     else if (this.dodge > 0) state = "dodge";
@@ -569,7 +670,7 @@ export class Player {
         this.resolveAttack(weapon);
       }
       if (t >= 1 || (a.queued && t > 0.72)) {
-        const again = a.queued || this.mouseLeft;
+        const again = a.queued || this.mouseLeft || this.touchHeld.has("attack");
         this.attack = null;
         this.comboWindow = 0.6;
         if (again) this.startAttack(false);
@@ -581,22 +682,24 @@ export class Player {
     }
     if (state !== "dodge" && Math.abs(this.model.joints.hips.rotation.x) > 4) this.model.joints.hips.rotation.x -= Math.PI * 2;
     this.model.flutter(this.clock, planar);
-    this.place();
+    this.place(dt);
   }
 
-  private place() {
+  private place(dt = 0.016) {
     const t = this.clock;
     const planar = Math.hypot(this.vel.x, this.vel.z);
     this.model.root.position.copy(this.pos);
     this.model.root.rotation.y = this.yaw;
     if (this.mountModel) {
       const flying = this.mount === "griffin";
+      const pet = this.mount === "pet", petFlying = pet && this.petFlight !== "ground";
       this.mountModel.root.position.copy(this.pos);
       this.mountModel.root.rotation.y = this.yaw;
       const airborne = flying && this.pos.y - this.engine.groundAt(this.pos.x, this.pos.z, this.pos.y) > 1;
-      this.phase += planar * 0.012;
-      this.mountModel.animate(planar > 0.5 || airborne ? "move" : flying ? "sleep" : "idle", t, this.phase * (flying ? 1 : 1.4), 0, 0.016);
-      this.model.root.position.y += flying ? (airborne ? 2.75 + Math.sin(t * 2.2) * 0.3 : 0.65) : 0.95 + Math.abs(Math.sin(this.phase * 1.4)) * 0.1 * Math.min(1, planar / 6);
+      this.phase += planar * (pet ? dt * 0.75 : 0.012);
+      const animation = pet ? petFlying ? "attack" : planar > 0.5 ? "move" : "idle" : planar > 0.5 || airborne ? "move" : flying ? "sleep" : "idle";
+      this.mountModel.animate(animation, t, this.phase * (flying ? 1 : 1.4), pet && this.petBoosting ? 1 : 0, dt);
+      this.model.root.position.y += pet ? 0.72 + (petFlying ? Math.sin(t * 2.4) * 0.05 : Math.abs(Math.sin(this.phase * 1.4)) * 0.08 * Math.min(1, planar / 6)) : flying ? (airborne ? 2.75 + Math.sin(t * 2.2) * 0.3 : 0.65) : 0.95 + Math.abs(Math.sin(this.phase * 1.4)) * 0.1 * Math.min(1, planar / 6);
     }
     if (this.boat) {
       this.boat.position.copy(this.pos);
@@ -606,9 +709,10 @@ export class Player {
   }
 
   updateCamera(camera: THREE.PerspectiveCamera, dt: number) {
-    const dist = this.camDistance * (this.mount === "griffin" ? 2 : this.mount === "none" ? 1 : 1.45);
+    const petFlying = this.mount === "pet" && this.petFlight !== "ground";
+    const dist = this.camDistance * (this.mount === "griffin" || petFlying ? 2 : this.mount === "none" ? 1 : 1.45);
     const focus = this.tmpA.copy(this.pos);
-    focus.y += this.mount === "griffin" ? 3 : this.mount === "horse" ? 2.4 : this.state === "swim" ? 1.1 : 1.6;
+    focus.y += this.mount === "griffin" ? 3 : this.mount === "horse" || this.mount === "pet" ? 2.4 : this.state === "swim" ? 1.1 : 1.6;
     const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
     const dir = this.tmpB.set(Math.sin(this.camYaw) * cp, sp, Math.cos(this.camYaw) * cp);
     // pull the camera in when terrain or dungeon walls get in the way
@@ -626,7 +730,7 @@ export class Player {
       camera.position.y += (Math.random() - 0.5) * this.shake;
     }
     camera.lookAt(focus);
-    const fov = 60 + (this.state === "sprint" || (this.mount !== "none" && Math.hypot(this.vel.x, this.vel.z) > 14) ? 7 : 0);
+    const fov = 60 + (this.state === "sprint" || (this.mount !== "none" && Math.hypot(this.vel.x, this.vel.z) > 14) ? 7 : 0) + (this.petBoosting ? 3 : 0);
     if (Math.abs(camera.fov - fov) > 0.1) {
       camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
       camera.updateProjectionMatrix();

@@ -1181,12 +1181,15 @@
         "R",
         "G",
         "B",
+        "P",
+        "V",
         "I",
         "M",
         "J",
         "K",
         "L",
-        "Esc"
+        "Esc",
+        "Touch"
       ],
       "featured": false,
       "status": "playable",

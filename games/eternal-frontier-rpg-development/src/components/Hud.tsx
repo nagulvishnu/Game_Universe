@@ -1,27 +1,38 @@
 "use client";
 import { useGame } from "@/game/store";
+import type { PanelId } from "@/game/store";
+import { keyLabel } from "@/game/input";
+import { TouchControls, useAutomaticTouch, useTouchControls } from "./TouchControls";
+import { UiIcon, type IconName } from "./UiIcons";
 
 const ICONS: Record<string, string> = { city: "🏰", village: "🏠", dungeon: "🕳️", landmark: "✦", boss: "💀", quest: "❗", marker: "📍" };
-const WEATHER: Record<string, string> = { sunny: "☀️ Clear", cloudy: "☁️ Cloudy", rain: "🌧️ Rain", storm: "⛈️ Storm", fog: "🌫️ Fog", snow: "❄️ Snow", windy: "🍃 Windy" };
+const WEATHER: Record<string, string> = { sunny: "Clear", cloudy: "Cloudy", rain: "Rain", storm: "Storm", fog: "Fog", snow: "Snow", windy: "Windy" };
+const WEATHER_ICONS: Record<string, string> = { sunny: "☀", cloudy: "☁", rain: "☂", storm: "ϟ", fog: "≋", snow: "❄", windy: "≈" };
+const NAV: { panel: PanelId; icon: IconName; label: string; key: string }[] = [
+  { panel: "inventory", icon: "inventory", label: "Bag", key: "I" }, { panel: "character", icon: "character", label: "Hero", key: "C" },
+  { panel: "map", icon: "map", label: "Map", key: "M" }, { panel: "journal", icon: "journal", label: "Quests", key: "J" },
+  { panel: "craft", icon: "craft", label: "Craft", key: "K" }, { panel: "bestiary", icon: "bestiary", label: "Bestiary", key: "L" },
+  { panel: "pause", icon: "pause", label: "Pause", key: "Esc" },
+];
 
-function Bar({ value, max, color, label, width }: { value: number; max: number; color: string; label: string; width: number }) {
+function Bar({ value, max, kind, label }: { value: number; max: number; kind: "hp" | "mp" | "sp"; label: string }) {
+  const percent = max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
-    <div className="relative h-4 overflow-hidden rounded-full border border-black/50 bg-black/55" style={{ width }}>
-      <div className={`h-full ${color} transition-[width] duration-150`} style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%` }} />
-      <span className="absolute inset-0 px-2 text-[10px] font-bold leading-4 drop-shadow">{label} {value}/{max}</span>
+    <div className={`ef-bar ef-bar--${kind}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
+      <div className="ef-bar-fill" style={{ width: `${percent}%` }} />
+      <span><b>{label}</b><span>{value}<i> / {max}</i></span></span>
     </div>
   );
 }
 
 export function Toasts() {
   const toasts = useGame((s) => s.toasts);
-  const tones = { info: "text-slate-100", good: "text-emerald-300", discover: "text-amber-200", level: "text-yellow-300", warn: "text-rose-300" };
   return (
-    <div className="pointer-events-none absolute left-4 top-4 z-30 flex w-72 max-w-[40vw] flex-col items-start gap-1.5">
+    <div className="ef-toasts" role="status" aria-live="polite" aria-relevant="additions">
       {toasts.map((t) => (
-        <div key={t.id} className="toast chip px-4 py-1.5">
-          <div className={`title-font font-bold ${tones[t.tone]} ${t.tone === "level" || t.tone === "discover" ? "text-lg" : "text-sm"}`}>{t.title}</div>
-          {t.text && <div className="text-xs text-slate-300">{t.text}</div>}
+        <div key={t.id} className={`toast ef-toast ef-toast--${t.tone}`}>
+          <span className="ef-toast-mark" aria-hidden="true">{t.tone === "warn" ? "!" : t.tone === "level" ? "✦" : t.tone === "discover" ? "◇" : t.tone === "good" ? "✓" : "•"}</span>
+          <div><div className="ef-toast-title">{t.title}</div>{t.text && <div className="ef-toast-text">{t.text}</div>}</div>
         </div>
       ))}
     </div>
@@ -31,128 +42,85 @@ export function Toasts() {
 export function Hud() {
   const hud = useGame((s) => s.hud);
   const dialogue = useGame((s) => s.dialogue);
+  const panel = useGame((s) => s.panel);
   const engine = useGame((s) => s.engine);
+  const keys = useGame((s) => s.settings.keys);
   const setPanel = useGame((s) => s.setPanel);
+  const touch = useTouchControls();
+  const automatic = useAutomaticTouch();
   if (!hud) return null;
   const rel = (b: number) => ((b - hud.heading + 540) % 360) - 180;
+  const marks = [...hud.compass.filter((m) => m.kind === "quest"), ...hud.compass.filter((m) => m.kind !== "quest")];
+  const petStatus = hud.underground ? "Unavailable underground" : hud.petMode === "flying" ? "Zephyr · Flying" : hud.petMode === "landing" ? "Zephyr · Landing" : hud.petMode === "ground" ? "Zephyr · Ground" : "Zephyr · Pet ready";
   return (
-    <div className="pointer-events-none absolute inset-0 z-10" data-testid="hud">
-      {hud.underwater && <div className="absolute inset-0 bg-cyan-800/35" />}
-      {hud.hp < hud.maxHp * 0.25 && <div className="absolute inset-0 shadow-[inset_0_0_120px_rgba(220,20,40,0.55)]" />}
+    <div className={`ef-hud ${touch || automatic ? "ef-hud--touch" : ""} ${dialogue ? "ef-hud--dialogue" : ""}`} data-testid="hud">
+      {hud.underwater && <div className="ef-underwater" />}
+      {hud.hp < hud.maxHp * 0.25 && <div className="ef-danger" />}
 
-      {/* compass */}
-      <div className="chip absolute left-1/2 top-3 h-12 w-[420px] max-w-[34vw] -translate-x-1/2 overflow-hidden">
-        {["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((d, i) => {
-          const r = rel(i * 45);
-          return Math.abs(r) < 90 ? (
-            <span key={d} className={`title-font absolute top-1 -translate-x-1/2 text-xs font-bold ${d === "N" ? "text-rose-300" : "text-slate-200"}`} style={{ left: `${50 + r / 1.8}%` }}>{d}</span>
-          ) : null;
-        })}
-        {hud.compass.map((m, i) => {
-          const r = rel(m.bearing);
-          const clamped = Math.max(-86, Math.min(86, r));
-          if (Math.abs(r) > 90 && m.kind !== "quest") return null;
-          return (
-            <span key={i} title={m.label} className="absolute bottom-0.5 -translate-x-1/2 text-center text-[10px] leading-tight" style={{ left: `${50 + clamped / 1.8}%` }}>
-              <span className="block text-sm leading-4">{ICONS[m.kind]}</span>
-              {m.distance > 999 ? `${(m.distance / 1000).toFixed(1)}km` : `${m.distance}m`}
-            </span>
-          );
-        })}
-        <span className="absolute left-1/2 top-0 h-2 w-px bg-amber-300" />
+      <section className="ef-vitals" aria-label="Player status">
+        <div className="ef-vitals-heading">
+          <span className="ef-level"><small>LV</small><b>{hud.level}</b></span>
+          <div><div className="ef-weapon" title={hud.weapon}>{hud.weapon}</div><div className="ef-gold"><UiIcon name="coin" size={13} />{hud.gold.toLocaleString()}</div></div>
+        </div>
+        <Bar label="HP" kind="hp" value={hud.hp} max={hud.maxHp} />
+        <Bar label="MP" kind="mp" value={hud.mp} max={hud.maxMp} />
+        <Bar label="SP" kind="sp" value={hud.sp} max={hud.maxSp} />
+        <div className="ef-xp" role="progressbar" aria-label="Experience" aria-valuemin={0} aria-valuemax={hud.xpNext} aria-valuenow={hud.xp} title={`XP ${hud.xp}/${hud.xpNext}`}><i style={{ width: `${Math.min(100, hud.xp / hud.xpNext * 100)}%` }} /></div>
+      </section>
+
+      <div className="ef-compass chip" aria-label="Compass">
+        <div className="ef-compass-directions">
+          {["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((d, i) => {
+            const r = rel(i * 45);
+            return Math.abs(r) < 90 ? <span key={d} className={d === "N" ? "ef-north" : ""} style={{ left: `${50 + r / 1.8}%` }}>{d}</span> : null;
+          })}
+        </div>
+        <div className="ef-compass-marks">
+          {marks.map((m, i) => {
+            const r = rel(m.bearing), clamped = Math.max(-86, Math.min(86, r));
+            if (Math.abs(r) > 90 && m.kind !== "quest") return null;
+            return <span key={`${m.label}-${i}`} title={m.label} aria-label={`${m.label}, ${m.distance} metres`} className={m.kind === "quest" ? "ef-compass-quest" : ""} style={{ left: `${50 + clamped / 1.8}%` }}><b>{ICONS[m.kind] ?? "•"}</b><small>{m.distance > 999 ? `${(m.distance / 1000).toFixed(1)}km` : `${m.distance}m`}</small></span>;
+          })}
+        </div>
+        <i className="ef-compass-center" />
       </div>
 
-      {/* vitals */}
-      <div className="absolute bottom-4 left-4 flex flex-col gap-1.5">
-        <div className="chip flex items-center gap-3 px-3 py-1.5">
-          <span className="title-font text-2xl font-black text-amber-300">Lv {hud.level}</span>
-          <span className="text-xs text-slate-300">🪙 {hud.gold}<br />{hud.weapon}</span>
+      <aside className="ef-location" aria-label="Location and quest">
+        <div className="ef-location-card chip">
+          <div className="ef-location-title"><UiIcon name="compass" size={19} /><b>{hud.place}</b></div>
+          <div className="ef-location-region">{hud.region}</div>
+          <div className="ef-location-weather"><span>{hud.time}</span><span><i>{WEATHER_ICONS[hud.weather] ?? "•"}</i> {WEATHER[hud.weather] ?? hud.weather}</span></div>
         </div>
-        <Bar label="HP" value={hud.hp} max={hud.maxHp} color="bg-gradient-to-r from-rose-700 to-rose-400" width={270} />
-        <Bar label="MP" value={hud.mp} max={hud.maxMp} color="bg-gradient-to-r from-sky-700 to-sky-400" width={230} />
-        <Bar label="SP" value={hud.sp} max={hud.maxSp} color="bg-gradient-to-r from-emerald-700 to-emerald-400" width={230} />
-        <div className="h-1.5 w-[270px] overflow-hidden rounded-full bg-black/55" title={`XP ${hud.xp}/${hud.xpNext}`}>
-          <div className="h-full bg-amber-300" style={{ width: `${(hud.xp / hud.xpNext) * 100}%` }} />
+        {hud.quest && <button type="button" className="ef-quest chip" aria-label="Open quest journal" title="Open quest journal" onClick={() => setPanel("journal")}><div><span>❗</span><b>{hud.quest.name}</b><UiIcon name="chevron" size={15} /></div><div className="ef-quest-objectives">{hud.quest.objectives.map((o) => <p key={o.text} className={o.done ? "ef-objective-done" : ""}>{o.done ? "✓" : "◆"} {o.text}</p>)}</div></button>}
+      </aside>
+
+      <section className={`ef-travel ${hud.petBoosting ? "ef-travel--boost" : ""}`} aria-label="Travel companion" data-testid="pet-hud">
+        <div className="ef-travel-status" aria-live="polite"><UiIcon name="pet" size={17} /><span>{petStatus}</span>{hud.petBoosting && <b data-testid="pet-boost">Boosting!</b>}</div>
+        <div className="ef-travel-actions">
+          <button type="button" className="chip" aria-label={hud.petMode ? "Dismount Pet" : "Summon Pet"} title={hud.underground ? "Unavailable underground" : `${hud.petMode ? "Dismount" : "Summon"} your pet (${keyLabel(keys.pet)})`} disabled={hud.underground || hud.dead} onClick={() => engine?.touchAction("pet")} data-testid="pet-summon"><UiIcon name="pet" size={16} /><span>{hud.petMode ? "Dismount" : "Summon Pet"}</span><kbd>{keyLabel(keys.pet)}</kbd></button>
+          <button type="button" className={`chip ${hud.petMode === "flying" ? "ef-travel-active" : ""}`} aria-label={hud.petMode === "flying" ? "Land Pet" : "Fly with Pet"} title={hud.underground ? "Unavailable underground" : `Fly or land with your pet (${keyLabel(keys.petFlight)})`} disabled={hud.underground || hud.dead} onClick={() => engine?.touchAction("petFlight")} data-testid="pet-flight"><UiIcon name="griffin" size={16} /><span>{hud.petMode === "flying" ? "Land" : "Fly"}</span><kbd>{keyLabel(keys.petFlight)}</kbd></button>
         </div>
+        <div className="ef-travel-hint">{hud.petMode === "flying" || hud.petMode === "landing" ? <><kbd>{keyLabel(keys.jump)}</kbd> rise · <kbd>{keyLabel(keys.dive)}</kbd> descend · <kbd>{keyLabel(keys.sprint)}</kbd> boost</> : <><kbd>{keyLabel(keys.sprint)}</kbd> boost on ground or in flight</>}</div>
+      </section>
+
+      <div className="ef-skills" aria-label="Skills">
+        {hud.skills.map((s, i) => <button key={s.id} type="button" className={`ef-skill chip ${s.unlocked ? "" : "ef-skill--locked"}`} title={s.unlocked ? s.name : `${s.name} (level ${s.level})`} aria-label={s.unlocked ? s.name : `${s.name}, unlocks at level ${s.level}`} disabled={!s.unlocked || s.ready < 1} onClick={() => engine?.player.useSkill(i)} data-testid={`skill-${i + 1}`}><span className="ef-skill-icon">{s.icon}</span>{s.unlocked && s.ready < 1 && <i className="ef-skill-cooldown" style={{ height: `${(1 - s.ready) * 100}%` }} />}<small>{i + 1}</small>{!s.unlocked && <b><UiIcon name="lock" size={10} /> {s.level}</b>}</button>)}
       </div>
 
-      {/* skills */}
-      <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-        {hud.skills.map((s, i) => (
-          <div key={s.id} className="chip relative flex h-14 w-14 items-center justify-center overflow-hidden text-2xl" title={s.unlocked ? s.name : `${s.name} (level ${s.level})`}>
-            <span className={s.unlocked ? "" : "opacity-25 grayscale"}>{s.icon}</span>
-            {s.unlocked && s.ready < 1 && <div className="absolute inset-x-0 top-0 bg-black/70" style={{ height: `${(1 - s.ready) * 100}%` }} />}
-            <span className="absolute left-1 top-0 text-[10px] font-bold text-amber-200">{i + 1}</span>
-            {!s.unlocked && <span className="absolute bottom-0 text-[9px] font-bold">Lv{s.level}</span>}
-          </div>
-        ))}
-      </div>
+      <nav className="ef-nav" aria-label="Game menu">
+        {NAV.map(({ panel: id, icon, label, key }) => <button key={id} type="button" className={`ef-nav-button chip ${panel === id ? "ef-nav-button--active" : ""}`} title={`${id} (${key})`} aria-label={id} onClick={() => setPanel(id)}><UiIcon name={icon} size={21} /><span>{label}</span><small>{key}</small></button>)}
+        <div className="ef-performance">{hud.fps} fps <i>·</i> {hud.mode}</div>
+      </nav>
 
-      {/* location & quest */}
-      <div className="absolute right-4 top-3 w-72 max-w-[30vw] text-right">
-        <div className="chip px-3 py-2">
-          <div className="title-font text-base font-bold text-amber-200">{hud.place}</div>
-          <div className="text-xs text-slate-300">{hud.region}</div>
-          <div className="text-xs text-slate-300">{hud.time} · {WEATHER[hud.weather]}</div>
-        </div>
-        {hud.quest && (
-          <div className="chip mt-2 px-3 py-2 text-left">
-            <div className="title-font text-sm font-bold text-amber-300">❗ {hud.quest.name}</div>
-            {hud.quest.objectives.map((o) => (
-              <div key={o.text} className={`text-xs ${o.done ? "text-emerald-300 line-through" : "text-slate-200"}`}>◆ {o.text}</div>
-            ))}
-          </div>
-        )}
-      </div>
+      {hud.boss ? <div className="ef-target ef-target--boss"><div><b>{hud.boss.name}</b><span>{hud.boss.title} · Phase {hud.boss.phase}</span></div><div className="ef-target-bar"><i style={{ width: `${Math.max(0, Math.min(100, hud.boss.hp / hud.boss.max * 100))}%` }} /></div></div> : hud.target ? <div className="ef-target"><div><b>Lv {hud.target.level} {hud.target.name}</b></div><div className="ef-target-bar"><i style={{ width: `${Math.max(0, Math.min(100, hud.target.hp / hud.target.max * 100))}%` }} /></div></div> : null}
 
-      <div className="pointer-events-auto absolute bottom-24 right-4 flex max-w-[220px] flex-wrap justify-end gap-1.5 xl:bottom-4 xl:max-w-none">
-        {([["inventory", "🎒", "I"], ["character", "🧝", "C"], ["map", "🗺️", "M"], ["journal", "📜", "J"], ["craft", "⚗️", "K"], ["bestiary", "🐾", "L"], ["pause", "⚙️", "Esc"]] as const).map(([panel, icon, key]) => (
-          <button key={panel} className="chip h-11 w-11 cursor-pointer text-lg hover:brightness-150" title={`${panel} (${key})`} aria-label={panel} onClick={() => setPanel(panel)}>
-            {icon}
-            <span className="block text-[8px] leading-none text-amber-200">{key}</span>
-          </button>
-        ))}
-        <div className="w-full text-right text-[10px] text-white/50">{hud.fps} fps · {hud.mode}</div>
-      </div>
+      {hud.prompt && !dialogue && <button type="button" className="ef-interact chip" data-testid="interact" onClick={() => engine?.interact()}><kbd>{touch ? <UiIcon name="interact" size={19} /> : "E"}</kbd><span>{hud.prompt}</span><UiIcon name="chevron" size={17} /></button>}
 
-      {hud.boss ? (
-        <div className="absolute left-1/2 top-[68px] w-[520px] max-w-[70vw] -translate-x-1/2 text-center">
-          <div className="title-font text-lg font-black text-rose-200 drop-shadow-[0_2px_4px_black]">{hud.boss.name} <span className="text-sm font-normal">· {hud.boss.title} · Phase {hud.boss.phase}</span></div>
-          <div className="h-3 overflow-hidden rounded-full border border-amber-300/60 bg-black/70">
-            <div className="h-full bg-gradient-to-r from-rose-800 via-rose-500 to-orange-400 transition-[width]" style={{ width: `${(hud.boss.hp / hud.boss.max) * 100}%` }} />
-          </div>
-        </div>
-      ) : hud.target ? (
-        <div className="absolute left-1/2 top-[68px] w-64 -translate-x-1/2 text-center">
-          <div className="text-xs font-bold drop-shadow-[0_1px_2px_black]">Lv {hud.target.level} {hud.target.name}</div>
-          <div className="h-2 overflow-hidden rounded-full bg-black/70"><div className="h-full bg-rose-500" style={{ width: `${(hud.target.hp / hud.target.max) * 100}%` }} /></div>
-        </div>
-      ) : null}
+      {touch && !dialogue && !panel && <TouchControls engine={engine} hud={hud} />}
 
-      {hud.prompt && !dialogue && (
-        <button className="chip pointer-events-auto absolute bottom-28 left-1/2 -translate-x-1/2 cursor-pointer px-4 py-2 text-sm font-bold" onClick={() => engine?.interact()}>
-          <kbd className="mr-2 rounded border border-amber-300/60 bg-amber-300/20 px-1.5">E</kbd>
-          {hud.prompt}
-        </button>
-      )}
+      {dialogue && <section className="frame ef-dialogue" data-testid="dialogue" aria-label={dialogue.name}><div className="ef-dialogue-title"><UiIcon name="journal" size={21} /><h2>{dialogue.name}</h2><button type="button" className="ef-dialogue-close" aria-label="Close dialogue" onClick={() => engine?.closeDialogue()}><UiIcon name="close" size={20} /></button></div><p>{dialogue.text}</p><div className="ef-dialogue-options">{dialogue.options.map((o) => <button key={o.label} type="button" className="btn" onClick={() => engine?.choose(o.action)}><span>▸</span>{o.label}</button>)}</div></section>}
 
-      {dialogue && (
-        <div className="frame pointer-events-auto absolute bottom-24 left-1/2 w-[620px] max-w-[94vw] -translate-x-1/2 p-5" data-testid="dialogue">
-          <div className="title-font mb-1 text-lg font-bold text-amber-300">{dialogue.name}</div>
-          <p className="mb-3 text-sm leading-relaxed">{dialogue.text}</p>
-          <div className="flex flex-col gap-1.5">
-            {dialogue.options.map((o) => (
-              <button key={o.label} className="btn text-left text-sm" onClick={() => engine?.choose(o.action)}>▸ {o.label}</button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {hud.dead && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-          <div className="title-font text-5xl font-black text-rose-300">You have fallen</div>
-        </div>
-      )}
+      {hud.dead && <div className="ef-death"><div><strong>You have fallen</strong><span>Returning to a waystone…</span></div></div>}
     </div>
   );
 }

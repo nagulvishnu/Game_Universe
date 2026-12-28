@@ -1,5 +1,5 @@
 /** IndexedDB persistence with 3 slots, a rolling backup per slot, versioning and recovery. */
-import { DEFAULT_KEYS, DEFAULT_SETTINGS, migrate, type GameData, type Settings } from "./rules";
+import { mergeSettings, migrate, type GameData, type Settings } from "./rules";
 
 const DB = "eternal-frontier";
 const STORE = "saves";
@@ -56,5 +56,5 @@ export async function saveSettings(settings: Settings) {
 
 export async function loadSettings(): Promise<Settings> {
   const raw = (await run("readonly", (s) => s.get("settings"))) as Partial<Settings> | undefined;
-  return { ...DEFAULT_SETTINGS, ...raw, keys: { ...DEFAULT_KEYS, ...raw?.keys } };
+  return mergeSettings(raw);
 }

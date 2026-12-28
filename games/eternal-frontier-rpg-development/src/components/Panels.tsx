@@ -3,6 +3,7 @@ import { useState } from "react";
 import { item, ITEMS, RARITY_COLOR, RECIPES, type Slot } from "@/game/data/items";
 import { BOSSES, SPECIES } from "@/game/data/species";
 import { QUESTS } from "@/game/data/quests";
+import { keyLabel } from "@/game/input";
 import { useGame, type PanelId } from "@/game/store";
 import * as rules from "@/game/systems/rules";
 import type { ItemStack, Settings } from "@/game/systems/rules";
@@ -61,8 +62,8 @@ function Inventory() {
   const def = stack ? item(stack.id) : null;
   const worn = def?.slot ? data.equipment[def.slot] : undefined;
   return (
-    <div className="grid grid-cols-[180px_1fr_220px] gap-4">
-      <div>
+    <div className="ef-inventory-grid">
+      <div className="ef-inventory-equipment">
         <h3 className="title-font mb-2 text-amber-300">Equipment</h3>
         {SLOTS.map((slot) => {
           const s = data.equipment[slot];
@@ -75,13 +76,13 @@ function Inventory() {
         })}
       </div>
       <div>
-        <div className="mb-2 flex items-center gap-1 text-xs">
+        <div className="ef-sort mb-2 flex flex-wrap items-center gap-1 text-xs">
           Sort:
           {(["type", "rarity", "name", "value"] as const).map((k) => (
             <button key={k} className={`btn text-xs ${sort === k ? "btn-gold" : ""}`} onClick={() => setSort(k)}>{k}</button>
           ))}
         </div>
-        <div className="scroll grid max-h-[55vh] grid-cols-2 content-start gap-1.5 pr-1">
+        <div className="scroll ef-inventory-list grid max-h-[55vh] grid-cols-2 content-start gap-1.5 pr-1">
           {list.map((s) => (
             <button key={s.uid} className={`btn text-left text-xs ${selected === s.uid ? "ring-2 ring-amber-300" : ""}`} onClick={() => setSelected(s.uid)}>
               {ICON[item(s.id).kind]} <ItemName stack={s} />
@@ -121,7 +122,7 @@ function Character() {
     ["Attack", d.attack], ["Defense", d.defense], ["Luck", d.luck], ["Critical chance", `${d.crit.toFixed(1)}%`], ["Critical damage", `${d.critDamage}%`], ["Movement speed", `${d.speed}%`],
   ];
   return (
-    <div className="grid grid-cols-3 gap-5">
+    <div className="ef-character-grid">
       <div>
         <h3 className="title-font mb-2 text-amber-300">Status</h3>
         {rows.map(([k, v]) => (
@@ -146,7 +147,8 @@ function Character() {
           </div>
         ))}
         <h3 className="title-font mb-1 mt-3 text-amber-300">Travel unlocked</h3>
-        <div className="text-sm">{data.world.unlocks.join(", ") || "On foot only, for now."}</div>
+        <div className="text-sm">Zephyr (pet): always available · run and fly</div>
+        <div className="text-xs text-slate-400">{data.world.unlocks.join(", ") || "Other mounts are earned through quests or services."}</div>
         <h3 className="title-font mb-1 mt-3 text-amber-300">Equipment bonuses</h3>
         {SLOTS.map((s) => data.equipment[s] && (
           <div key={s} className="text-xs"><ItemName stack={data.equipment[s]!} />: {Object.entries(rules.itemStats(data.equipment[s]!)).map(([k, v]) => `+${v} ${label(k)}`).join(", ")}</div>
@@ -161,7 +163,7 @@ function Journal() {
   const bump = useGame((s) => s.bump);
   const data = engine.data;
   return (
-    <div className="grid grid-cols-[2fr_1fr] gap-5">
+    <div className="ef-journal-grid">
       <div className="scroll max-h-[60vh] pr-2">
         <h3 className="title-font mb-2 text-amber-300">Active quests</h3>
         {!data.quests.active.length && <p className="text-sm text-slate-400">No active quests. Speak with Elder Maren in Hearthvale, or visit a guild board.</p>}
@@ -195,7 +197,7 @@ function Craft({ forge }: { forge: boolean }) {
   const engine = useEngine();
   const data = engine.data;
   return (
-    <div className="scroll grid max-h-[55vh] grid-cols-2 gap-2 pr-1">
+    <div className="scroll ef-craft-grid grid max-h-[55vh] grid-cols-2 gap-2 pr-1">
       {RECIPES.filter((r) => forge ? r.station === "forge" : true).map((r) => {
         const def = item(r.out);
         const error = rules.canCraft(data, r.id, forge);
@@ -230,14 +232,14 @@ function Shop({ smith }: { smith: boolean }) {
   const gear = [...Object.values(data.equipment), ...data.inventory].filter((s): s is ItemStack => !!s && !!item(s.id).slot && item(s.id).slot !== "accessory");
   return (
     <div>
-      <div className="mb-3 flex items-center gap-1.5">
+      <div className="ef-shop-tabs mb-3 flex flex-wrap items-center gap-1.5">
         {tabs.map((t) => <button key={t} className={`btn capitalize ${tab === t ? "btn-gold" : ""}`} onClick={() => setTab(t)}>{t}</button>)}
         {smith && <button className="btn" disabled={!rules.repairCost(data)} onClick={() => engine.action((d) => rules.repairAll(d))}>Repair all ({rules.repairCost(data)}g)</button>}
         <span className="ml-auto font-bold text-amber-300">🪙 {data.player.gold}</span>
       </div>
       {tab === "forge" && <Craft forge />}
       {tab !== "forge" && (
-        <div className="scroll grid max-h-[52vh] grid-cols-2 gap-2 pr-1">
+        <div className="scroll ef-shop-grid grid max-h-[52vh] grid-cols-2 gap-2 pr-1">
           {tab === "buy" && stock.map((id) => {
             const def = item(id);
             return (
@@ -277,7 +279,7 @@ function Bestiary() {
   return (
     <div>
       <div className="mb-2 text-sm text-slate-300">Recorded {seen} of {all.length} creatures</div>
-      <div className="scroll grid max-h-[58vh] grid-cols-3 gap-2 pr-1">
+      <div className="scroll ef-bestiary-grid grid max-h-[58vh] grid-cols-3 gap-2 pr-1">
         {all.map((s) => {
           const e = book[s.id];
           const boss = "title" in s;
@@ -307,28 +309,36 @@ export function SettingsView() {
     engine?.applySettings(next);
   };
   return (
-    <div className="grid grid-cols-[260px_1fr] gap-6">
+    <div className="ef-settings-grid">
       <div className="space-y-4 text-sm">
         <div>
           <div className="mb-1 text-amber-300">Graphics quality</div>
-          <div className="flex gap-1">
-            {(["low", "medium", "high", "ultra"] as const).map((q) => <button key={q} className={`btn capitalize ${settings.quality === q ? "btn-gold" : ""}`} onClick={() => update({ quality: q })}>{q}</button>)}
+          <div className="ef-quality-options flex flex-wrap gap-1">
+            {(["low", "medium", "high", "ultra"] as const).map((q) => <button key={q} className={`btn capitalize ${settings.quality === q ? "btn-gold" : ""}`} aria-pressed={settings.quality === q} onClick={() => update({ quality: q })}>{q}</button>)}
           </div>
         </div>
-        {([["volume", "Master volume", 0, 1], ["music", "Music", 0, 1], ["sensitivity", "Mouse sensitivity", 0.3, 2.5]] as const).map(([key, name, min, max]) => (
+        <div>
+          <div className="mb-1 text-amber-300">Touch controls</div>
+          <div className="ef-touch-options flex flex-wrap gap-1" aria-label="Touch controls preference">
+            {(["auto", "on", "off"] as const).map((mode) => <button key={mode} className={`btn capitalize ${settings.touchControls === mode ? "btn-gold" : ""}`} aria-label={`Touch controls ${mode}`} aria-pressed={settings.touchControls === mode} onClick={() => update({ touchControls: mode })}>{mode}</button>)}
+          </div>
+          <p className="mt-1 text-xs text-slate-400">Auto shows controls on touch devices or narrow screens.</p>
+        </div>
+        {([["volume", "Master volume", 0, 1], ["music", "Music", 0, 1], ["sensitivity", "Mouse sensitivity", 0.3, 2.5], ["touchSensitivity", "Touch look sensitivity", 0.3, 2.5]] as const).map(([key, name, min, max]) => (
           <label key={key} className="block">
             <span className="text-amber-300">{name}</span>
             <input type="range" className="w-full accent-amber-400" min={min} max={max} step={0.05} value={settings[key]} onChange={(e) => update({ [key]: Number(e.target.value) })} />
           </label>
         ))}
-        <p className="text-xs text-slate-400">Left click attack · Right click block/parry · Mouse wheel zoom</p>
+        <p className="text-xs text-slate-400">Mouse: left click to attack, right click to block/parry, wheel to zoom. Touch: drag to look, pinch to zoom.</p>
+        <p className="text-xs text-slate-400">Your pet is available from the start. Hold Sprint to boost on ground or in flight; while flying, use Jump to rise and Dive to descend.</p>
       </div>
       <div>
         <div className="mb-1 flex items-center justify-between text-sm text-amber-300">
           Key bindings
           <button className="btn text-xs" onClick={() => update({ keys: rules.DEFAULT_KEYS })}>Reset</button>
         </div>
-        <div className="scroll grid max-h-[50vh] grid-cols-2 gap-1 pr-1">
+        <div className="scroll ef-key-grid grid max-h-[50vh] grid-cols-2 gap-1 pr-1">
           {Object.entries(settings.keys).map(([action, code]) => (
             <button
               key={action}
@@ -348,8 +358,8 @@ export function SettingsView() {
                 setBinding(null);
               }}
             >
-              <span className="capitalize">{action}</span>
-              <span>{binding === action ? "press a key" : code.replace(/^(Key|Digit)/, "")}</span>
+              <span className="capitalize">{action === "pet" ? "Summon pet" : action === "petFlight" ? "Pet flight" : action}</span>
+              <span>{binding === action ? "press a key" : keyLabel(code)}</span>
             </button>
           ))}
         </div>
@@ -364,7 +374,7 @@ function Travel() {
   return (
     <div>
       <p className="mb-2 text-sm text-slate-300">Waystones you have attuned ({engine.data.world.waystones.length} of {LOCATIONS.filter((l) => l.kind === "city" || l.kind === "village").length}). Travel takes a little in-game time.</p>
-      <div className="scroll grid max-h-[55vh] grid-cols-3 gap-2">
+      <div className="scroll ef-travel-grid grid max-h-[55vh] grid-cols-3 gap-2">
         {engine.data.world.waystones.map((id) => {
           const l = LOCATION_BY_ID.get(id)!;
           return (
@@ -384,7 +394,7 @@ function Pause() {
   const setPanel = useGame((s) => s.setPanel);
   const slot = useGame((s) => s.slot);
   return (
-    <div className="mx-auto flex w-64 flex-col gap-2">
+    <div className="ef-pause-actions mx-auto flex w-64 max-w-full flex-col gap-2">
       <button className="btn btn-gold" onClick={() => setPanel(null)}>Resume</button>
       <button className="btn" onClick={() => void engine.save(false)}>Save now (slot {slot})</button>
       <button className="btn" onClick={() => setPanel("saves")}>Save to another slot</button>
@@ -407,7 +417,7 @@ function SaveTo() {
   const engine = useEngine();
   const slot = useGame((s) => s.slot);
   return (
-    <div className="mx-auto flex w-72 flex-col gap-2">
+    <div className="ef-pause-actions mx-auto flex w-72 max-w-full flex-col gap-2">
       {[1, 2, 3].map((n) => (
         <button key={n} className={`btn ${slot === n ? "btn-gold" : ""}`} onClick={() => { useGame.setState({ slot: n }); void engine.save(false); }}>
           Save into slot {n}{slot === n ? " (current)" : ""}
@@ -428,12 +438,9 @@ export function Panels() {
   const setPanel = useGame((s) => s.setPanel);
   if (!panel) return null;
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/45 p-4" onMouseDown={(e) => e.target === e.currentTarget && setPanel(null)}>
-      <section className={`frame scroll max-h-[94vh] w-full p-5 ${panel === "pause" || panel === "saves" ? "max-w-sm" : "max-w-4xl"}`} data-testid={`panel-${panel}`}>
-        <header className="mb-4 flex items-center justify-between border-b border-amber-300/30 pb-2">
-          <h2 className="title-font text-2xl font-black text-amber-300">{TITLES[panel]}</h2>
-          <button className="btn" onClick={() => setPanel(null)} aria-label="Close">✕</button>
-        </header>
+    <div className="ef-panel-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setPanel(null)}>
+      <section className={`frame scroll ef-panel ${panel === "pause" || panel === "saves" ? "ef-panel--small" : ""}`} data-testid={`panel-${panel}`} role="dialog" aria-modal="true" aria-label={TITLES[panel]}>
+        <header className="ef-panel-header"><div><span>ETERNAL FRONTIER</span><h2 className="title-font">{TITLES[panel]}</h2></div><button type="button" className="btn" onClick={() => setPanel(null)} aria-label="Close">✕</button></header>
         {panel === "inventory" && <Inventory />}
         {panel === "character" && <Character />}
         {panel === "map" && <WorldMap />}

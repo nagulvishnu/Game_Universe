@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
 import type { Engine } from "./engine";
+import type { PetFlight } from "./entities/companion";
 import { DEFAULT_SETTINGS, type Settings } from "./systems/rules";
 
 export type PanelId = "inventory" | "character" | "map" | "journal" | "craft" | "shop" | "smith" | "bestiary" | "settings" | "travel" | "pause" | "saves";
@@ -19,7 +20,11 @@ export interface Hud {
   target: { name: string; level: number; hp: number; max: number } | null;
   skills: { id: string; icon: string; name: string; ready: number; unlocked: boolean; level: number }[];
   mode: string;
+  petMode: PetFlight | null;
+  petBoosting: boolean;
+  underground: boolean;
   weapon: string;
+  potions: number;
   dead: boolean;
   underwater: boolean;
   fps: number;
