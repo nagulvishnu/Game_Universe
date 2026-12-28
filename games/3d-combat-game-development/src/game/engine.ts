@@ -5,11 +5,16 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { sfx } from "./audio";
-import { SKILLS, UPGRADES, WEAPONS } from "./data";
-import type { EnemyKind, HudState, Upgrade } from "./data";
+import { ABILITIES, absorbDamage, siphonHealing } from "./abilities";
+import { CHARACTERS, UPGRADES, WEAPONS, characterFor, getSkills } from "./data";
+import type { CharacterId, Contract, ContractEvent, EnemyIndicator, EnemyKind, HudState, SkillId, SurgeMarker, SurgeState, Upgrade, WeaponId } from "./data";
 import { FX, disposeObject } from "./fx";
+import { chooseCharacter, chooseWeapon, readLoadout, writeLoadout } from "./loadout";
 import { buildArena, makeEnemy, makePlayer, makeWeapon } from "./models";
 import type { Arena, EnemyModel, PlayerModel } from "./models";
+import { advanceContract, availableUpgrades, getBlessings, pickUpgrades, wavePlan } from "./progression";
+import { mergeRecords, readRecords, writeRecords } from "./records";
+import { SURGE, createSurge, hasSurge, stepSurge, surgeEnemies } from "./surge";
 
 const R = 24;
 const TAU = Math.PI * 2;
@@ -125,12 +130,14 @@ export class Game {
   private keys = new Set<string>();
   private mouse = new THREE.Vector2();
   private aim = new THREE.Vector3(0, 0, 5);
+  private mouseMoved = false;
   private attackHeld = false;
   private touchMove = new THREE.Vector2();
-  private touch = false;
+  private touch = window.matchMedia("(pointer: coarse)").matches;
   private buffer: { type: "attack" | "secondary"; t: number } | null = null;
 
   private phase: HudState["phase"] = "menu";
+  private loadout = readLoadout();
   private pos = new THREE.Vector3();
   private facing = 0;
   private hp = 100;
@@ -143,8 +150,11 @@ export class Game {
   private bestCombo = 0;
   private step = 0;
   private stepReset = 0;
-  private cds = [0, 0, 0, 0];
+  private cds = [0, 0, 0, 0, 0, 0, 0];
   private secCds = [0, 0, 0, 0, 0];
+  private shield = 0;
+  private shieldTime = 0;
+  private shieldVisual: THREE.Group | null = null;
   private dashes = 2;
   private maxDashes = 2;
   private dashRecharge = 0;
@@ -178,6 +188,15 @@ export class Game {
   private score = 0;
   private kills = 0;
   private choices: Upgrade[] = [];
+  private upgradeCounts: Record<string, number> = {};
+  private rerolls = 0;
+  private contract: Contract | null = null;
+  private contractTargets = new Set<Enemy>();
+  private surge: SurgeState | null = null;
+  private surgeVisual: { root: THREE.Group; core: THREE.Mesh; rings: THREE.Mesh[] } | null = null;
+  private surgeBuff = 0;
+  private record = readRecords();
+  private newBest = false;
   private banner: HudState["banner"] = null;
   private bannerId = 0;
 
@@ -209,7 +228,7 @@ export class Game {
 
     this.arena = buildArena(this.scene, R);
     this.fx = new FX(this.scene, overlay);
-    this.player = makePlayer();
+    this.player = makePlayer(this.loadout.character);
     this.scene.add(this.player.root);
     for (const w of WEAPONS) {
       const m = makeWeapon(w.id);
@@ -220,7 +239,7 @@ export class Game {
     this.offDagger = makeWeapon("daggers");
     this.offDagger.visible = false;
     this.player.handL.add(this.offDagger);
-    this.equip(0, true);
+    this.reset();
 
     this.reticle = new THREE.Group();
     const rm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false });
@@ -270,13 +289,16 @@ export class Game {
 
   start() {
     sfx.unlock();
+    if (this.phase === "playing" || this.phase === "paused" || this.phase === "upgrade") this.saveRun();
     this.reset();
+    this.mouseMoved = false;
     this.phase = "playing";
     this.nextWave();
     this.emit();
   }
 
   toMenu() {
+    if (this.phase === "playing" || this.phase === "paused" || this.phase === "upgrade") this.saveRun();
     this.reset();
     this.phase = "menu";
     this.emit();
@@ -287,11 +309,14 @@ export class Game {
     else if (this.phase === "paused") this.phase = "playing";
     this.attackHeld = false;
     this.keys.clear();
+    this.touchMove.set(0, 0);
     this.emit();
   }
 
   chooseUpgrade(id: string) {
     if (this.phase !== "upgrade") return;
+    const upgrade = this.choices.find((u) => u.id === id);
+    if (!upgrade || (this.upgradeCounts[id] ?? 0) >= upgrade.maxStacks) return;
     switch (id) {
       case "power": this.power *= 1.2; break;
       case "vigor": this.maxHp += 30; this.hp = this.maxHp; break;
@@ -304,7 +329,23 @@ export class Game {
       case "dash": this.maxDashes += 1; this.dashes = this.maxDashes; break;
       case "boom": this.volatile = true; break;
     }
+    this.upgradeCounts[id] = (this.upgradeCounts[id] ?? 0) + 1;
     sfx.pickup();
+    this.skipUpgrade();
+  }
+
+  rerollUpgrades() {
+    if (this.phase !== "upgrade" || this.rerolls <= 0) return;
+    this.rerolls--;
+    this.choices = pickUpgrades(UPGRADES, this.upgradeCounts, this.choices);
+    sfx.swap();
+    this.emit();
+  }
+
+  skipUpgrade() {
+    if (this.phase !== "upgrade") return;
+    this.choices = [];
+    this.rerolls = 0;
     this.phase = "playing";
     this.nextWave();
     this.emit();
@@ -315,7 +356,7 @@ export class Game {
     this.touchMove.set(x, y);
   }
 
-  press(cmd: "attackDown" | "attackUp" | "secondary" | "dodge" | "cycle" | "whirl" | "frost" | "meteor" | "ult") {
+  press(cmd: "attackDown" | "attackUp" | "secondary" | "dodge" | "cycle" | SkillId) {
     this.touch = true;
     sfx.unlock();
     if (cmd === "attackUp") this.attackHeld = false;
@@ -326,11 +367,41 @@ export class Game {
     } else if (cmd === "secondary") this.buffer = { type: "secondary", t: 0.25 };
     else if (cmd === "dodge") this.dodge();
     else if (cmd === "cycle") this.equip((this.weapon + 1) % WEAPONS.length);
-    else if (cmd !== "attackUp") this.useSkill(SKILLS.findIndex((s) => s.id === cmd));
+    else if (cmd !== "attackUp") this.useSkill(getSkills(this.loadout.character).findIndex((s) => s.id === cmd));
+  }
+
+  cast(i: number) {
+    sfx.unlock();
+    this.useSkill(i);
+  }
+
+  castSecondary() {
+    sfx.unlock();
+    if (this.phase === "playing") this.buffer = { type: "secondary", t: 0.25 };
+  }
+
+  selectCharacter(id: CharacterId) {
+    if (this.phase !== "menu" || !CHARACTERS.some((c) => c.id === id)) return;
+    this.loadout = chooseCharacter(id, this.loadout);
+    writeLoadout(this.loadout);
+    sfx.unlock();
+    sfx.swap();
+    this.reset();
+    this.emit();
+  }
+
+  selectStarterWeapon(id: WeaponId) {
+    if (this.phase !== "menu" || !WEAPONS.some((w) => w.id === id)) return;
+    this.loadout = chooseWeapon(id, this.loadout);
+    writeLoadout(this.loadout);
+    sfx.unlock();
+    sfx.swap();
+    this.equip(WEAPONS.findIndex((w) => w.id === this.loadout.weapon), true);
+    this.emit();
   }
 
   selectWeapon(i: number) {
-    if (this.phase === "playing") this.equip(i);
+    if (this.phase === "playing" && i >= 0 && i < WEAPONS.length) this.equip(i);
   }
 
   dispose() {
@@ -348,7 +419,7 @@ export class Game {
   // ───────────────────────── setup ─────────────────────────
 
   private bindInput() {
-    const on = <K extends keyof WindowEventMap>(t: EventTarget, type: K, fn: (e: WindowEventMap[K]) => void, o?: AddEventListenerOptions) => {
+    const on = <K extends keyof (WindowEventMap & DocumentEventMap)>(t: EventTarget, type: K, fn: (e: (WindowEventMap & DocumentEventMap)[K]) => void, o?: AddEventListenerOptions) => {
       t.addEventListener(type, fn as EventListener, o);
       this.cleanup.push(() => t.removeEventListener(type, fn as EventListener, o));
     };
@@ -359,7 +430,13 @@ export class Game {
       if (e.repeat) return;
       sfx.unlock();
       if (e.code === "Escape" || e.code === "KeyP") return this.togglePause();
-      if (e.code === "KeyM") sfx.setMuted(!sfx.muted);
+      if (e.code === "KeyM") { sfx.setMuted(!sfx.muted); this.emit(); }
+      if (this.phase === "upgrade") {
+        const choice = ["Digit1", "Digit2", "Digit3"].indexOf(e.code);
+        if (choice >= 0 && this.choices[choice]) this.chooseUpgrade(this.choices[choice].id);
+        if (e.code === "KeyR") this.rerollUpgrades();
+        return;
+      }
       if (this.phase !== "playing") return;
       this.keys.add(e.code);
       const digit = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5"].indexOf(e.code);
@@ -369,6 +446,9 @@ export class Game {
       if (e.code === "KeyE") this.useSkill(1);
       if (e.code === "KeyR") this.useSkill(2);
       if (e.code === "KeyF") this.useSkill(3);
+      if (e.code === "KeyZ") this.useSkill(4);
+      if (e.code === "KeyX") this.useSkill(5);
+      if (e.code === "KeyC") this.useSkill(6);
       if (e.code === "KeyJ") this.buffer = { type: "attack", t: 0.25 };
       if (e.code === "KeyK" || e.code === "ShiftLeft") this.buffer = { type: "secondary", t: 0.25 };
     });
@@ -376,7 +456,9 @@ export class Game {
 
     const setMouse = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
       this.mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      this.mouseMoved = true;
     };
     on(window, "pointermove", (e) => {
       if (e.pointerType === "mouse") {
@@ -398,6 +480,7 @@ export class Game {
     on(window, "pointerup", (e) => {
       if (e.pointerType === "mouse" && e.button === 0) this.attackHeld = false;
     });
+    on(window, "pointercancel", () => { this.attackHeld = false; this.touchMove.set(0, 0); });
     on(this.container, "contextmenu", (e) => e.preventDefault());
     let wheelAt = 0;
     on(el, "wheel", (e) => {
@@ -406,11 +489,14 @@ export class Game {
       wheelAt = performance.now();
       this.equip((this.weapon + (e.deltaY > 0 ? 1 : WEAPONS.length - 1)) % WEAPONS.length);
     }, { passive: false });
-    on(window, "blur", () => {
+    const pauseOnFocusLoss = () => {
       this.keys.clear();
       this.attackHeld = false;
+      this.touchMove.set(0, 0);
       if (this.phase === "playing") this.togglePause();
-    });
+    };
+    on(window, "blur", pauseOnFocusLoss);
+    on(document, "visibilitychange", () => { if (document.hidden) pauseOnFocusLoss(); });
   }
 
   private resize() {
@@ -432,25 +518,46 @@ export class Game {
     this.timers = [];
     this.queue = [];
     this.pos.set(0, 0, 0);
-    this.hp = this.maxHp = 100;
+    const character = characterFor(this.loadout.character);
+    this.hp = this.maxHp = character.hp;
     this.rage = 0;
     this.action = null;
     this.combo = this.bestCombo = this.comboTimer = 0;
-    this.cds = [0, 0, 0, 0];
-    this.secCds = [0, 0, 0, 0, 0];
-    this.dashes = this.maxDashes = 2;
-    this.dashT = this.invuln = this.whirlT = this.ultT = this.slowT = this.hitstop = 0;
+    this.cds = getSkills(character.id).map(() => 0);
+    this.secCds = WEAPONS.map(() => 0);
+    this.shield = this.shieldTime = 0;
+    this.clearShield();
+    this.dashes = this.maxDashes = character.dashes;
+    this.dashRecharge = this.dashT = this.invuln = this.whirlT = this.ultT = this.slowT = this.hitstop = 0;
+    this.perfectUsed = false;
+    this.stepReset = 0;
     this.leap = null;
     this.buffer = null;
     this.attackHeld = false;
     this.keys.clear();
-    this.power = this.moveMul = this.atkSpeed = this.cdMul = this.rageMul = 1;
+    this.touchMove.set(0, 0);
+    this.power = character.damage;
+    this.moveMul = character.speed;
+    this.cdMul = character.cooldown;
+    this.atkSpeed = this.rageMul = 1;
     this.leech = 0;
-    this.critChance = 0.1;
+    this.critChance = character.crit;
     this.volatile = false;
     this.wave = this.score = this.kills = this.clearTimer = 0;
+    this.spawnTimer = 0;
+    this.choices = [];
+    this.upgradeCounts = {};
+    this.rerolls = 0;
+    this.contract = null;
+    this.contractTargets.clear();
+    this.clearSurge();
+    this.surgeBuff = 0;
+    this.newBest = false;
+    this.banner = null;
+    this.facing = 0;
     this.player.root.rotation.set(0, 0, 0);
-    this.equip(0, true);
+    this.player.appearance(character.id);
+    this.equip(WEAPONS.findIndex((w) => w.id === this.loadout.weapon), true);
   }
 
   private removeObj(o: THREE.Object3D) {
@@ -464,6 +571,27 @@ export class Game {
 
   private say(text: string, sub = "") {
     this.banner = { text, sub, id: ++this.bannerId };
+  }
+
+  private saveRun() {
+    if (this.score <= 0 && this.wave <= 0 && this.bestCombo <= 0) return;
+    const result = mergeRecords(this.record, { score: this.score, wave: this.wave, combo: this.bestCombo });
+    this.record = result.record;
+    this.newBest ||= result.newBest;
+    writeRecords(this.record);
+  }
+
+  private contractEvent(event: ContractEvent, amount = 1) {
+    const next = advanceContract(this.contract, event, amount);
+    if (next === this.contract) return;
+    this.contract = next;
+    if (next?.status === "complete") {
+      this.score += next.reward;
+      this.rage = Math.min(100, this.rage + next.rage);
+      sfx.pickup();
+      this.fx.number(this.pos, `CONTRACT +${next.reward}`, "#ffd23f", 1.4);
+      this.fx.ring(this.pos, 4, 0xffd23f, 0.5);
+    }
   }
 
   private equip(i: number, silent = false) {
@@ -502,6 +630,7 @@ export class Game {
     if (this.phase === "playing" && dt > 0) {
       this.updateTimers(dt);
       this.updatePlayer(dt);
+      this.updateSurge(dt);
       this.updateEnemies(dt);
       this.updateProjectiles(dt);
       this.updatePickups(dt);
@@ -538,8 +667,13 @@ export class Game {
       maxHp: this.maxHp,
       rage: this.rage,
       weapon: this.weapon,
+      character: this.loadout.character,
+      starterWeapon: this.loadout.weapon,
+      shield: this.shield,
+      shieldMax: this.loadout.character === "kael" ? ABILITIES.shield.amount : 0,
+      shieldTime: this.shieldTime,
       skillCd: [...this.cds],
-      skillMax: SKILLS.map((s) => s.cd * this.cdMul),
+      skillMax: getSkills(this.loadout.character).map((s) => s.cd * this.cdMul),
       secondaryCd: this.secCds[this.weapon],
       secondaryMax: WEAPONS[this.weapon].secondaryCd * this.cdMul,
       dashes: this.dashes,
@@ -553,8 +687,44 @@ export class Game {
       bestCombo: this.bestCombo,
       boss: boss ? { hp: boss.hp, max: boss.max } : null,
       choices: this.choices,
+      blessings: getBlessings(UPGRADES, this.upgradeCounts),
+      rerolls: this.rerolls,
+      contract: this.contract,
+      indicators: this.phase === "playing" ? this.enemyIndicators() : [],
+      surge: this.surge,
+      surgeMarker: this.phase === "playing" ? this.surgeMarker() : null,
+      surgeBuff: this.surgeBuff,
+      record: this.record,
+      newBest: this.newBest,
       banner: this.banner,
     });
+  }
+
+  private enemyIndicators(): EnemyIndicator[] {
+    const out: EnemyIndicator[] = [];
+    const seen = new Set<string>();
+    for (const e of this.enemies) {
+      if (e.state === "spawn" || e.dead) continue;
+      const p = e.pos.clone().setY(1).project(this.camera);
+      if (p.z < -1 || p.z > 1 || Math.abs(p.x) <= 0.83 && Math.abs(p.y) <= 0.72) continue;
+      const x = clamp(p.x, -0.9, 0.9);
+      const y = clamp(p.y, -0.75, 0.75);
+      const key = `${Math.round(x * 10)},${Math.round(y * 10)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ x: (x + 1) * 50, y: (1 - y) * 50, angle: Math.atan2(-p.y, p.x) * 180 / Math.PI, kind: e.kind });
+      if (out.length === 8) break;
+    }
+    return out;
+  }
+
+  private surgeMarker(): SurgeMarker | null {
+    if (this.surge?.phase !== "active") return null;
+    const p = new THREE.Vector3(this.surge.x, 1, this.surge.z).project(this.camera);
+    if (p.z < -1 || p.z > 1 || Math.abs(p.x) <= 0.82 && Math.abs(p.y) <= 0.7) return null;
+    const x = clamp(p.x, -0.88, 0.88);
+    const y = clamp(p.y, -0.72, 0.72);
+    return { x: (x + 1) * 50, y: (1 - y) * 50, angle: Math.atan2(-p.y, p.x) * 180 / Math.PI };
   }
 
   private updateCamera(real: number) {
@@ -582,7 +752,7 @@ export class Game {
   }
 
   private updateAim() {
-    if (this.touch) {
+    if (this.touch || !this.mouseMoved) {
       const e = this.nearest(this.pos, 16);
       if (e) this.aim.copy(e.pos);
       else this.aim.copy(this.pos).addScaledVector(dirOf(this.facing), 6);
@@ -633,10 +803,19 @@ export class Game {
   }
 
   private updatePlayer(dt: number) {
-    for (let i = 0; i < 4; i++) this.cds[i] = Math.max(0, this.cds[i] - dt);
-    for (let i = 0; i < 5; i++) this.secCds[i] = Math.max(0, this.secCds[i] - dt);
+    for (let i = 0; i < this.cds.length; i++) this.cds[i] = Math.max(0, this.cds[i] - dt);
+    for (let i = 0; i < this.secCds.length; i++) this.secCds[i] = Math.max(0, this.secCds[i] - dt);
+    if (this.shieldTime > 0) {
+      this.shieldTime = Math.max(0, this.shieldTime - dt);
+      if (this.shieldTime <= 0 || this.shield <= 0) this.clearShield();
+      else if (this.shieldVisual) {
+        this.shieldVisual.position.copy(this.pos).setY(1.1);
+        this.shieldVisual.rotation.y += dt * 0.7;
+      }
+    }
     this.invuln = Math.max(0, this.invuln - dt);
     this.ultT = Math.max(0, this.ultT - dt);
+    this.surgeBuff = Math.max(0, this.surgeBuff - dt);
     this.stepReset -= dt;
     if (this.stepReset <= 0) this.step = 0;
     if (this.comboTimer > 0) {
@@ -673,7 +852,7 @@ export class Game {
       }
     } else {
       const slow = this.action ? this.action.move : this.whirlT > 0 ? 0.95 : 1;
-      this.pos.addScaledVector(move, 8 * this.moveMul * slow * dt);
+      this.pos.addScaledVector(move, 8 * this.moveMul * (this.surgeBuff > 0 ? SURGE.speed : 1) * slow * dt);
     }
     this.clampArena(this.pos, 0.6);
 
@@ -1084,12 +1263,13 @@ export class Game {
   }
 
   private useSkill(i: number) {
-    const s = SKILLS[i];
+    const s = getSkills(this.loadout.character)[i];
     if (!s || this.phase !== "playing" || this.leap || this.ultT > 0) return;
     if (s.id === "ult") {
       if (this.rage < 100) return;
       this.rage = 0;
       this.ultimate();
+      this.emit();
       return;
     }
     if (this.cds[i] > 0) return;
@@ -1127,8 +1307,143 @@ export class Game {
         if (e.state !== "spawn" && flatDist(e.pos, c) < 8.5 + e.radius) this.freeze(e, e.kind === "boss" ? 1.2 : 3);
       }
       this.areaHit(c, 8.5, 30, { stop: 0.1, color: 0x88ddff });
-    } else {
+    } else if (s.id === "meteor") {
       this.meteor();
+    } else if (s.id === "pulse") {
+      this.riftPulse();
+    } else if (s.id === "siphon") {
+      this.soulSiphon();
+    } else if (s.id === "signature") {
+      if (this.loadout.character === "kael") this.aegis();
+      else if (this.loadout.character === "nyx") this.shadowClone();
+      else this.solarFlare();
+    }
+    this.emit();
+  }
+
+  private clearShield() {
+    this.shield = this.shieldTime = 0;
+    if (this.shieldVisual) this.removeObj(this.shieldVisual);
+    this.shieldVisual = null;
+  }
+
+  private riftPulse() {
+    const c = this.pos.clone();
+    this.say("RIFT PULSE", "escape the swarm");
+    this.invuln = Math.max(this.invuln, ABILITIES.pulse.invuln);
+    sfx.rift();
+    this.fx.ring(c, 7, 0x66eeff, 0.5);
+    this.fx.ring(c, 4.5, 0xffffff, 0.35);
+    this.fx.sphere(c.clone().setY(0.8), 5.5, 0x4488ff, 0.35);
+    this.fx.burst(c.clone().setY(1), 0x88eeff, { count: 62, speed: 16, size: 0.16, gravity: 2 });
+    this.fx.light(c, 0x66eeff, 55, 0.4);
+    this.fx.shake(0.28);
+    this.areaHit(c, ABILITIES.pulse.radius, ABILITIES.pulse.damage, { knock: 24, stun: 0.75, stop: 0.06, color: 0x66eeff });
+  }
+
+  private soulSiphon() {
+    const c = this.pos.clone();
+    this.say("SOUL SIPHON", "steal their strength");
+    sfx.rift();
+    this.fx.ring(c, 8, 0xd48bff, 0.55);
+    this.fx.ring(c, 5, 0x6e39bb, 0.45);
+    this.fx.sphere(c.clone().setY(0.8), 6, 0x8e42cc, 0.3);
+    const targets = this.enemies.filter((e) => e.state !== "spawn" && !e.dead && flatDist(e.pos, c) <= ABILITIES.siphon.radius + e.radius);
+    for (const e of targets.slice(0, 8)) {
+      const to = e.pos.clone().setY(1.2);
+      this.fx.lightning(to, c.clone().setY(1.3), 0xd48bff);
+      this.fx.burst(to, 0xba66ff, { count: 13, speed: 6, gravity: -2 });
+    }
+    const hits = this.areaHit(c, ABILITIES.siphon.radius, ABILITIES.siphon.damage, { knock: 3, color: 0xd48bff });
+    if (hits) {
+      const heal = siphonHealing(hits, this.hp, this.maxHp);
+      if (heal > 0) {
+        this.hp += heal;
+        this.fx.number(c, `+${Math.ceil(heal)} HP`, "#c89bff", 1.3);
+        sfx.pickup();
+      }
+    }
+  }
+
+  private aegis() {
+    const c = this.pos.clone();
+    this.say("AEGIS FIELD", "35 damage absorbed · 6 seconds");
+    this.clearShield();
+    this.shield = ABILITIES.shield.amount;
+    this.shieldTime = ABILITIES.shield.duration;
+    const root = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 1), new THREE.MeshBasicMaterial({ color: 0x77ddff, wireframe: true, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.32, 48), new THREE.MeshBasicMaterial({ color: 0x77ddff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -0.95;
+    root.add(shell, ring);
+    root.position.copy(c).setY(1.1);
+    this.scene.add(root);
+    this.shieldVisual = root;
+    sfx.rift();
+    this.fx.ring(c, 4.5, 0x77ddff, 0.45);
+    this.fx.burst(c.clone().setY(1), 0x77ddff, { count: 34, speed: 8, gravity: 0 });
+    this.areaHit(c, ABILITIES.shield.radius, ABILITIES.shield.damage, { knock: 10, stun: 0.4, color: 0x77ddff });
+  }
+
+  private shadowEcho(at: THREE.Vector3, facing: number, color = 0xd58bff) {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+    const part = (w: number, h: number, d: number, x: number, y: number, z = 0) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      group.add(m);
+    };
+    part(0.6, 0.75, 0.35, 0, 1.15);
+    part(0.42, 0.42, 0.38, 0, 1.8);
+    part(0.19, 0.66, 0.24, -0.18, 0.45);
+    part(0.19, 0.66, 0.24, 0.18, 0.45);
+    part(0.18, 0.65, 0.2, -0.43, 1.2, 0.15);
+    part(0.18, 0.65, 0.2, 0.43, 1.2, 0.15);
+    group.position.copy(at).setY(0.1);
+    group.rotation.y = facing;
+    this.fx.add(group, 0.6, (k) => {
+      mat.opacity = (1 - k) * 0.75;
+      group.position.y = 0.1 + Math.sin(k * Math.PI) * 0.28;
+    });
+  }
+
+  private shadowClone() {
+    this.faceAim();
+    const c = this.pos.clone();
+    const d = dirOf(this.facing);
+    const side = new THREE.Vector3(d.z, 0, -d.x);
+    this.say("SHADOW CLONE", "two echoes, one target");
+    this.invuln = Math.max(this.invuln, 0.4);
+    sfx.dash();
+    for (const sign of [-1, 1]) {
+      const at = c.clone().addScaledVector(side, 2.8 * sign).addScaledVector(d, 2.2);
+      this.clampArena(at, 1);
+      this.shadowEcho(at, this.facing);
+      this.fx.ring(at, 3.4, 0xd58bff, 0.35);
+      this.fx.slash(at.clone().setY(1), this.facing, 3.3, 3.1, 0xd58bff, sign, 0.3, sign * 0.25);
+      this.areaHit(at, ABILITIES.shadow.radius, ABILITIES.shadow.damage, { knock: 7, stun: 0.55, color: 0xd58bff });
+    }
+  }
+
+  private solarFlare() {
+    this.faceAim();
+    const c = this.pos.clone();
+    const d = dirOf(this.facing);
+    this.say("SOLAR FLARE", "three chained explosions");
+    sfx.fire();
+    for (let i = 0; i < 3; i++) {
+      const at = c.clone().addScaledVector(d, 3.2 + i * 3.1);
+      this.clampArena(at, 1);
+      this.fx.ring(at, 3, 0xff9e46, 0.35 + i * 0.12);
+      this.after(i * 0.19, () => {
+        sfx.explosion();
+        this.fx.sphere(at.clone().setY(0.8), 3, 0xffa348, 0.32);
+        this.fx.ring(at, 4.5, 0xffcc66, 0.4);
+        this.fx.burst(at.clone().setY(0.8), 0xff8b3e, { count: 32, speed: 12, size: 0.17 });
+        this.fx.light(at, 0xff8b3e, 42, 0.3);
+        this.areaHit(at, ABILITIES.flare.radius, ABILITIES.flare.damage, { knock: 11, color: 0xff9e46 });
+      });
     }
   }
 
@@ -1233,11 +1548,13 @@ export class Game {
 
   private ultimate() {
     sfx.ultimate();
-    this.say("BLADE STORM", "ultimate unleashed");
+    this.say(characterFor(this.loadout.character).ultimate.name.toUpperCase(), "ultimate unleashed");
     this.ultT = 3;
     this.invuln = 3.4;
     this.slowT = 2.6;
     this.slowScale = 0.55;
+    if (this.loadout.character === "nyx") { this.eclipse(); return; }
+    if (this.loadout.character === "solara") { this.supernova(); return; }
     this.fx.screenFlash(0xffdd66, 0.6);
     this.fx.pillar(this.pos, 1.5, 0xffdd66, 0.9, 20);
     this.fx.ring(this.pos, 14, 0xffdd66, 0.8);
@@ -1265,6 +1582,50 @@ export class Game {
     });
   }
 
+  private eclipse() {
+    const c = this.pos.clone();
+    this.fx.screenFlash(0x9e57ff, 0.5);
+    this.fx.sphere(c.clone().setY(1), 11, 0x6426ad, 0.65);
+    this.fx.ring(c, 15, 0xd58bff, 0.7);
+    for (let i = 0; i < 18; i++) {
+      this.after(0.15 + i * 0.07, () => {
+        const targets = this.enemies.filter((e) => e.state !== "spawn" && !e.dead);
+        const at = targets.length ? targets[i % targets.length].pos.clone() : c.clone().add(new THREE.Vector3(rand(-9, 9), 0, rand(-9, 9)));
+        this.shadowEcho(at, this.facing);
+        this.fx.slash(at.clone().setY(1), this.facing + i, 3.7, 3.5, 0xd58bff, i % 2 ? -1 : 1, 0.28);
+        this.fx.burst(at.clone().setY(1), 0xd58bff, { count: 15, speed: 8 });
+        this.areaHit(at, 3.3, 35, { knock: 4, stun: 0.4, color: 0xd58bff });
+      });
+    }
+    this.after(1.65, () => {
+      sfx.explosion();
+      this.fx.ring(c, 20, 0xffffff, 0.65);
+      this.fx.ring(c, 16, 0xd58bff, 0.7);
+      this.fx.burst(c.clone().setY(1), 0xd58bff, { count: 100, speed: 25, size: 0.2 });
+      this.fx.shake(0.85);
+      this.areaHit(c, 17, 95, { knock: 20, stop: 0.15, color: 0xd58bff });
+    });
+  }
+
+  private supernova() {
+    const c = this.pos.clone();
+    this.fx.screenFlash(0xff8e44, 0.65);
+    this.fx.pillar(c, 2, 0xffb54f, 0.8, 20);
+    for (let i = 0; i < 3; i++) {
+      this.after(0.2 + i * 0.55, () => {
+        const radius = [7, 13, 20][i];
+        sfx.explosion();
+        this.fx.ring(c, radius, i === 2 ? 0xffffff : 0xffb54f, 0.6);
+        this.fx.ring(c, radius * 0.8, 0xff6e36, 0.5);
+        this.fx.sphere(c.clone().setY(1), radius * 0.75, 0xff8e44, 0.38);
+        this.fx.burst(c.clone().setY(1), 0xffa348, { count: 65 + i * 20, speed: 19 + i * 3, size: 0.18 });
+        this.fx.light(c, 0xff8e44, 75, 0.5);
+        this.fx.shake(0.3 + i * 0.2);
+        this.areaHit(c, radius, [60, 75, 100][i], { knock: 12 + i * 5, stop: i === 2 ? 0.12 : 0.04, color: 0xffa348 });
+      });
+    }
+  }
+
   private hurtPlayer(dmg: number, from: THREE.Vector3) {
     if (this.phase !== "playing") return;
     if (this.invuln > 0) {
@@ -1274,18 +1635,31 @@ export class Game {
         this.slowScale = 0.3;
         this.rage = Math.min(100, this.rage + 15);
         this.dashes = Math.min(this.maxDashes, this.dashes + 1);
+        this.contractEvent("perfect");
         sfx.perfect();
         this.fx.number(this.pos, "PERFECT!", "#7ff6ff", 1.6);
         this.fx.ring(this.pos, 5, 0x7ff6ff, 0.6);
       }
       return;
     }
-    this.hp -= dmg;
+    const incoming = dmg * characterFor(this.loadout.character).reduction;
+    const absorbed = absorbDamage(this.shield, incoming);
+    const blocked = absorbed.blocked;
+    if (blocked > 0) {
+      this.shield = absorbed.shield;
+      this.fx.number(this.pos, `-${Math.ceil(blocked)} SHIELD`, "#77ddff", 1.15);
+      this.fx.ring(this.pos, 2.2, 0x77ddff, 0.3);
+      if (this.shield <= 0) this.clearShield();
+    }
+    const remaining = absorbed.remaining;
+    if (remaining <= 0) { this.invuln = 0.3; return; }
+    this.hp -= remaining;
     this.invuln = 0.45;
     this.combo = 0;
     this.comboTimer = 0;
+    this.contractEvent("hurt");
     sfx.hurt();
-    this.fx.number(this.pos, `-${Math.round(dmg)}`, "#ff4455", 1.3);
+    this.fx.number(this.pos, `-${Math.round(remaining)}`, "#ff4455", 1.3);
     this.fx.burst(this.pos.clone().setY(1.3), 0xff2233, { count: 16 });
     this.fx.screenFlash(0xff0022, 0.4);
     this.fx.shake(0.45);
@@ -1300,11 +1674,13 @@ export class Game {
     this.hp = 0;
     this.phase = "dead";
     this.attackHeld = false;
+    this.saveRun();
     this.slowT = 2;
     this.slowScale = 0.3;
     sfx.gameOver();
-    this.fx.chunks(this.pos.clone().setY(1), 0x2f4f9e, 30, 0.3, 10);
-    this.fx.burst(this.pos.clone().setY(1), 0x66eeff, { count: 60, speed: 12 });
+    const c = characterFor(this.loadout.character);
+    this.fx.chunks(this.pos.clone().setY(1), c.armor, 30, 0.3, 10);
+    this.fx.burst(this.pos.clone().setY(1), c.visor, { count: 60, speed: 12 });
     this.player.root.rotation.x = -Math.PI / 2;
     this.player.root.position.y = 0.3;
     this.emit();
@@ -1424,23 +1800,112 @@ export class Game {
 
   private nextWave() {
     this.wave++;
-    const w = this.wave;
-    const q: EnemyKind[] = [];
-    const boss = w % 5 === 0;
-    const n = boss ? 6 + w : 5 + Math.floor(w * 2.4);
-    for (let i = 0; i < n; i++) {
-      const r = Math.random();
-      if (w >= 3 && r < 0.1 + Math.min(0.1, w * 0.008)) q.push("brute");
-      else if (w >= 2 && r < 0.38) q.push("mage");
-      else if (r < 0.65) q.push("runner");
-      else q.push("grunt");
-    }
-    if (boss) q.unshift("boss");
-    this.queue = q;
+    const plan = wavePlan(this.wave);
+    const boss = this.wave % 5 === 0;
+    this.queue = plan.enemies;
+    this.contract = plan.contract;
+    this.contractTargets.clear();
+    this.clearSurge();
+    if (hasSurge(this.wave)) this.surge = createSurge(this.pos, R);
     this.spawnTimer = 0.8;
     this.clearTimer = 0;
     sfx.wave();
-    this.say(boss ? "BOSS WAVE" : `WAVE ${w}`, boss ? "The Crimson Warlord awakens" : "Slay them all");
+    this.say(boss ? "BOSS WAVE" : `WAVE ${this.wave}`, boss ? "The Crimson Warlord awakens" : `${plan.name} · Slay them all`);
+  }
+
+  private clearSurge() {
+    this.removeSurgeVisual();
+    this.surge = null;
+  }
+
+  private removeSurgeVisual() {
+    if (this.surgeVisual) this.removeObj(this.surgeVisual.root);
+    this.surgeVisual = null;
+  }
+
+  private openSurge() {
+    if (!this.surge) return;
+    const root = new THREE.Group();
+    root.position.set(this.surge.x, 0, this.surge.z);
+    const disk = new THREE.Mesh(new THREE.CircleGeometry(SURGE.radius, 48), new THREE.MeshBasicMaterial({ color: 0x5522aa, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+    disk.rotation.x = -Math.PI / 2;
+    disk.position.y = 0.08;
+    const ground = new THREE.Mesh(new THREE.RingGeometry(SURGE.radius - 0.2, SURGE.radius, 64), new THREE.MeshBasicMaterial({ color: 0xaa77ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0.1;
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: 0x88ddff, emissive: 0x6633ff, emissiveIntensity: 2.5, metalness: 0.3, roughness: 0.2 }));
+    core.position.y = 1.5;
+    const rings = [0x88ddff, 0xc184ff].map((color, i) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15 + i * 0.25, 0.065, 8, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+      ring.position.y = 1.5;
+      ring.rotation.x = i ? 0.6 : -0.6;
+      return ring;
+    });
+    root.add(disk, ground, core, ...rings);
+    this.scene.add(root);
+    this.surgeVisual = { root, core, rings };
+    const p = new THREE.Vector3(this.surge.x, 0, this.surge.z);
+    this.fx.ring(p, 5, 0xaa77ff, 0.7);
+    this.fx.pillar(p, 1.8, 0x8844ff, 0.7, 8);
+    this.fx.light(p, 0x8844ff, 55, 0.7);
+    sfx.rift();
+    this.say("RIFT SURGE", "Stand in the ring to seal it");
+  }
+
+  private updateSurge(dt: number) {
+    if (!this.surge) return;
+    const result = stepSurge(this.surge, dt, this.pos);
+    this.surge = result.state;
+    if (result.event === "opened") this.openSurge();
+    if (result.event === "sealed" && this.surge) {
+      const p = new THREE.Vector3(this.surge.x, 0, this.surge.z);
+      this.removeSurgeVisual();
+      this.score += SURGE.reward;
+      this.rage = Math.min(100, this.rage + SURGE.rage);
+      this.hp = Math.min(this.maxHp, this.hp + SURGE.heal);
+      this.surgeBuff = SURGE.buff;
+      this.fx.ring(p, 7, 0x77eeff, 0.65);
+      this.fx.pillar(p, 2.5, 0x77eeff, 0.7, 11);
+      this.fx.burst(p.clone().setY(1.3), 0x77eeff, { count: 65, speed: 13, size: 0.18, life: 0.7 });
+      this.fx.light(p, 0x77eeff, 80, 0.6);
+      this.fx.number(this.pos, `RIFT +${SURGE.reward}`, "#8ff5ff", 1.4);
+      sfx.pickup();
+      this.say("RIFT SEALED", "Overdrive: +30% damage · +15% speed");
+    } else if (result.event === "erupted" && this.surge) {
+      const p = new THREE.Vector3(this.surge.x, 0, this.surge.z);
+      const kinds = surgeEnemies(this.wave);
+      const cap = Math.min(24, 9 + this.wave);
+      this.removeSurgeVisual();
+      for (let i = 0; i < kinds.length; i++) {
+        const a = i / kinds.length * TAU;
+        const at = p.clone().add(new THREE.Vector3(Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2));
+        if (this.enemies.length < cap) this.spawn(kinds[i], at);
+        else this.queue.push(kinds[i]);
+      }
+      this.clearTimer = 0;
+      this.fx.ring(p, 7, 0xff4466, 0.65);
+      this.fx.pillar(p, 2.5, 0xff4466, 0.65, 10);
+      this.fx.burst(p.clone().setY(1), 0xff4466, { count: 70, speed: 14, size: 0.18, life: 0.7 });
+      this.fx.light(p, 0xff4466, 75, 0.6);
+      this.fx.shake(0.3);
+      sfx.explosion();
+      this.say("RIFT ERUPTED", "Reinforcements incoming");
+    }
+    if (this.surge?.phase === "done") this.clearSurge();
+    if (this.surge?.phase === "active" && this.surgeVisual) {
+      const v = this.surgeVisual;
+      const progress = this.surge.charge / SURGE.charge;
+      v.core.position.y = 1.5 + Math.sin(this.time * 3) * 0.2;
+      v.core.rotation.set(this.time * 0.6, this.time * 1.2, 0);
+      v.core.scale.setScalar(0.8 + progress * 0.6);
+      v.rings[0].rotation.y = this.time * 1.4;
+      v.rings[1].rotation.y = -this.time * 1.1;
+      if (Math.random() < dt * 16) {
+        const a = rand(0, TAU);
+        const p = new THREE.Vector3(this.surge.x + Math.cos(a) * 2.8, rand(0.3, 2), this.surge.z + Math.sin(a) * 2.8);
+        this.fx.mote(p, progress > 0 ? 0x88ddff : 0xc184ff, 0.16, 0.6, 1.2);
+      }
+    }
   }
 
   private updateWaves(dt: number) {
@@ -1454,11 +1919,14 @@ export class Game {
     if (!this.queue.length && !this.enemies.length) {
       this.clearTimer += dt;
       if (this.clearTimer > 1.6) {
+        this.contractEvent("clear");
+        this.clearSurge();
         this.phase = "upgrade";
         this.attackHeld = false;
         this.keys.clear();
-        const pool = UPGRADES.filter((u) => !(u.id === "boom" && this.volatile));
-        this.choices = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+        this.touchMove.set(0, 0);
+        this.choices = pickUpgrades(UPGRADES, this.upgradeCounts);
+        this.rerolls = availableUpgrades(UPGRADES, this.upgradeCounts).length > this.choices.length ? 1 : 0;
         this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.25);
         this.projectiles.forEach((p) => this.removeObj(p.mesh));
         this.projectiles = [];
@@ -1467,9 +1935,12 @@ export class Game {
     }
   }
 
-  private spawn(kind: EnemyKind) {
+  private spawn(kind: EnemyKind, at?: THREE.Vector3) {
     const pos = new THREE.Vector3();
-    for (let i = 0; i < 12; i++) {
+    if (at) {
+      pos.copy(at).setY(0);
+      this.clampArena(pos, 1.5);
+    } else for (let i = 0; i < 12; i++) {
       const a = rand(0, TAU);
       const d = rand(8, R - 3);
       pos.set(Math.cos(a) * d, 0, Math.sin(a) * d);
@@ -1523,6 +1994,10 @@ export class Game {
 
   private freeze(e: Enemy, dur: number) {
     e.frozen = dur;
+    if (!this.contractTargets.has(e)) {
+      this.contractTargets.add(e);
+      this.contractEvent("freeze");
+    }
     if (e.state === "windup" || e.state === "charge") this.interrupt(e);
     if (!e.ice) {
       e.ice = new THREE.Mesh(
@@ -1545,7 +2020,7 @@ export class Game {
   private damageEnemy(e: Enemy, base: number, o: HitOpts = {}) {
     if (e.dead) return;
     const crit = !o.quiet && Math.random() < this.critChance + (o.crit ?? 0);
-    const dmg = base * this.power * rand(0.9, 1.1) * (crit ? 1.9 : 1) * (e.frozen > 0 ? 1.3 : 1);
+    const dmg = base * this.power * (this.surgeBuff > 0 ? SURGE.damage : 1) * rand(0.9, 1.1) * (crit ? 1.9 : 1) * (e.frozen > 0 ? 1.3 : 1);
     const dealt = Math.min(e.hp, dmg);
     e.hp -= dmg;
     e.flash = 0.1;
@@ -1569,6 +2044,7 @@ export class Game {
       this.combo++;
       this.comboTimer = 3;
       this.bestCombo = Math.max(this.bestCombo, this.combo);
+      this.contractEvent("hit", this.combo);
     }
     if (o.stop) this.hitstop = Math.max(this.hitstop, o.stop * (crit ? 1.3 : 1));
     if (crit) this.fx.shake(0.1);
@@ -1583,6 +2059,9 @@ export class Game {
     if (i >= 0) this.enemies.splice(i, 1);
     this.removeEnemy(e);
     this.kills++;
+    this.contractEvent("kill");
+    if (e.kind === "brute") this.contractEvent("brute");
+    if (e.kind === "boss") this.contractEvent("boss");
     const value = { grunt: 100, runner: 90, brute: 300, mage: 150, boss: 3000 }[e.kind];
     this.score += Math.round(value * (1 + Math.min(this.combo, 100) * 0.02));
     const p = e.pos.clone().setY(1);
