@@ -134,6 +134,11 @@ class Sfx {
   pickup() {
     this.tone("sine", 600, 1200, 0.12, 0.25);
   }
+  rift() {
+    this.tone("sine", 120, 420, 0.55, 0.3);
+    this.tone("triangle", 840, 420, 0.35, 0.15, 0.08);
+    this.noise(0.3, 0.22, "bandpass", 500, 2400, 0, 3);
+  }
   swap() {
     this.tone("triangle", 300, 700, 0.08, 0.2);
     this.noise(0.06, 0.2, "highpass", 4000, 4000);

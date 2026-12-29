@@ -4,6 +4,7 @@ import { useGame } from "@/game/store";
 import { newGame, migrate, type GameData } from "@/game/systems/rules";
 import { deleteSlot, listSlots, loadSlot, saveSlot, type SlotInfo } from "@/game/systems/save";
 import { SettingsView } from "./Panels";
+import { UiIcon } from "./UiIcons";
 
 export function MainMenu() {
   const engine = useGame((s) => s.engine);
@@ -25,7 +26,6 @@ export function MainMenu() {
     if (!engine) return;
     engine.audio.unlock();
     useGame.setState({ screen: "loading", slot });
-    // give the loading screen a frame before the burst of world generation
     setTimeout(() => {
       engine.start(data);
       const deadline = Date.now() + 8000;
@@ -50,89 +50,38 @@ export function MainMenu() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+  const back = () => { setView("main"); setConfirm(null); };
 
   return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-b from-[#0b0d1c]/30 via-transparent to-[#0b0d1c]/80 p-4">
-      <h1 className="title-font bg-gradient-to-b from-[#fff6d5] via-[#ffd27a] to-[#b9772a] bg-clip-text text-center text-5xl font-black text-transparent drop-shadow-[0_6px_16px_rgba(0,0,0,0.6)] sm:text-7xl">
-        ETERNAL FRONTIER
-      </h1>
-      <p className="title-font mb-8 mt-1 text-center text-sm tracking-[0.35em] text-white drop-shadow-[0_2px_6px_black]">A WORLD THAT WAITS TO BE WALKED</p>
+    <div className="ef-menu" data-testid="main-menu">
+      <div className="ef-menu-content">
+        <header className="ef-brand">
+          <div className="ef-brand-mark" aria-hidden="true"><i /><UiIcon name="compass" size={30} /><i /></div>
+          <p className="ef-eyebrow">An open-world fantasy adventure</p>
+          <h1 className="title-font">ETERNAL FRONTIER</h1>
+          <p className="ef-tagline title-font">A WORLD THAT WAITS TO BE WALKED</p>
+        </header>
 
-      {view === "main" && (
-        <div className="flex w-64 flex-col gap-2.5">
-          <button className="btn btn-gold py-2 text-lg" disabled={!latest || !engine} onClick={() => latest && resume(latest.slot)}>Continue</button>
-          <button className="btn py-2 text-lg" disabled={!engine} onClick={() => setView("new")}>New Game</button>
-          <button className="btn py-2" onClick={() => { refresh(); setView("saves"); }}>Save Management</button>
-          <button className="btn py-2" onClick={() => setView("settings")}>Settings</button>
-          {latest && <p className="text-center text-xs text-white/80">{latest.data!.name} · Lv {latest.data!.player.level} · slot {latest.slot}</p>}
-        </div>
-      )}
+        {view === "main" && <div className="ef-menu-actions">
+          <button type="button" className={`ef-menu-button ${latest ? "ef-menu-button--primary" : ""}`} disabled={!latest || !engine} onClick={() => latest && resume(latest.slot)}><UiIcon name="play" size={22} /><span>Continue</span><UiIcon name="chevron" size={18} /></button>
+          <button type="button" className={`ef-menu-button ${!latest ? "ef-menu-button--primary" : ""}`} disabled={!engine} onClick={() => setView("new")}><UiIcon name="new" size={22} /><span>New Game</span><UiIcon name="chevron" size={18} /></button>
+          <button type="button" className="ef-menu-button" onClick={() => { refresh(); setView("saves"); }}><UiIcon name="save" size={21} /><span>Save Management</span><UiIcon name="chevron" size={18} /></button>
+          <button type="button" className="ef-menu-button" onClick={() => setView("settings")}><UiIcon name="settings" size={21} /><span>Settings</span><UiIcon name="chevron" size={18} /></button>
+          <div className="ef-menu-save">{latest ? <><span className="ef-menu-save-dot" />{latest.data!.name} <i>·</i> Lv {latest.data!.player.level} <i>·</i> Slot {latest.slot}</> : <><span className="ef-menu-save-dot" />Your next adventure starts here.</>}</div>
+        </div>}
 
-      {(view === "new" || view === "saves") && (
-        <div className="frame w-[560px] max-w-full p-5">
-          <h2 className="title-font mb-3 text-xl font-bold text-amber-300">{view === "new" ? "Begin a new journey" : "Save Management"}</h2>
-          {view === "new" && (
-            <label className="mb-3 block text-sm">
-              Adventurer&apos;s name
-              <input className="ml-2 rounded border border-amber-300/40 bg-black/40 px-2 py-1" value={name} maxLength={18} onChange={(e) => setName(e.target.value)} />
-            </label>
-          )}
-          {slots.map(({ slot, data }) => (
-            <div key={slot} className="chip mb-2 flex items-center gap-2 p-3">
-              <div className="flex-1 text-sm">
-                <b>Slot {slot}</b>
-                <div className="text-xs text-slate-300">{data ? `${data.name} · Lv ${data.player.level} · ${Math.floor(data.playTime / 60)} min · ${new Date(data.savedAt).toLocaleString()}` : "Empty"}</div>
-              </div>
-              {view === "new" ? (
-                <button
-                  className="btn btn-gold text-sm"
-                  onClick={() => {
-                    if (data && confirm !== `new${slot}`) return setConfirm(`new${slot}`);
-                    begin(slot, newGame(name.trim() || "Adventurer"));
-                  }}
-                >
-                  {confirm === `new${slot}` ? "Overwrite?" : "Start here"}
-                </button>
-              ) : (
-                <>
-                  {data && <button className="btn btn-gold text-xs" onClick={() => resume(slot)}>Load</button>}
-                  {data && <button className="btn text-xs" onClick={() => exportSave(data)}>Export</button>}
-                  <button className="btn text-xs" onClick={() => { importSlot.current = slot; file.current?.click(); }}>Import</button>
-                  {data && (
-                    <button className="btn text-xs" onClick={async () => { if (confirm !== `del${slot}`) return setConfirm(`del${slot}`); await deleteSlot(slot); setConfirm(null); refresh(); }}>
-                      {confirm === `del${slot}` ? "Sure?" : "Delete"}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          ))}
-          <input
-            ref={file}
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (!f) return;
-              let data: GameData | null = null;
-              try { data = migrate(JSON.parse(await f.text())); } catch { data = null; }
-              if (!data) return useGame.getState().toast("Import failed", "That is not a valid save file.", "warn");
-              await saveSlot(importSlot.current, data);
-              refresh();
-            }}
-          />
-          <button className="btn mt-1" onClick={() => { setView("main"); setConfirm(null); }}>Back</button>
-        </div>
-      )}
+        {(view === "new" || view === "saves") && <section className="frame ef-menu-panel" aria-label={view === "new" ? "Begin a new journey" : "Save Management"}>
+          <header className="ef-menu-panel-heading"><div><span>YOUR JOURNEY</span><h2 className="title-font">{view === "new" ? "Begin a new journey" : "Save Management"}</h2></div><button type="button" className="ef-back" aria-label="Back" onClick={back}><UiIcon name="back" size={22} /></button></header>
+          {view === "new" && <label className="ef-name-label">Adventurer&apos;s name<input value={name} maxLength={18} onChange={(e) => setName(e.target.value)} placeholder="Adventurer" /></label>}
+          <div className="ef-save-slots">{slots.map(({ slot, data }) => <div key={slot} className="ef-save-row chip"><div className="ef-save-number">{String(slot).padStart(2, "0")}</div><div className="ef-save-info"><b>Slot {slot}{data ? ` · ${data.name}` : ""}</b><span>{data ? `Lv ${data.player.level} · ${Math.floor(data.playTime / 60)} min · ${new Date(data.savedAt).toLocaleString()}` : "Empty — a new story awaits"}</span></div><div className="ef-save-actions">{view === "new" ? <button type="button" className="btn btn-gold" onClick={() => { if (data && confirm !== `new${slot}`) return setConfirm(`new${slot}`); begin(slot, newGame(name.trim() || "Adventurer")); }}>{confirm === `new${slot}` ? "Overwrite?" : "Start here"}</button> : <>{data && <button type="button" className="btn btn-gold" onClick={() => resume(slot)}>Load</button>}{data && <button type="button" className="btn" onClick={() => exportSave(data)}>Export</button>}<button type="button" className="btn" onClick={() => { importSlot.current = slot; file.current?.click(); }}>Import</button>{data && <button type="button" className="btn" onClick={async () => { if (confirm !== `del${slot}`) return setConfirm(`del${slot}`); await deleteSlot(slot); setConfirm(null); refresh(); }}>{confirm === `del${slot}` ? "Sure?" : "Delete"}</button>}</>}</div></div>)}</div>
+          <input ref={file} type="file" accept="application/json" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; let data: GameData | null = null; try { data = migrate(JSON.parse(await f.text())); } catch { data = null; } if (!data) return useGame.getState().toast("Import failed", "That is not a valid save file.", "warn"); await saveSlot(importSlot.current, data); refresh(); }} />
+          <button type="button" className="ef-menu-bottom btn" onClick={back}><UiIcon name="back" size={17} /> Back</button>
+        </section>}
 
-      {view === "settings" && (
-        <div className="frame scroll max-h-[70vh] w-[760px] max-w-full p-5">
-          <SettingsView />
-          <button className="btn mt-3" onClick={() => setView("main")}>Back</button>
-        </div>
-      )}
+        {view === "settings" && <section className="frame ef-menu-panel ef-menu-settings" aria-label="Settings"><header className="ef-menu-panel-heading"><div><span>MAKE IT YOURS</span><h2 className="title-font">Settings</h2></div><button type="button" className="ef-back" aria-label="Back" onClick={back}><UiIcon name="back" size={22} /></button></header><SettingsView /><button type="button" className="ef-menu-bottom btn" onClick={back}><UiIcon name="back" size={17} /> Back</button></section>}
+
+        <footer className="ef-menu-footer"><span>KEYBOARD &amp; MOUSE</span><i /> <span>TOUCH CONTROLS AVAILABLE</span></footer>
+      </div>
     </div>
   );
 }

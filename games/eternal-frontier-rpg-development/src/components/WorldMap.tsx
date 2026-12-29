@@ -19,7 +19,8 @@ export function WorldMap() {
   const [view, setView] = useState({ x: engine.player.pos.x, z: engine.player.pos.z, span: 4800 });
   const [hover, setHover] = useState<WorldLocation | null>(null);
   const [ready, setReady] = useState(0);
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const drag = useRef<{ id: number; start: { x: number; y: number }; last: { x: number; y: number }; moved: boolean; pinched: boolean } | null>(null);
   const scale = W / view.span;
   const toScreen = (x: number, z: number) => [(x - view.x) * scale + W / 2, (z - view.z) * scale + H / 2] as const;
 
@@ -115,21 +116,28 @@ export function WorldMap() {
     g.restore();
   });
 
-  const world = (e: React.MouseEvent) => {
+  const world = (e: { clientX: number; clientY: number }) => {
     const r = canvas.current!.getBoundingClientRect();
     const sx = ((e.clientX - r.left) / r.width) * W, sy = ((e.clientY - r.top) / r.height) * H;
     return { x: view.x + (sx - W / 2) / scale, z: view.z + (sy - H / 2) / scale };
   };
   const zoom = (f: number) => setView((v) => ({ ...v, span: Math.max(1500, Math.min(WORLD_HALF * 2.3, v.span * f)) }));
+  const distance = () => { const [a, b] = [...pointers.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; };
+  const endPointer = (id: number) => {
+    pointers.current.delete(id);
+    if (pointers.current.size === 0) { drag.current = null; return; }
+    const [remaining] = [...pointers.current.entries()];
+    drag.current = { id: remaining[0], start: remaining[1], last: remaining[1], moved: true, pinched: true };
+  };
   const found = data.world.discovered.length;
   return (
     <div data-version={version + ready}>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+      <div className="ef-map-tools mb-2 flex flex-wrap items-center gap-2 text-xs">
         <button className="btn" onClick={() => zoom(0.6)}>Zoom in</button>
         <button className="btn" onClick={() => zoom(1.7)}>Zoom out</button>
         <button className="btn" onClick={() => setView({ x: engine.player.pos.x, z: engine.player.pos.z, span: 4800 })}>Centre on me</button>
         <button className="btn" onClick={() => setView({ x: 0, z: 0, span: WORLD_HALF * 2.1 })}>Whole world</button>
-        <button className="btn" onClick={() => { data.world.markers = []; bump(); }}>Clear markers</button>
+        <button className="btn" onClick={() => { data.world.markers.splice(0); bump(); }}>Clear markers</button>
         <span className="ml-auto text-slate-300">
           Discovered {found}/{LOCATIONS.length} · Charted {((data.world.explored.length * FOG_CELL * FOG_CELL) / 1e6).toFixed(0)} km² of 4096 · Legends {data.world.bosses.length}/10
         </span>
@@ -139,36 +147,61 @@ export function WorldMap() {
         width={W}
         height={H}
         data-testid="world-map"
-        className="mx-auto block max-h-[56vh] max-w-full cursor-crosshair rounded-lg border border-amber-300/40"
+        className="ef-map-canvas"
+        aria-label="World map; drag to pan, tap to place a marker"
         onWheel={(e) => zoom(e.deltaY > 0 ? 1.35 : 0.74)}
-        onMouseDown={(e) => (drag.current = { x: e.clientX, y: e.clientY, moved: false })}
-        onMouseMove={(e) => {
-          const p = world(e);
-          setHover(LOCATIONS.find((l) => data.world.discovered.includes(l.id) && Math.hypot(l.x - p.x, l.z - p.z) < 14 / scale) ?? null);
-          const d = drag.current;
-          if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) d.moved = true;
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          e.preventDefault();
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+          const point = { x: e.clientX, y: e.clientY };
+          pointers.current.set(e.pointerId, point);
+          if (pointers.current.size === 1) drag.current = { id: e.pointerId, start: point, last: point, moved: false, pinched: false };
+          else if (drag.current) { drag.current.moved = true; drag.current.pinched = true; }
         }}
-        onMouseUp={(e) => {
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse") {
+            const p = world(e);
+            setHover(LOCATIONS.find((l) => data.world.discovered.includes(l.id) && Math.hypot(l.x - p.x, l.z - p.z) < 14 / scale) ?? null);
+          }
+          if (!pointers.current.has(e.pointerId)) return;
+          e.preventDefault();
+          const before = distance();
+          const point = { x: e.clientX, y: e.clientY };
+          pointers.current.set(e.pointerId, point);
+          if (pointers.current.size > 1) {
+            const after = distance();
+            if (before && after) zoom(before / after);
+            return;
+          }
           const d = drag.current;
-          drag.current = null;
-          if (!d) return;
-          const r = canvas.current!.getBoundingClientRect();
+          if (!d || d.id !== e.pointerId || d.pinched) return;
+          if (Math.hypot(e.clientX - d.start.x, e.clientY - d.start.y) > 6) d.moved = true;
           if (d.moved) {
-            const k = W / r.width / scale;
-            setView((v) => ({ ...v, x: v.x - (e.clientX - d.x) * k, z: v.z - (e.clientY - d.y) * k }));
-          } else {
+            const dx = e.clientX - d.last.x, dy = e.clientY - d.last.y;
+            const r = e.currentTarget.getBoundingClientRect();
+            setView((v) => ({ ...v, x: v.x - dx * v.span / r.width, z: v.z - dy * H / r.height * v.span / W }));
+          }
+          d.last = point;
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          if (d?.id === e.pointerId && !d.moved && !d.pinched && pointers.current.size === 1) {
             const p = world(e);
             data.world.markers.push({ x: p.x, z: p.z, label: "Custom marker" });
             bump();
           }
+          endPointer(e.pointerId);
         }}
+        onPointerCancel={(e) => endPointer(e.pointerId)}
+        onLostPointerCapture={(e) => { if (pointers.current.has(e.pointerId)) endPointer(e.pointerId); }}
       />
       <div className="mt-2 min-h-10 text-xs text-slate-300">
         {hover ? (
           <>
             <b className="text-amber-200">{hover.name}</b> — {hover.description} ({(Math.hypot(hover.x - engine.player.pos.x, hover.z - engine.player.pos.z) / 1000).toFixed(2)} km away)
           </>
-        ) : "Drag to pan, scroll to zoom, click to place a marker. Unexplored land stays hidden."}
+        ) : "Drag to pan, scroll or pinch to zoom, click or tap to place a marker. Unexplored land stays hidden."}
       </div>
     </div>
   );

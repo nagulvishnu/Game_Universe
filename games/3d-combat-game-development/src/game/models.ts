@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import type { EnemyKind, WeaponId } from "./data";
+import type { CharacterId, EnemyKind, WeaponId } from "./data";
+import { characterFor } from "./data";
 
 const std = (color: number, o: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.2, flatShading: true, ...o });
@@ -74,9 +75,10 @@ export interface PlayerModel {
   legR: THREE.Group;
   cape: THREE.Mesh;
   mats: THREE.MeshStandardMaterial[];
+  appearance: (id: CharacterId) => void;
 }
 
-export function makePlayer(): PlayerModel {
+export function makePlayer(id: CharacterId = "kael"): PlayerModel {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -84,25 +86,42 @@ export function makePlayer(): PlayerModel {
   const trim = std(0xf5c451, { metalness: 0.7, roughness: 0.3 });
   const dark = std(0x1d2238);
   const visor = glow(0x66eeff, 3);
-  const red = std(0xd92b3a, { side: THREE.DoubleSide });
+  const capeMat = std(0xd92b3a, { side: THREE.DoubleSide });
+  const gear = { kael: new THREE.Group(), nyx: new THREE.Group(), solara: new THREE.Group() };
+  const shoulders: THREE.Mesh[] = [];
 
   body.add(box(0.8, 0.8, 0.48, armor, 0, 1.25, 0));
   body.add(box(0.84, 0.14, 0.52, trim, 0, 0.9, 0));
   body.add(box(0.24, 0.24, 0.05, visor, 0, 1.35, 0.26));
   body.add(box(0.56, 0.52, 0.54, armor, 0, 1.95, 0));
   body.add(box(0.42, 0.09, 0.05, visor, 0, 1.96, 0.28));
-  body.add(box(0.1, 0.3, 0.6, red, 0, 2.3, -0.06));
+  gear.kael.add(box(0.1, 0.3, 0.6, capeMat, 0, 2.3, -0.06));
+  gear.nyx.add(box(0.72, 0.62, 0.18, dark, 0, 2, -0.22));
+  gear.nyx.add(box(0.13, 0.54, 0.48, dark, -0.33, 1.95, -0.02));
+  gear.nyx.add(box(0.13, 0.54, 0.48, dark, 0.33, 1.95, -0.02));
+  const hood = mesh(new THREE.ConeGeometry(0.46, 0.48, 4), dark, 0, 2.34, -0.04);
+  hood.rotation.y = Math.PI / 4;
+  gear.nyx.add(hood);
+  gear.solara.add(mesh(new THREE.TorusGeometry(0.48, 0.045, 6, 32), trim, 0, 2.25, -0.15));
+  for (const [x, y] of [[-0.47, 2.32], [0.47, 2.32], [0, 2.68]]) {
+    const shard = mesh(new THREE.OctahedronGeometry(0.13), visor, x, y, -0.12);
+    shard.scale.y = 1.6;
+    gear.solara.add(shard);
+  }
+  Object.values(gear).forEach((g) => body.add(g));
 
   const capeGeo = new THREE.PlaneGeometry(0.8, 1.25, 1, 4);
   capeGeo.translate(0, -0.625, 0);
-  const cape = mesh(capeGeo, red, 0, 1.62, -0.3);
+  const cape = mesh(capeGeo, capeMat, 0, 1.62, -0.3);
   cape.rotation.x = 0.25;
   body.add(cape);
 
   const arm = (side: number) => {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.52, 1.5, 0);
-    pivot.add(box(0.34, 0.26, 0.4, trim, side * 0.06, 0.1, 0));
+    const shoulder = box(0.34, 0.26, 0.4, trim, side * 0.06, 0.1, 0);
+    shoulders.push(shoulder);
+    pivot.add(shoulder);
     pivot.add(box(0.22, 0.22, 0.55, armor, 0, -0.1, 0.25));
     const hand = new THREE.Group();
     hand.position.set(0, -0.12, 0.6);
@@ -124,11 +143,25 @@ export function makePlayer(): PlayerModel {
     return pivot;
   };
 
+  const appearance = (selected: CharacterId) => {
+    const c = characterFor(selected);
+    armor.color.setHex(c.armor);
+    trim.color.setHex(c.trim);
+    capeMat.color.setHex(c.cape);
+    visor.color.setHex(c.visor);
+    visor.emissive.setHex(c.visor);
+    dark.color.setHex(selected === "nyx" ? 0x21132f : selected === "solara" ? 0x301b2b : 0x1d2238);
+    Object.entries(gear).forEach(([key, group]) => { group.visible = key === selected; });
+    shoulders.forEach((s) => s.scale.setScalar(selected === "nyx" ? 0.78 : selected === "solara" ? 1.1 : 1));
+    cape.scale.set(selected === "nyx" ? 0.73 : selected === "solara" ? 1.12 : 1, selected === "nyx" ? 0.82 : selected === "solara" ? 1.08 : 1, 1);
+  };
+  appearance(id);
+
   return {
     root, body,
     armR: r.pivot, armL: l.pivot, handR: r.hand, handL: l.hand,
     legL: leg(1), legR: leg(-1), cape,
-    mats: [armor, trim, dark, red],
+    mats: [armor, trim, dark, capeMat], appearance,
   };
 }
 

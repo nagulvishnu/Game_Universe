@@ -38,8 +38,8 @@ export default function GameRoot() {
   }, []);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden">
-      <canvas ref={canvas} className="block h-full w-full" data-testid="game-canvas" />
+    <main className="ef-game relative w-screen overflow-hidden">
+      <canvas ref={canvas} className="ef-canvas block h-full w-full" data-testid="game-canvas" aria-label="Game world; drag to look on touch devices" />
       {screen === "menu" && <MainMenu />}
       {screen === "playing" && (
         <>
@@ -48,9 +48,7 @@ export default function GameRoot() {
         </>
       )}
       {screen === "loading" && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#0b0d1c]">
-          <div className="title-font animate-pulse text-2xl text-amber-200">The frontier unfolds…</div>
-        </div>
+        <div className="ef-loading" role="status"><div className="ef-loading-ring" aria-hidden="true" /><div className="title-font">The frontier unfolds…</div><span>Preparing your journey</span></div>
       )}
       <Toasts />
       {error && <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#0b0d1c] p-8 text-center text-rose-300">{error}</div>}

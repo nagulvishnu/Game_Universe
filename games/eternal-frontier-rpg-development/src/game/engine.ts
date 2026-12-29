@@ -3,6 +3,7 @@ import { hash2, hashString, makeRng } from "./core/random";
 import { item, ITEMS } from "./data/items";
 import { BOSSES, SPECIES, type Element } from "./data/species";
 import { Player } from "./entities/player";
+import { cameraDelta, touchControlsEnabled, TOUCH_HELD, zoomDistance, type TouchAction } from "./input";
 import { Effects } from "./render/fx";
 import { uniforms } from "./render/geo";
 import { Environment, weatherFor, type Weather } from "./render/sky";
@@ -66,6 +67,7 @@ export class Engine {
   private cleanup: (() => void)[] = [];
   private talking: Npc | null = null;
   private bossNotice = new Set<string>();
+  private lookPointers = new Map<number, { x: number; y: number }>();
 
   constructor(private canvas: HTMLCanvasElement, settings: Settings) {
     this.settings = settings;
@@ -182,6 +184,7 @@ export class Engine {
 
   applySettings(settings: Settings, persist = true) {
     const changed = this.settings.quality !== settings.quality;
+    if (this.settings.touchControls !== settings.touchControls) this.releasePointer();
     this.settings = settings;
     const q = QUALITY[settings.quality];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
@@ -224,6 +227,47 @@ export class Engine {
     if (document.pointerLockElement) document.exitPointerLock();
     this.player.keys.clear();
     this.player.mouseLeft = this.player.mouseRight = false;
+    this.player.resetTouch();
+    this.lookPointers.clear();
+  }
+
+  touchEnabled() {
+    return touchControlsEnabled(this.settings.touchControls, window.matchMedia("(pointer: coarse), (max-width: 760px)").matches);
+  }
+
+  setTouchMove(x: number, y: number) {
+    if (x === 0 && y === 0) this.player.touchMove = { x: 0, y: 0 };
+    if (this.menuMode || useGame.getState().panel || useGame.getState().dialogue) return;
+    const length = Math.hypot(x, y);
+    if (!Number.isFinite(length)) return;
+    this.player.touchMove = length > 1 ? { x: x / length, y: y / length } : { x, y };
+  }
+
+  touchAction(action: TouchAction, held = true) {
+    if (this.menuMode || useGame.getState().panel || useGame.getState().dialogue) return;
+    if (TOUCH_HELD.has(action)) {
+      if (held) this.player.touchHeld.add(action);
+      else this.player.touchHeld.delete(action);
+    }
+    if (!held) return;
+    this.audio.unlock();
+    if (action === "attack") this.player.startAttack(false);
+    if (action === "heavy") this.player.startAttack(true);
+    if (action === "dodge") this.player.startDodge();
+    if (action === "jump") this.player.jump();
+    if (action === "interact") this.interact();
+    if (action === "potion") this.quickPotion();
+    if (action === "crouch" && this.player.mount === "none") this.player.crouching = !this.player.crouching;
+    if (action === "horse" || action === "griffin" || action === "boat" || action === "pet") this.player.toggleMount(action);
+    if (action === "petFlight") this.player.togglePetFlight();
+    if (action.startsWith("skill")) this.player.useSkill(Number(action.slice(5)) - 1);
+    if (action === "pet" || action === "petFlight" || action === "jump" && this.player.mount === "pet") this.publishHud();
+  }
+
+  private lookTouch(dx: number, dy: number) {
+    const delta = cameraDelta(dx, dy, this.settings.touchSensitivity);
+    this.player.camYaw += delta.yaw;
+    this.player.camPitch = Math.max(-0.55, Math.min(1.35, this.player.camPitch + delta.pitch));
   }
 
   private bindInput() {
@@ -238,13 +282,15 @@ export class Engine {
       const keys = this.settings.keys;
       if (["Tab", "Space", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault();
       if (e.code === "Escape") {
+        if (e.repeat) return;
         if (store.dialogue) this.closeDialogue();
         else store.setPanel(store.panel ? null : "pause");
         return;
       }
       const panels: [string, Parameters<typeof store.setPanel>[0]][] = [["inventory", "inventory"], ["character", "character"], ["status", "character"], ["map", "map"], ["journal", "journal"], ["craft", "craft"], ["bestiary", "bestiary"]];
       const panel = panels.find(([action]) => keys[action] === e.code);
-      if (panel && !e.repeat) {
+      const canDive = this.player.state === "swim" || this.player.mount === "griffin" || (this.player.mount === "pet" && this.player.petFlight !== "ground");
+      if (panel && !(e.code === keys.dive && canDive && !store.panel && !store.dialogue) && !e.repeat) {
         this.audio.play("ui");
         store.setPanel(store.panel === panel[1] ? null : panel[1]);
         return;
@@ -262,11 +308,14 @@ export class Engine {
       if (is("mount")) this.player.toggleMount("horse");
       if (is("fly")) this.player.toggleMount("griffin");
       if (is("boat")) this.player.toggleMount("boat");
+      if (is("pet")) this.player.toggleMount("pet");
+      if (is("petFlight")) this.player.togglePetFlight();
+      if (is("pet") || is("petFlight") || is("jump") && this.player.mount === "pet") this.publishHud();
       if (is("potion")) this.quickPotion();
       [0, 1, 2, 3].forEach((i) => is(`skill${i + 1}`) && this.player.useSkill(i));
     });
     listen("keyup", (e) => this.player.keys.delete(e.code));
-    listen("blur", () => { this.player.keys.clear(); this.player.mouseLeft = this.player.mouseRight = false; });
+    listen("blur", () => { this.releasePointer(); if (!this.menuMode && !useGame.getState().panel && !useGame.getState().dialogue) useGame.getState().setPanel("pause"); });
     let dragging = false;
     const down = (e: MouseEvent) => {
       if (this.menuMode) return;
@@ -277,8 +326,6 @@ export class Engine {
       if (document.pointerLockElement !== this.canvas) {
         // first click captures the mouse; dragging still rotates if capture is refused
         try { void Promise.resolve(this.canvas.requestPointerLock()).catch(() => {}); } catch { /* unsupported */ }
-        if (e.button === 2) this.player.mouseRight = true;
-        return;
       }
       if (e.button === 0) { this.player.mouseLeft = true; this.player.startAttack(false); }
       if (e.button === 2) this.player.mouseRight = true;
@@ -296,13 +343,49 @@ export class Engine {
       this.player.camYaw -= e.movementX * s;
       this.player.camPitch = Math.max(-0.55, Math.min(1.35, this.player.camPitch + e.movementY * s));
     });
+    const lookDistance = () => {
+      const [a, b] = [...this.lookPointers.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const touchDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" || this.menuMode || useGame.getState().panel || useGame.getState().dialogue || !this.touchEnabled()) return;
+      e.preventDefault();
+      this.audio.unlock();
+      try { this.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+      this.lookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    };
+    const touchMove = (e: PointerEvent) => {
+      const previous = this.lookPointers.get(e.pointerId);
+      if (!previous) return;
+      e.preventDefault();
+      const before = lookDistance();
+      const dx = e.clientX - previous.x, dy = e.clientY - previous.y;
+      this.lookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.lookPointers.size > 1) {
+        const after = lookDistance();
+        if (before && after) this.player.camDistance = zoomDistance(this.player.camDistance, before, after);
+      } else this.lookTouch(dx, dy);
+    };
+    const touchEnd = (e: PointerEvent) => { this.lookPointers.delete(e.pointerId); };
+    this.canvas.addEventListener("pointerdown", touchDown);
+    this.canvas.addEventListener("pointermove", touchMove);
+    this.canvas.addEventListener("pointerup", touchEnd);
+    this.canvas.addEventListener("pointercancel", touchEnd);
+    this.canvas.addEventListener("lostpointercapture", touchEnd);
+    this.cleanup.push(() => {
+      this.canvas.removeEventListener("pointerdown", touchDown);
+      this.canvas.removeEventListener("pointermove", touchMove);
+      this.canvas.removeEventListener("pointerup", touchEnd);
+      this.canvas.removeEventListener("pointercancel", touchEnd);
+      this.canvas.removeEventListener("lostpointercapture", touchEnd);
+    });
     listen("wheel", (e) => {
       if (this.menuMode || useGame.getState().panel) return;
       this.player.camDistance = Math.max(3, Math.min(16, this.player.camDistance + Math.sign(e.deltaY)));
     }, { passive: true });
     listen("contextmenu", (e) => e.preventDefault());
     listen("pagehide", () => void this.save());
-    const hidden = () => { if (document.visibilityState === "hidden") void this.save(); };
+    const hidden = () => { if (document.visibilityState === "hidden") { this.releasePointer(); if (!this.menuMode && !useGame.getState().panel && !useGame.getState().dialogue) useGame.getState().setPanel("pause"); void this.save(); } };
     document.addEventListener("visibilitychange", hidden);
     this.cleanup.push(() => document.removeEventListener("visibilitychange", hidden));
   }
@@ -1053,7 +1136,11 @@ export class Engine {
       target: target ? { name: target.name, level: target.level, hp: Math.max(0, target.hp), max: target.maxHp } : null,
       skills: rules.SKILLS.map((s) => ({ id: s.id, icon: s.icon, name: s.name, level: s.level, unlocked: data.player.level >= s.level, ready: 1 - (p.cooldowns[s.id] ?? 0) / s.cooldown })),
       mode: p.mount !== "none" ? p.mount : p.state,
+      petMode: p.mount === "pet" ? p.petFlight : null,
+      petBoosting: p.petBoosting,
+      underground: !!this.dungeon,
       weapon: data.equipment.weapon ? item(data.equipment.weapon.id).name : "Unarmed",
+      potions: data.inventory.filter((s) => s.id === "potion" || s.id === "minor_potion" || s.id === "cooked_meat").reduce((n, s) => n + s.qty, 0),
       dead: p.dead > 0,
       underwater: p.underwater,
       fps: Math.round(this.fps),
@@ -1094,7 +1181,7 @@ export class Engine {
       const ctx = this.context;
       ctx.playerAlive = !this.player.dead;
       ctx.playerCrouching = this.player.crouching;
-      ctx.playerAirborne = this.player.airborne || this.player.mount === "griffin";
+      ctx.playerAirborne = this.player.airborne || this.player.mount === "griffin" || (this.player.mount === "pet" && this.player.petFlight !== "ground");
       ctx.noise = this.player.noise;
       ctx.night = !this.dungeon && (data.world.hour >= 19.5 || data.world.hour < 5.5);
       ctx.weather = this.dungeon ? "sunny" : weather;

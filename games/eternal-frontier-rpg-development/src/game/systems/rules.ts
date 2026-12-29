@@ -2,6 +2,7 @@
 import { item, ITEMS, RECIPES, type ItemDef, type Slot, type Stats } from "../data/items";
 import { QUEST_BY_ID, QUESTS, type ObjectiveType, type Quest } from "../data/quests";
 import { START } from "../world/locations";
+import type { TouchPreference } from "../input";
 
 export const SAVE_VERSION = 2;
 
@@ -17,7 +18,7 @@ export const ATTRIBUTES: { id: Attribute; name: string; effect: string }[] = [
 
 export interface Marker { x: number; z: number; label: string }
 export interface QuestState { id: string; progress: number[] }
-export interface Settings { quality: "low" | "medium" | "high" | "ultra"; volume: number; music: number; sensitivity: number; keys: Record<string, string> }
+export interface Settings { quality: "low" | "medium" | "high" | "ultra"; volume: number; music: number; sensitivity: number; keys: Record<string, string>; touchControls: TouchPreference; touchSensitivity: number }
 
 export interface GameData {
   version: number;
@@ -52,11 +53,27 @@ export interface GameData {
 
 export const DEFAULT_KEYS: Record<string, string> = {
   forward: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", jump: "Space", sprint: "ShiftLeft", interact: "KeyE", dodge: "KeyQ",
-  crouch: "KeyX", dive: "KeyC", heavy: "KeyF", mount: "KeyR", fly: "KeyG", boat: "KeyB",
+  crouch: "KeyX", dive: "KeyC", heavy: "KeyF", mount: "KeyR", fly: "KeyG", boat: "KeyB", pet: "KeyP", petFlight: "KeyV",
   inventory: "KeyI", character: "KeyC", map: "KeyM", journal: "KeyJ", status: "Tab", craft: "KeyK", bestiary: "KeyL",
   skill1: "Digit1", skill2: "Digit2", skill3: "Digit3", skill4: "Digit4", potion: "KeyH",
 };
-export const DEFAULT_SETTINGS: Settings = { quality: "high", volume: 0.7, music: 0.5, sensitivity: 1, keys: DEFAULT_KEYS };
+export const DEFAULT_SETTINGS: Settings = { quality: "high", volume: 0.7, music: 0.5, sensitivity: 1, keys: DEFAULT_KEYS, touchControls: "auto", touchSensitivity: 1 };
+
+export function mergeSettings(raw?: Partial<Settings>): Settings {
+  const keys = { ...DEFAULT_KEYS, ...raw?.keys };
+  const fallback: Record<string, string[]> = { pet: ["KeyP", "KeyN", "KeyO", "KeyT"], petFlight: ["KeyV", "KeyY", "KeyU", "KeyZ"] };
+  for (const [action, candidates] of Object.entries(fallback)) {
+    if (raw?.keys && typeof raw.keys[action] === "string") continue;
+    keys[action] = DEFAULT_KEYS[action];
+    const occupied = (code: string) => Object.entries(keys).some(([other, value]) => other !== action && value === code);
+    if (occupied(keys[action])) keys[action] = candidates.find((code) => !occupied(code)) ?? "";
+  }
+  return {
+    ...DEFAULT_SETTINGS, ...raw, keys,
+    touchControls: raw?.touchControls === "on" || raw?.touchControls === "off" ? raw.touchControls : DEFAULT_SETTINGS.touchControls,
+    touchSensitivity: typeof raw?.touchSensitivity === "number" && Number.isFinite(raw.touchSensitivity) ? Math.max(0.3, Math.min(2.5, raw.touchSensitivity)) : DEFAULT_SETTINGS.touchSensitivity,
+  };
+}
 
 let uidCounter = 0;
 export const newUid = () => `${Date.now().toString(36)}-${(uidCounter++).toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
