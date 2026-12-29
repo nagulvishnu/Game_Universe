@@ -7,7 +7,7 @@ import { movementInput, type Stick, type TouchAction } from "../input";
 import { box, cyl, disposeTree, merge, toon } from "../render/geo";
 import { computeDamage, derived, SKILLS, wear } from "../systems/rules";
 import type { Monster } from "../systems/monsters";
-import { buildCompanion, PET_FLIGHT, PET_SPEEDS, type PetFlight } from "./companion";
+import { PET_FLIGHT, PET_SPEEDS, type PetFlight } from "./companion";
 import { buildCreature, type CreatureModel } from "./creature";
 import { attackPose, COMBOS, Humanoid, locomotionPose, type Locomotion, type Look } from "./humanoid";
 
@@ -314,6 +314,12 @@ export class Player {
       if (element === "fire") this.dot = { time: 3, damage: Math.max(1, Math.round(damage * 0.1)), tick: 0.6 };
       if (element === "frost") this.slow = 3;
     }
+    const through = this.engine.zephyr.absorb(amount);
+    if (through <= 0) {
+      this.engine.fx.number(this.pos.clone().setY(this.pos.y + 2), "Veiled", "#7fe6ff");
+      return;
+    }
+    amount = through;
     data.hp -= amount;
     this.shake = Math.max(this.shake, Math.min(0.4, amount / stats.health));
     this.engine.fx.number(this.pos.clone().setY(this.pos.y + 2), `${amount}`, "#ff6b6b");
@@ -332,40 +338,60 @@ export class Player {
   /* ---------- transport ---------- */
 
   toggleMount(kind: Exclude<Mount, "none">) {
+    if (kind === "pet") return this.togglePetMount();
     if (this.dead) return;
     const engine = this.engine;
     const ground = engine.groundAt(this.pos.x, this.pos.z, this.pos.y + 1);
     if (this.mount === kind) {
       if (kind === "griffin" && this.pos.y - ground > 2.5) return engine.say("Fly closer to the ground to dismount (hold C)");
-      if (kind === "pet" && this.petFlight !== "ground" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land before dismounting (use Pet flight or hold Dive)");
       return this.setMount("none");
     }
     if (engine.dungeon) return engine.say("You cannot do that underground");
-    if (kind === "pet" && this.mount === "griffin" && this.pos.y - ground > 2.5) return engine.say("Fly closer to the ground before switching mounts (hold C)");
-    if (this.mount === "pet" && this.petFlight !== "ground" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land before changing mounts (use Pet flight or hold Dive)");
-    if (kind !== "pet" && !engine.data.world.unlocks.includes(kind)) {
+    if (this.mount === "pet" && this.petFlight !== "ground" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land Zephyr first (hold C), then dismount with V");
+    if (!engine.data.world.unlocks.includes(kind)) {
       return engine.say({ horse: "A horse is earned by completing 'Roots of the Past'", boat: "Old Teague in Hearthvale may lend you a boat", griffin: "The skies open after 'Legends Stir'" }[kind]);
     }
     const depth = -engine.groundAt(this.pos.x, this.pos.z, this.pos.y);
     if (kind === "boat" && depth < 0.8) return engine.say("Wade into deeper water to launch the boat");
     if (kind === "horse" && depth > 1) return engine.say("Your horse will not swim that far");
     this.setMount(kind);
-    if (kind === "pet" && engine.depthAt(this.pos.x, this.pos.z) > 1.5) this.beginPetFlight();
   }
 
-  togglePetFlight() {
+  /** P: summon Zephyr to follow you, or send it away. Zephyr must not be ridden while doing so. */
+  summonPet() {
     if (this.dead) return;
-    if (this.engine.dungeon) return this.engine.say("You cannot do that underground");
-    const previous = this.mount;
-    if (previous !== "pet") this.toggleMount("pet");
-    if (this.mount !== "pet") return;
-    if (previous !== "pet" && this.petFlight === "flying") return;
-    if (this.petFlight === "flying") {
-      this.petFlight = "landing";
-      this.petTakeoff = false;
-    } else this.beginPetFlight();
+    if (this.engine.dungeon) return this.engine.say("Zephyr cannot follow you underground");
+    if (this.mount === "pet") return this.engine.say("Dismount Zephyr first (V)");
+    const zephyr = this.engine.zephyr;
+    if (zephyr.present) zephyr.dismiss();
+    else zephyr.summon();
   }
 
+  /** V: mount Zephyr, or dismount it once you are back on the ground. */
+  togglePetMount() {
+    if (this.dead) return;
+    const engine = this.engine;
+    if (engine.dungeon) return engine.say("You cannot do that underground");
+    const ground = engine.groundAt(this.pos.x, this.pos.z, this.pos.y + 1);
+    if (this.mount === "pet") {
+      if (this.petFlight !== "ground" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land first (hold C), then dismount with V");
+      return this.setMount("none");
+    }
+    if (this.mount === "griffin" && this.pos.y - ground > 2.5) return engine.say("Fly closer to the ground before switching mounts (hold C)");
+    if (this.mount !== "none" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land before switching mounts (hold C)");
+    if (!engine.zephyr.present) engine.zephyr.summon();
+    this.setMount("pet");
+    if (engine.depthAt(this.pos.x, this.pos.z) > 1.5) this.beginPetFlight();
+  }
+
+  /** C while flying: glide down and land safely. Holding C descends faster. */
+  landPet() {
+    if (this.mount !== "pet" || this.petFlight !== "flying") return;
+    this.petFlight = "landing";
+    this.petTakeoff = false;
+  }
+
+  /** Space takes off and rises, C descends and lands; this starts a flight from the ground. */
   private beginPetFlight() {
     if (this.mount !== "pet" || this.dead || this.engine.dungeon) return;
     this.petFlight = "flying";
@@ -378,6 +404,7 @@ export class Player {
 
   setMount(kind: Mount) {
     if (this.mountModel) { this.mountModel.root.removeFromParent(); disposeTree(this.mountModel.root); this.mountModel = null; }
+    if (this.mount === "pet" || kind === "pet") this.engine.zephyr.setMounted(kind === "pet");
     if (this.boat) { this.boat.removeFromParent(); this.boat.geometry.dispose(); this.boat = null; }
     this.mount = kind;
     this.petFlight = "ground";
@@ -388,7 +415,6 @@ export class Player {
     this.crouching = false;
     if (kind === "horse") this.mountModel = buildCreature({ plan: "quad", color: 0xa0673c, accent: 0x3a2418, eye: 0x221408, features: ["mane"], scale: 1.45 });
     if (kind === "griffin") this.mountModel = buildCreature({ plan: "flyer", color: 0xd9a441, accent: 0xfdf3df, eye: 0x2a1a10, features: [], scale: 1.7 });
-    if (kind === "pet") this.mountModel = buildCompanion();
     if (kind === "boat") {
       this.boat = new THREE.Mesh(merge([
         { geo: box(2, 0.5, 3.6), color: 0x8a5c34, pos: [0, 0, 0] },
@@ -401,7 +427,6 @@ export class Player {
       this.engine.scene.add(this.boat);
     }
     if (this.mountModel) this.engine.scene.add(this.mountModel.root);
-    if (kind === "pet") this.place();
     this.engine.audio.play(kind === "pet" ? "magic" : "jump", kind === "pet" ? 0.8 : 0.7, kind === "pet" ? 0.6 : 1);
   }
 
@@ -475,7 +500,7 @@ export class Player {
     if (this.mount === "griffin") speed = sprint ? 46 : 26;
     if (this.mount === "pet") {
       const mode = this.petFlight === "ground" ? PET_SPEEDS.ground : PET_SPEEDS.flight;
-      speed = sprint ? mode.boost : mode.normal;
+      speed = (sprint ? mode.boost : mode.normal) * this.engine.zephyr.stats.speed;
     }
     if (swimming) speed = sprint ? 5.2 : 3.4;
     speed *= Math.min(1, move.length());
@@ -690,16 +715,20 @@ export class Player {
     const planar = Math.hypot(this.vel.x, this.vel.z);
     this.model.root.position.copy(this.pos);
     this.model.root.rotation.y = this.yaw;
-    if (this.mountModel) {
+    if (this.mount === "pet") {
+      // Zephyr is driven from here: it carries the rider and animates with them
+      const flying = this.petFlight !== "ground";
+      this.engine.zephyr.ride({ pos: this.pos, yaw: this.yaw, flying, boosting: this.petBoosting, speed: planar });
+      this.model.root.position.y += this.engine.zephyr.mountHeight(flying, planar);
+    } else if (this.mountModel) {
       const flying = this.mount === "griffin";
-      const pet = this.mount === "pet", petFlying = pet && this.petFlight !== "ground";
       this.mountModel.root.position.copy(this.pos);
       this.mountModel.root.rotation.y = this.yaw;
       const airborne = flying && this.pos.y - this.engine.groundAt(this.pos.x, this.pos.z, this.pos.y) > 1;
-      this.phase += planar * (pet ? dt * 0.75 : 0.012);
-      const animation = pet ? petFlying ? "attack" : planar > 0.5 ? "move" : "idle" : planar > 0.5 || airborne ? "move" : flying ? "sleep" : "idle";
-      this.mountModel.animate(animation, t, this.phase * (flying ? 1 : 1.4), pet && this.petBoosting ? 1 : 0, dt);
-      this.model.root.position.y += pet ? 0.72 + (petFlying ? Math.sin(t * 2.4) * 0.05 : Math.abs(Math.sin(this.phase * 1.4)) * 0.08 * Math.min(1, planar / 6)) : flying ? (airborne ? 2.75 + Math.sin(t * 2.2) * 0.3 : 0.65) : 0.95 + Math.abs(Math.sin(this.phase * 1.4)) * 0.1 * Math.min(1, planar / 6);
+      this.phase += planar * 0.012;
+      const animation = planar > 0.5 || airborne ? "move" : flying ? "sleep" : "idle";
+      this.mountModel.animate(animation, t, this.phase * (flying ? 1 : 1.4), 0, dt);
+      this.model.root.position.y += flying ? (airborne ? 2.75 + Math.sin(t * 2.2) * 0.3 : 0.65) : 0.95 + Math.abs(Math.sin(this.phase * 1.4)) * 0.1 * Math.min(1, planar / 6);
     }
     if (this.boat) {
       this.boat.position.copy(this.pos);

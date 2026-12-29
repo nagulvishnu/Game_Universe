@@ -147,7 +147,7 @@ function Character() {
           </div>
         ))}
         <h3 className="title-font mb-1 mt-3 text-amber-300">Travel unlocked</h3>
-        <div className="text-sm">Zephyr (pet): always available · run and fly</div>
+        <div className="text-sm">Zephyr, your travel companion: follows you, carries you when mounted (V), and flies.</div>
         <div className="text-xs text-slate-400">{data.world.unlocks.join(", ") || "Other mounts are earned through quests or services."}</div>
         <h3 className="title-font mb-1 mt-3 text-amber-300">Equipment bonuses</h3>
         {SLOTS.map((s) => data.equipment[s] && (
@@ -331,7 +331,7 @@ export function SettingsView() {
           </label>
         ))}
         <p className="text-xs text-slate-400">Mouse: left click to attack, right click to block/parry, wheel to zoom. Touch: drag to look, pinch to zoom.</p>
-        <p className="text-xs text-slate-400">Your pet is available from the start. Hold Sprint to boost on ground or in flight; while flying, use Jump to rise and Dive to descend.</p>
+        <p className="text-xs text-slate-400">Zephyr follows you from the start. Press {keyLabel(settings.keys.zephyrMount)} to mount or dismount, Jump to rise, Dive to land, and hold Sprint to boost.</p>
       </div>
       <div>
         <div className="mb-1 flex items-center justify-between text-sm text-amber-300">
@@ -358,7 +358,7 @@ export function SettingsView() {
                 setBinding(null);
               }}
             >
-              <span className="capitalize">{action === "pet" ? "Summon pet" : action === "petFlight" ? "Pet flight" : action}</span>
+              <span className="capitalize">{ACTION_LABELS[action] ?? action}</span>
               <span>{binding === action ? "press a key" : keyLabel(code)}</span>
             </button>
           ))}
@@ -367,6 +367,74 @@ export function SettingsView() {
     </div>
   );
 }
+
+const ACTION_LABELS: Record<string, string> = {
+  zephyrSummon: "Summon / send away Zephyr", zephyrMount: "Mount / dismount Zephyr", zephyr: "Zephyr panel",
+  zephyr1: "Zephyr special 1", zephyr2: "Zephyr special 2", zephyr3: "Zephyr special 3",
+};
+
+function ZephyrPanel() {
+  const hud = useGame((s) => s.hud);
+  const settings = useGame((s) => s.settings);
+  if (!hud) return null;
+  const z = hud.zephyr;
+  const bar = (value: number, max: number) => Math.max(0, Math.min(100, max > 0 ? (value / max) * 100 : 0));
+  const status = hud.underground ? "Waiting outside, it cannot follow you underground" : !z.present ? "Away. Summon it with " + keyLabel(settings.keys.zephyrSummon) : z.mounted ? (hud.petMode === "flying" ? "Carrying you through the sky" : hud.petMode === "landing" ? "Coming down to land" : "Carrying you on the ground") : "Following at your side";
+  const rows: [string, string][] = [
+    ["Health", `${z.maxHp}`], ["Attack", `${z.attack}`], ["Speed when ridden", `×${z.speed.toFixed(2)}`], ["Breeze energy", `${z.maxEnergy}`],
+  ];
+  const controls: [string, string][] = [
+    [keyLabel(settings.keys.zephyrSummon), "Summon or send Zephyr away"],
+    [keyLabel(settings.keys.zephyrMount), "Mount or dismount (land first)"],
+    [keyLabel(settings.keys.jump), "Rise and take off while mounted"],
+    [keyLabel(settings.keys.dive), "Descend and land"],
+    [keyLabel(settings.keys.sprint), "Boost on ground or in flight"],
+    [`${keyLabel(settings.keys.zephyr1)}–${keyLabel(settings.keys.zephyr3)}`, "Zephyr specials"],
+  ];
+  return (
+    <div className="ef-zephyr-panel" data-testid="zephyr-panel">
+      <div className="ef-zephyr-head">
+        <div className="ef-zephyr-badge">{z.level}</div>
+        <div className="min-w-0 flex-1">
+          <div className="title-font text-lg text-cyan-200">Zephyr · level {z.level}</div>
+          <div className="text-xs text-slate-300">{status}</div>
+          <div className="ef-zbar-track mt-2"><i className="ef-zbar ef-zbar--xp" style={{ width: `${bar(z.xp, z.xpNext)}%` }} /></div>
+          <div className="mt-1 text-xs text-slate-400">XP {z.xp} / {z.xpNext} · earns a share of everything you win while summoned</div>
+        </div>
+      </div>
+      <div className="ef-zephyr-stats">
+        {rows.map(([label, value]) => <div key={label}><small>{label}</small><b>{value}</b></div>)}
+      </div>
+      <h3 className="title-font mb-1 mt-3 text-amber-300">Special attacks</h3>
+      <div className="ef-zephyr-abilities">
+        {z.specials.map((sp, i) => {
+          const state = !sp.unlocked ? `Unlocks at level ${sp.level}` : sp.ready < 1 ? "Recharging" : z.energy < sp.energy ? "Needs more breeze energy" : sp.flight ? "Ready · needs flight" : "Ready";
+          return (
+            <div key={sp.id} className={`ef-zephyr-ability ${sp.unlocked ? "" : "ef-zephyr-ability--locked"}`}>
+              <span className="ef-zephyr-ability-icon">{sp.icon}</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2"><b>{sp.name}</b><kbd>{keyLabel(settings.keys[`zephyr${i + 1}`])}</kbd></div>
+                <div className="text-xs text-slate-300">{ZEPHYR_DESCRIPTIONS[sp.id]}</div>
+                <div className="text-[11px] text-slate-400">{state} · {sp.energy} energy{sp.flight ? " · flight only" : ""} · Lv {sp.level}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <h3 className="title-font mb-1 mt-3 text-amber-300">Controls</h3>
+      <div className="grid grid-cols-1 gap-1 text-xs">
+        {controls.map(([key, text]) => <div key={text} className="flex items-center justify-between gap-2"><kbd className="ef-zephyr-key">{key}</kbd><span className="text-slate-300">{text}</span></div>)}
+      </div>
+    </div>
+  );
+}
+
+const ZEPHYR_DESCRIPTIONS: Record<string, string> = {
+  gale: "Lunge forward and strike everything in its path.",
+  talon: "Dive from the sky onto the ground ahead.",
+  gust: "A ring of wind that batters and flings nearby foes.",
+  veil: "A prismatic shield that absorbs damage aimed at you.",
+};
 
 function Travel() {
   const engine = useEngine();
@@ -430,7 +498,7 @@ function SaveTo() {
 
 const TITLES: Record<PanelId, string> = {
   inventory: "Inventory", character: "Character", map: "World Map", journal: "Quest Journal", craft: "Field Crafting", shop: "Market", smith: "Blacksmith",
-  bestiary: "Bestiary", settings: "Settings", travel: "Waystone Travel", pause: "Paused", saves: "Save Management",
+  bestiary: "Bestiary", settings: "Settings", travel: "Waystone Travel", pause: "Paused", saves: "Save Management", zephyr: "Zephyr",
 };
 
 export function Panels() {
@@ -449,6 +517,7 @@ export function Panels() {
         {panel === "shop" && <Shop smith={false} />}
         {panel === "smith" && <Shop smith />}
         {panel === "bestiary" && <Bestiary />}
+        {panel === "zephyr" && <ZephyrPanel />}
         {panel === "settings" && <SettingsView />}
         {panel === "travel" && <Travel />}
         {panel === "pause" && <Pause />}

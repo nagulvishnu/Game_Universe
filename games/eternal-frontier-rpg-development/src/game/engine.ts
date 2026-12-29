@@ -3,6 +3,7 @@ import { hash2, hashString, makeRng } from "./core/random";
 import { item, ITEMS } from "./data/items";
 import { BOSSES, SPECIES, type Element } from "./data/species";
 import { Player } from "./entities/player";
+import { Zephyr } from "./entities/zephyr";
 import { cameraDelta, touchControlsEnabled, TOUCH_HELD, zoomDistance, type TouchAction } from "./input";
 import { Effects } from "./render/fx";
 import { uniforms } from "./render/geo";
@@ -10,6 +11,7 @@ import { Environment, weatherFor, type Weather } from "./render/sky";
 import { settlementLayout, type Service } from "./render/structures";
 import { useGame, type Dialogue, type Hud } from "./store";
 import { Audio, type Mood } from "./systems/audio";
+import { ZEPHYR_SPECIALS, type ZephyrSpecialId } from "./systems/zephyr";
 import { DungeonScene, type Gate, type Interactable } from "./systems/dungeonScene";
 import { ELEMENT_COLOR, Monster, type MonsterContext, type Projectile, type SpawnOptions } from "./systems/monsters";
 import { createSettlementNpcs, disposeNpc, rumour, updateNpc, type Npc } from "./systems/npcs";
@@ -38,6 +40,7 @@ export class Engine {
   fx = new Effects();
   audio = new Audio();
   player: Player;
+  zephyr: Zephyr;
   dungeon: DungeonScene | null = null;
   monsters: Monster[] = [];
   npcs = new Map<string, Npc[]>();
@@ -77,9 +80,11 @@ export class Engine {
     this.streamer = new WorldStreamer(QUALITY[settings.quality]);
     this.streamer.isHarvested = (id) => (this.data.world.harvested[id] ?? 0) > this.data.playTime;
     this.player = new Player(this);
+    this.zephyr = new Zephyr(this);
     this.overworld.add(this.streamer.root, this.env.group);
     this.overworld.fog = this.env.fog;
     this.player.attach(this.overworld);
+    this.zephyr.attach(this.overworld);
     this.overworld.add(this.fx.group);
     this.env.onThunder = () => this.audio.play("thunder");
     this.context = {
@@ -132,6 +137,7 @@ export class Engine {
     this.clearActors();
     this.data = rules.newGame();
     this.player.setMount("none");
+    this.zephyr.reset();
     this.player.teleport(0, 14);
     this.player.model.root.visible = false;
     this.streamer.update(0, 14, 0, true);
@@ -146,6 +152,7 @@ export class Engine {
     this.bossNotice.clear();
     const p = data.player;
     this.player.setMount("none");
+    this.zephyr.reset();
     this.player.dead = 0;
     this.player.buffs = {};
     this.player.cooldowns = {};
@@ -258,10 +265,14 @@ export class Engine {
     if (action === "interact") this.interact();
     if (action === "potion") this.quickPotion();
     if (action === "crouch" && this.player.mount === "none") this.player.crouching = !this.player.crouching;
-    if (action === "horse" || action === "griffin" || action === "boat" || action === "pet") this.player.toggleMount(action);
-    if (action === "petFlight") this.player.togglePetFlight();
+    if (action === "horse" || action === "griffin" || action === "boat") this.player.toggleMount(action);
+    if (action === "zephyrSummon") this.player.summonPet();
+    if (action === "zephyrMount") this.player.togglePetMount();
+    if (action === "dive" && this.player.mount === "pet") this.player.landPet();
+    const special = /^zephyr([1-3])$/.exec(action);
+    if (special) this.zephyrSpecial(Number(special[1]) - 1);
     if (action.startsWith("skill")) this.player.useSkill(Number(action.slice(5)) - 1);
-    if (action === "pet" || action === "petFlight" || action === "jump" && this.player.mount === "pet") this.publishHud();
+    if (action.startsWith("zephyr") || action === "jump" && this.player.mount === "pet") this.publishHud();
   }
 
   private lookTouch(dx: number, dy: number) {
@@ -287,7 +298,7 @@ export class Engine {
         else store.setPanel(store.panel ? null : "pause");
         return;
       }
-      const panels: [string, Parameters<typeof store.setPanel>[0]][] = [["inventory", "inventory"], ["character", "character"], ["status", "character"], ["map", "map"], ["journal", "journal"], ["craft", "craft"], ["bestiary", "bestiary"]];
+      const panels: [string, Parameters<typeof store.setPanel>[0]][] = [["inventory", "inventory"], ["character", "character"], ["status", "character"], ["map", "map"], ["journal", "journal"], ["craft", "craft"], ["bestiary", "bestiary"], ["zephyr", "zephyr"]];
       const panel = panels.find(([action]) => keys[action] === e.code);
       const canDive = this.player.state === "swim" || this.player.mount === "griffin" || (this.player.mount === "pet" && this.player.petFlight !== "ground");
       if (panel && !(e.code === keys.dive && canDive && !store.panel && !store.dialogue) && !e.repeat) {
@@ -308,9 +319,11 @@ export class Engine {
       if (is("mount")) this.player.toggleMount("horse");
       if (is("fly")) this.player.toggleMount("griffin");
       if (is("boat")) this.player.toggleMount("boat");
-      if (is("pet")) this.player.toggleMount("pet");
-      if (is("petFlight")) this.player.togglePetFlight();
-      if (is("pet") || is("petFlight") || is("jump") && this.player.mount === "pet") this.publishHud();
+      if (is("dive") && this.player.mount === "pet") this.player.landPet();
+      if (is("zephyrSummon")) this.player.summonPet();
+      if (is("zephyrMount")) this.player.togglePetMount();
+      [0, 1, 2].forEach((i) => is(`zephyr${i + 1}`) && this.zephyrSpecial(i));
+      if (is("zephyrSummon") || is("zephyrMount") || is("jump") && this.player.mount === "pet") this.publishHud();
       if (is("potion")) this.quickPotion();
       [0, 1, 2, 3].forEach((i) => is(`skill${i + 1}`) && this.player.useSkill(i));
     });
@@ -574,6 +587,7 @@ export class Engine {
   }
 
   award(xp: number) {
+    this.zephyr.gainXp(xp);
     const levels = rules.grantXp(this.data, xp);
     this.fx.number(this.player.pos.clone().setY(this.player.pos.y + 2.6), `+${xp} XP`, "#8ff0b0");
     if (levels) {
@@ -602,6 +616,21 @@ export class Engine {
     if (this.messageCooldown > 0) return;
     this.messageCooldown = 1.5;
     useGame.getState().toast(text, undefined, "warn");
+  }
+
+  get isMenu() { return this.menuMode; }
+
+  toast(title: string, text?: string, tone: "info" | "good" | "discover" | "level" | "warn" = "info") {
+    useGame.getState().toast(title, text, tone);
+  }
+
+  /** Fires Zephyr's special in slot `index` (keys 5, 6, 7 by default). */
+  zephyrSpecial(index: number) {
+    const spec = ZEPHYR_SPECIALS[index];
+    if (!spec || this.player.dead || useGame.getState().panel || useGame.getState().dialogue) return;
+    const reason = this.zephyr.useSpecial(spec.id as ZephyrSpecialId);
+    if (reason) this.say(reason);
+    this.publishHud();
   }
 
   quickPotion() {
@@ -1138,6 +1167,12 @@ export class Engine {
       mode: p.mount !== "none" ? p.mount : p.state,
       petMode: p.mount === "pet" ? p.petFlight : null,
       petBoosting: p.petBoosting,
+      zephyr: {
+        present: data.companion.present, mounted: p.mount === "pet", level: data.companion.level, xp: data.companion.xp, xpNext: this.zephyr.xpNext,
+        hp: this.zephyr.maxHealth, maxHp: this.zephyr.maxHealth, energy: Math.floor(this.zephyr.energy), maxEnergy: Math.floor(this.zephyr.maxEnergy),
+        shield: Math.ceil(this.zephyr.shield), attack: this.zephyr.stats.attack, speed: this.zephyr.stats.speed,
+        specials: ZEPHYR_SPECIALS.map((s) => ({ id: s.id, name: s.name, icon: s.icon, level: s.level, energy: s.energy, flight: s.requires === "flight", unlocked: data.companion.level >= s.level, ready: 1 - this.zephyr.cooldown(s.id) / s.cooldown })),
+      },
       underground: !!this.dungeon,
       weapon: data.equipment.weapon ? item(data.equipment.weapon.id).name : "Unarmed",
       potions: data.inventory.filter((s) => s.id === "potion" || s.id === "minor_potion" || s.id === "cooked_meat").reduce((n, s) => n + s.qty, 0),
@@ -1186,6 +1221,7 @@ export class Engine {
       ctx.night = !this.dungeon && (data.world.hour >= 19.5 || data.world.hour < 5.5);
       ctx.weather = this.dungeon ? "sunny" : weather;
       this.player.update(dt);
+      this.zephyr.update(dt);
       for (const m of this.monsters) {
         const d = Math.hypot(m.pos.x - pos.x, m.pos.z - pos.z);
         m.model.root.visible = d < 150;

@@ -125,10 +125,10 @@ export function TouchControls({ engine, hud }: { engine: Engine | null; hud: Hud
         <Action engine={engine} action="block" icon="block" label="Block" className="ef-touch-block" />
       </div>
       <div className="ef-touch-tools">
-        <button type="button" className={`ef-touch-tool ${sprint ? "ef-touch-tool--on" : ""}`} aria-label="Sprint" aria-pressed={sprint} title={hud.petMode ? "Tap to toggle pet boost (Shift)" : "Tap to toggle sprint"} data-testid="touch-sprint" onClick={toggleSprint}><UiIcon name="sprint" size={19} /><span>Sprint</span></button>
+        <button type="button" className={`ef-touch-tool ${sprint ? "ef-touch-tool--on" : ""}`} aria-label="Sprint" aria-pressed={sprint} title={hud.petMode ? "Tap to toggle Zephyr boost (Shift)" : "Tap to toggle sprint"} data-testid="touch-sprint" onClick={toggleSprint}><UiIcon name="sprint" size={19} /><span>Sprint</span></button>
         <Action engine={engine} action="potion" icon="potion" label="Potion" className="ef-touch-tool" badge={hud.potions} />
-        <Action engine={engine} action="pet" icon="pet" label="Pet" className="ef-touch-tool" disabled={hud.underground || hud.dead} pressed={!!hud.petMode} ariaLabel={hud.petMode ? "Dismount Pet" : "Summon Pet"} title={hud.underground ? "Unavailable underground" : hud.petMode ? "Dismount your pet" : "Summon Zephyr, your travel pet"} />
-        <Action engine={engine} action="petFlight" icon="griffin" label={hud.petMode === "flying" ? "Land" : "Fly"} className="ef-touch-tool" disabled={hud.underground || hud.dead} pressed={hud.petMode === "flying"} ariaLabel={hud.petMode === "flying" ? "Land Pet" : "Fly with Pet"} title={hud.underground ? "Unavailable underground" : hud.petMode === "flying" ? "Land your pet" : "Fly with your pet"} />
+        <Action engine={engine} action="zephyrSummon" icon="pet" label={hud.zephyr.present ? "Dismiss" : "Summon"} className="ef-touch-tool" disabled={hud.underground || hud.dead || hud.zephyr.mounted} pressed={hud.zephyr.present} ariaLabel={hud.zephyr.present ? "Send Zephyr away" : "Summon Zephyr"} title={hud.underground ? "Unavailable underground" : hud.zephyr.mounted ? "Dismount Zephyr first" : hud.zephyr.present ? "Send Zephyr away" : "Summon Zephyr to follow you"} />
+        <Action engine={engine} action="zephyrMount" icon="griffin" label={hud.zephyr.mounted ? "Dismount" : "Mount"} className="ef-touch-tool" disabled={hud.underground || hud.dead} pressed={hud.zephyr.mounted} ariaLabel={hud.zephyr.mounted ? "Dismount Zephyr" : "Mount Zephyr"} title={hud.underground ? "Unavailable underground" : hud.zephyr.mounted ? "Dismount Zephyr (land first)" : "Mount Zephyr"} />
         <button type="button" className={`ef-touch-tool ${more ? "ef-touch-tool--on" : ""}`} aria-label="More actions" aria-expanded={more} title="More actions" data-testid="touch-more" onClick={() => setMore((v) => !v)}><UiIcon name={more ? "close" : "more"} size={19} /><span>{more ? "Close" : "More"}</span></button>
       </div>
       {more && (
@@ -140,6 +140,13 @@ export function TouchControls({ engine, hud }: { engine: Engine | null; hud: Hud
             <Action engine={engine} action="horse" icon="horse" label="Horse" />
             <Action engine={engine} action="griffin" icon="griffin" label="Griffin" />
             <Action engine={engine} action="boat" icon="boat" label="Boat" />
+          </div>
+          <p>Zephyr specials</p>
+          <div>
+            {hud.zephyr.specials.slice(0, 3).map((sp, i) => {
+              const ready = sp.unlocked && hud.zephyr.present && sp.ready >= 1 && hud.zephyr.energy >= sp.energy && (!sp.flight || hud.zephyr.mounted && hud.petMode === "flying");
+              return <button key={sp.id} type="button" className="ef-touch-special" disabled={!ready} aria-label={sp.name} title={sp.unlocked ? sp.name : `${sp.name} (Zephyr level ${sp.level})`} data-testid={`touch-zephyr-${i + 1}`} onClick={() => engine?.touchAction(`zephyr${i + 1}` as TouchAction)}><span>{sp.icon}</span>{sp.name}</button>;
+            })}
           </div>
         </div>
       )}
