@@ -177,8 +177,8 @@ function Character() {
           </div>
         ))}
         <h3 className="title-font mb-1 mt-3 text-amber-300">Travel unlocked</h3>
-        <div className="text-sm">Zephyr, your travel companion: follows you, carries you when mounted (V), and flies.</div>
-        <div className="text-xs text-slate-400">{data.world.unlocks.join(", ") || "Other mounts are earned through quests or services."}</div>
+        <div className="text-sm">Zephyr, your companion: it joins you after the opening story, follows you everywhere, and fights beside you.</div>
+        <div className="text-xs text-slate-400">Hoverboard: your mount. Ride it with the mount key, lift off to hover over water and low ground, and land to step down.</div>
         <h3 className="title-font mb-1 mt-3 text-amber-300">Equipment bonuses</h3>
         {SLOTS.map((s) => data.equipment[s] && (
           <div key={s} className="text-xs"><ItemName stack={data.equipment[s]!} />: {Object.entries(rules.itemStats(data.equipment[s]!)).map(([k, v]) => `+${v} ${label(k)}`).join(", ")}</div>
@@ -210,7 +210,7 @@ function Journal() {
               {q.objectives.map((o, i) => (
                 <div key={o.text} className={`text-xs ${state.progress[i] >= o.count ? "text-emerald-300" : ""}`}>◆ {o.text} ({state.progress[i]}/{o.count})</div>
               ))}
-              <div className="mt-1 text-[11px] text-slate-400">Reward: {q.rewards.xp} XP, {q.rewards.gold} gold{q.rewards.unlock ? `, unlocks ${q.rewards.unlock}` : ""}</div>
+              <div className="mt-1 text-[11px] text-slate-400">Reward: {q.rewards.xp} XP, {q.rewards.gold} gold</div>
             </div>
           );
         })}
@@ -361,7 +361,7 @@ export function SettingsView() {
           </label>
         ))}
         <p className="text-xs text-slate-400">Mouse: left click to attack, right click to block/parry, wheel to zoom. Touch: drag to look, pinch to zoom.</p>
-        <p className="text-xs text-slate-400">Zephyr follows you from the start. Press {keyLabel(settings.keys.zephyrMount)} to mount or dismount, Jump to rise, Dive to land, and hold Sprint to boost.</p>
+        <p className="text-xs text-slate-400">Zephyr joins you after the opening story and fights beside you. Press {keyLabel(settings.keys.mount)} to ride or step off the hoverboard, Jump to lift off, Dive to land, and hold Sprint to boost.</p>
       </div>
       <div>
         <div className="mb-1 flex items-center justify-between text-sm text-amber-300">
@@ -399,7 +399,7 @@ export function SettingsView() {
 }
 
 const ACTION_LABELS: Record<string, string> = {
-  zephyrSummon: "Summon / send away Zephyr", zephyrMount: "Mount / dismount Zephyr", zephyr: "Zephyr panel",
+  mount: "Ride / step off the hoverboard", zephyr: "Zephyr panel",
   zephyr1: "Zephyr special 1", zephyr2: "Zephyr special 2", zephyr3: "Zephyr special 3",
   scope: "Aim sniper scope",
 };
@@ -410,14 +410,13 @@ function ZephyrPanel() {
   if (!hud) return null;
   const z = hud.zephyr;
   const bar = (value: number, max: number) => Math.max(0, Math.min(100, max > 0 ? (value / max) * 100 : 0));
-  const status = hud.underground ? "Waiting outside, it cannot follow you underground" : !z.present ? "Away. Summon it with " + keyLabel(settings.keys.zephyrSummon) : z.mounted ? (hud.petMode === "flying" ? "Carrying you through the sky" : hud.petMode === "landing" ? "Coming down to land" : "Carrying you on the ground") : "Following at your side";
+  const status = "With you: it follows, guards and fights beside you";
   const rows: [string, string][] = [
-    ["Health", `${z.maxHp}`], ["Attack", `${z.attack}`], ["Speed when ridden", `×${z.speed.toFixed(2)}`], ["Breeze energy", `${z.maxEnergy}`],
+    ["Health", `${z.maxHp}`], ["Attack", `${z.attack}`], ["Breeze energy", `${z.maxEnergy}`],
   ];
   const controls: [string, string][] = [
-    [keyLabel(settings.keys.zephyrSummon), "Summon or send Zephyr away"],
-    [keyLabel(settings.keys.zephyrMount), "Mount or dismount (land first)"],
-    [keyLabel(settings.keys.jump), "Rise and take off while mounted"],
+        [keyLabel(settings.keys.mount), "Ride or step off the hoverboard (land first)"],
+    [keyLabel(settings.keys.jump), "Lift off and hover while riding"],
     [keyLabel(settings.keys.dive), "Descend and land"],
     [keyLabel(settings.keys.sprint), "Boost on ground or in flight"],
     [`${keyLabel(settings.keys.zephyr1)}–${keyLabel(settings.keys.zephyr3)}`, "Zephyr specials"],
@@ -430,7 +429,7 @@ function ZephyrPanel() {
           <div className="title-font text-lg text-cyan-200">Zephyr · level {z.level}</div>
           <div className="text-xs text-slate-300">{status}</div>
           <div className="ef-zbar-track mt-2"><i className="ef-zbar ef-zbar--xp" style={{ width: `${bar(z.xp, z.xpNext)}%` }} /></div>
-          <div className="mt-1 text-xs text-slate-400">XP {z.xp} / {z.xpNext} · earns a share of everything you win while summoned</div>
+          <div className="mt-1 text-xs text-slate-400">XP {z.xp} / {z.xpNext} · earns a share of everything you win</div>
         </div>
       </div>
       <div className="ef-zephyr-stats">

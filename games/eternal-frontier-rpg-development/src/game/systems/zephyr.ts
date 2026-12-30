@@ -1,7 +1,7 @@
 /** Zephyr, the travel companion: pure rules for level, stats and special attacks. No rendering here. */
 
 export const ZEPHYR_MAX_LEVEL = 20;
-/** Share of the player's XP that Zephyr earns while summoned. */
+/** Share of the player's XP that Zephyr earns. */
 export const ZEPHYR_XP_SHARE = 0.6;
 
 export interface ZephyrState { level: number; xp: number; present: boolean }
@@ -11,7 +11,7 @@ export const zephyrXpToNext = (level: number) => Math.round(40 * Math.pow(level,
 export interface ZephyrStats {
   health: number;
   attack: number;
-  /** Multiplies Zephyr's mounted running and flying speed. Exactly 1 at level 1. */
+  /** Kept for the HUD. Zephyr keeps pace with the rider, so this only tracks its level. Exactly 1 at level 1. */
   speed: number;
   energy: number;
 }

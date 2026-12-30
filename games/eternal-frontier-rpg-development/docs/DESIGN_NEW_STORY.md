@@ -211,4 +211,13 @@ Tiers 1 to 4 map to the four enhancement tiers. Names approved.
 - Dungeon labels (Maze Tunnels, Bunker, Hive, Shafts, Core Lab, Signal Vault, Flooded Vault) and village name parts are now sci-fi.
 - All 20 quests use new names and text. Ids, targets and rewards are unchanged.
 - The 12 named residents have new lines.
-- **Still fantasy:** the mount names (horse, griffin, boat), flora names (sunleaf, hardwood) and some item names.
+- **Still fantasy:** flora names (sunleaf, hardwood) and some item names.
+
+## 21. Hoverboard mount and Zephyr companion
+
+- **Hoverboard is the only mount.** It is available from the start, so no unlock is needed. The horse, griffin and boat are removed, together with their quest unlocks and stable and harbour purchases.
+- Controls: V rides and steps off (land first if you are high). Space lifts off and hovers up to 7 metres. C descends and lands. Sprint boosts without using stamina. The hoverboard lifts off by itself over deep water.
+- **Zephyr is the companion, not the mount.** It joins at the end of the opening story and stays with you. It follows on foot, through dungeons, over water and when you hover. Zephyr fights on its own: every 2.4 seconds it strikes the rider's target, or the nearest hostile foe within 9 metres. It never attacks passive creatures.
+- The summon key (P) and the Zephyr mount key (V, which now rides the hoverboard) are removed. Zephyr is no longer summoned or dismissed.
+- Flight specials (Skyfall Talon) need the hoverboard lifted off.
+- Save format is unchanged. Old saves with a finished story get Zephyr back with the rider.

@@ -54,7 +54,8 @@ export function Hud() {
   const marks = [...hud.compass.filter((m) => m.kind === "quest"), ...hud.compass.filter((m) => m.kind !== "quest")];
   const z = hud.zephyr;
   const pct = (a: number, b: number) => Math.max(0, Math.min(100, b > 0 ? (a / b) * 100 : 0));
-  const zephyrStatus = hud.underground ? "Waiting outside" : !z.present ? `Zephyr · Lv ${z.level} · away` : z.mounted ? `Zephyr · Lv ${z.level} · ${hud.petMode === "flying" ? "Flying" : hud.petMode === "landing" ? "Landing" : "Riding"}` : `Zephyr · Lv ${z.level} · Following`;
+  const riding = hud.mode === "hoverboard";
+  const zephyrStatus = `Zephyr · Lv ${z.level} · ${z.present ? "with you" : "on its way"}`;
   return (
     <div className={`ef-hud ${touch || automatic ? "ef-hud--touch" : ""} ${dialogue ? "ef-hud--dialogue" : ""}`} data-testid="hud">
       {hud.underwater && <div className="ef-underwater" />}
@@ -98,24 +99,23 @@ export function Hud() {
         {hud.quest && <button type="button" className="ef-quest chip" aria-label="Open quest journal" title="Open quest journal" onClick={() => setPanel("journal")}><div><span>❗</span><b>{hud.quest.name}</b><UiIcon name="chevron" size={15} /></div><div className="ef-quest-objectives">{hud.quest.objectives.map((o) => <p key={o.text} className={o.done ? "ef-objective-done" : ""}>{o.done ? "✓" : "◆"} {o.text}</p>)}</div></button>}
       </aside>
 
-      <section className={`ef-travel ${hud.petBoosting ? "ef-travel--boost" : ""}`} aria-label="Zephyr companion" data-testid="zephyr-hud">
-        <div className="ef-travel-status" aria-live="polite"><UiIcon name="pet" size={17} /><span>{zephyrStatus}</span>{z.shield > 0 && <b className="ef-zephyr-veil">Veil {z.shield}</b>}{hud.petBoosting && <b data-testid="pet-boost">Boosting!</b>}</div>
+      <section className={`ef-travel ${hud.hoverBoosting ? "ef-travel--boost" : ""}`} aria-label="Zephyr companion" data-testid="zephyr-hud">
+        <div className="ef-travel-status" aria-live="polite"><UiIcon name="pet" size={17} /><span>{zephyrStatus}</span>{z.shield > 0 && <b className="ef-zephyr-veil">Veil {z.shield}</b>}{hud.hoverBoosting && <b data-testid="hover-boost">Boosting!</b>}</div>
         <div className="ef-zephyr-bars" aria-label={`Zephyr level ${z.level}`}>
           <div title={`Health ${z.hp}/${z.maxHp}`}><small>HP</small><i className="ef-zbar ef-zbar--hp" style={{ width: `${pct(z.hp, z.maxHp)}%` }} /></div>
           <div title={`Breeze energy ${z.energy}/${z.maxEnergy}`}><small>EN</small><i className="ef-zbar ef-zbar--en" style={{ width: `${pct(z.energy, z.maxEnergy)}%` }} /></div>
           <div title={`Zephyr XP ${z.xp}/${z.xpNext}`}><small>XP</small><i className="ef-zbar ef-zbar--xp" style={{ width: `${pct(z.xp, z.xpNext)}%` }} /></div>
         </div>
         <div className="ef-travel-actions">
-          <button type="button" className="chip" aria-label={z.present ? "Send Zephyr away" : "Summon Zephyr"} title={hud.underground ? "Unavailable underground" : `${z.present ? "Send Zephyr away" : "Summon Zephyr to follow you"} (${keyLabel(keys.zephyrSummon)})`} disabled={hud.underground || hud.dead || z.mounted} onClick={() => engine?.touchAction("zephyrSummon")} data-testid="zephyr-summon"><UiIcon name="pet" size={16} /><span>{z.present ? "Dismiss" : "Summon"}</span><kbd>{keyLabel(keys.zephyrSummon)}</kbd></button>
-          <button type="button" className={`chip ${z.mounted ? "ef-travel-active" : ""}`} aria-label={z.mounted ? "Dismount Zephyr" : "Mount Zephyr"} title={hud.underground ? "Unavailable underground" : `${z.mounted ? "Dismount (land first)" : "Mount Zephyr"} (${keyLabel(keys.zephyrMount)})`} disabled={hud.underground || hud.dead} onClick={() => engine?.touchAction("zephyrMount")} data-testid="zephyr-mount"><UiIcon name="griffin" size={16} /><span>{z.mounted ? "Dismount" : "Mount"}</span><kbd>{keyLabel(keys.zephyrMount)}</kbd></button>
+          <button type="button" className={`chip ${riding ? "ef-travel-active" : ""}`} aria-label={riding ? "Step off the hoverboard" : "Ride the hoverboard"} title={hud.underground ? "Unavailable underground" : `${riding ? "Step off" : "Ride"} the hoverboard (${keyLabel(keys.mount)})`} disabled={hud.underground || hud.dead} onClick={() => engine?.touchAction("mount")} data-testid="hoverboard-mount"><UiIcon name="hoverboard" size={17} /><span>{riding ? "Step off" : "Ride"}</span></button>
         </div>
         <div className="ef-zephyr-specials" aria-label="Zephyr specials">
           {z.specials.slice(0, 3).map((sp, i) => {
-            const usable = sp.unlocked && z.present && !hud.underground;
+            const usable = sp.unlocked && z.present;
             return <button key={sp.id} type="button" className={`ef-zspecial ${sp.unlocked ? "" : "ef-zspecial--locked"}`} title={sp.unlocked ? `${sp.name}: ${sp.energy} energy${sp.flight ? ", needs flight" : ""}` : `${sp.name} unlocks at Zephyr level ${sp.level}`} aria-label={sp.name} disabled={!usable} onClick={() => engine?.touchAction(`zephyr${i + 1}` as TouchAction)} data-testid={`zephyr-special-${i + 1}`}><span>{sp.icon}</span><em>{sp.unlocked ? sp.name : `Lv ${sp.level}`}</em><small>{keyLabel(keys[`zephyr${i + 1}`])}</small>{sp.unlocked && sp.ready < 1 && <i className="ef-zspecial-cooldown" style={{ height: `${(1 - sp.ready) * 100}%` }} />}</button>;
           })}
         </div>
-        <div className="ef-travel-hint">{z.mounted && hud.petMode !== "ground" ? <><kbd>{keyLabel(keys.jump)}</kbd> rise · <kbd>{keyLabel(keys.dive)}</kbd> land · <kbd>{keyLabel(keys.sprint)}</kbd> boost</> : <><kbd>{keyLabel(keys.sprint)}</kbd> boost · <kbd>{keyLabel(keys.zephyrMount)}</kbd> {z.mounted ? "dismount" : "mount"}</>}</div>
+        <div className="ef-travel-hint">{riding && hud.hoverMode !== "ground" ? <><kbd>{keyLabel(keys.jump)}</kbd> rise · <kbd>{keyLabel(keys.dive)}</kbd> land · <kbd>{keyLabel(keys.sprint)}</kbd> boost</> : <><kbd>{keyLabel(keys.sprint)}</kbd> boost · <kbd>{keyLabel(keys.mount)}</kbd> {riding ? "step off" : "ride"}</>}</div>
       </section>
 
       <div className="ef-skills" aria-label="Skills">

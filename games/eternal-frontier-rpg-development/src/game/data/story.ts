@@ -22,5 +22,5 @@ export const PROLOGUE: readonly StoryScene[] = [
   { speaker: "Raido", text: "Then let's go. I'm going to find my father, clear these beasts from this land, and remember who I am." },
 ];
 
-/** The scene index the story ends on; the engine closes the dialogue and summons Zephyr there. */
+/** The scene index the story ends on; the engine closes the dialogue and Zephyr joins the rider there. */
 export const PROLOGUE_END = PROLOGUE.length;

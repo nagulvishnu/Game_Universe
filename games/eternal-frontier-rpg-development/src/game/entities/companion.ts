@@ -2,10 +2,6 @@ import * as THREE from "three";
 import { addOutlines, bake, ball, box, cone, cyl, mesh, sphere, toon } from "../render/geo";
 import type { ZephyrSpecialId } from "../systems/zephyr";
 
-export type PetFlight = "ground" | "flying" | "landing";
-export const PET_SPEEDS = { ground: { normal: 16, boost: 27 }, flight: { normal: 32, boost: 56 } } as const;
-export const PET_FLIGHT = { rise: 16, descend: 20, takeoff: 3.2, maxAltitude: 700, dismountClearance: 2.5 } as const;
-
 /** What Zephyr should be doing this frame. Everything is blended, so transitions never snap. */
 export interface ZephyrPose {
   flying: boolean;
@@ -17,8 +13,6 @@ export interface ZephyrPose {
   specialT: number;
   /** Ground speed in units per second, used for gait timing. */
   speed: number;
-  /** Mounted: the rider is on Zephyr, so the aura and idle sway are calmer. */
-  mounted: boolean;
 }
 
 export interface ZephyrModel {
@@ -235,7 +229,7 @@ export function buildCompanion(): ZephyrModel {
       aura.visible = !p.flying;
       const pulse = 1 + Math.sin(t * 2.6) * 0.06 + veil * 0.3;
       aura.scale.set(pulse, 1, pulse);
-      auraMat.opacity = (p.mounted ? 0.2 : 0.34) + veil * 0.3;
+      auraMat.opacity = 0.34 + veil * 0.3;
     },
   };
 }

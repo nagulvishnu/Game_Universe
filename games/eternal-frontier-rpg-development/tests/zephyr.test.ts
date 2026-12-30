@@ -28,6 +28,7 @@ function setup() {
   engine.zephyr = new Zephyr(engine);
   player.attach(scene);
   engine.zephyr.attach(scene);
+  engine.zephyr.join();
   return { player, engine, world, zephyr: engine.zephyr, monsters };
 }
 
@@ -101,32 +102,21 @@ describe("Zephyr companion behaviour", () => {
     expect(Math.hypot(zephyr.pos.x - player.pos.x, zephyr.pos.z - player.pos.z)).toBeLessThan(6);
   });
 
-  it("fades out when dismissed and cannot follow underground", () => {
-    const { player, zephyr, engine, world } = setup();
+  it("never leaves the rider, not even underground", () => {
+    const { player, zephyr, world } = setup();
     player.teleport(0, 0, 0);
-    tick(zephyr, player, 0.2);
-    player.summonPet();
-    tick(zephyr, player, 1);
-    expect(zephyr.model.root.visible).toBe(false);
-    player.summonPet();
     tick(zephyr, player, 1);
     expect(zephyr.model.root.visible).toBe(true);
     world.dungeon = {};
     tick(zephyr, player, 1);
-    expect(zephyr.model.root.visible).toBe(false);
-    player.summonPet();
-    expect(engine.say).toHaveBeenCalledWith(expect.stringMatching(/underground/));
+    expect(zephyr.model.root.visible).toBe(true);
+    expect(zephyr.present).toBe(true);
   });
 
-  it("earns XP only while summoned, and levels up", () => {
+  it("earns XP as it travels with you, and levels up", () => {
     const { zephyr, engine } = setup();
     zephyr.gainXp(100);
     expect(engine.data.companion.xp).toBeGreaterThan(0);
-    const before = engine.data.companion.xp;
-    engine.data.companion.present = false;
-    zephyr.gainXp(100);
-    expect(engine.data.companion.xp).toBe(before);
-    engine.data.companion.present = true;
     zephyr.gainXp(10_000);
     expect(engine.data.companion.level).toBeGreaterThan(1);
     expect(engine.toast).toHaveBeenCalledWith(expect.stringMatching(/Zephyr level/), expect.any(String), "level");
@@ -145,7 +135,7 @@ describe("Zephyr companion behaviour", () => {
     expect(zephyr.shield).toBe(0);
   });
 
-  it("refuses specials that are locked, need flight, lack energy, or cannot follow", () => {
+  it("refuses specials that are locked, need flight, or lack energy, and works underground", () => {
     const { player, zephyr, engine, world } = setup();
     expect(zephyr.useSpecial("talon")).toMatch(/unlocks at Zephyr level 4/);
     engine.data.companion.level = 10;
@@ -153,11 +143,10 @@ describe("Zephyr companion behaviour", () => {
     zephyr.energy = 0;
     expect(zephyr.useSpecial("gale")).toMatch(/breeze energy/);
     zephyr.energy = zephyr.maxEnergy;
+    // Zephyr follows underground too, so its specials work there
     world.dungeon = {};
-    expect(zephyr.useSpecial("gale")).toMatch(/underground/);
+    expect(zephyr.useSpecial("gale")).toBeNull();
     world.dungeon = null;
-    engine.data.companion.present = false;
-    expect(zephyr.useSpecial("gale")).toMatch(/Summon Zephyr/);
     void player;
   });
 
@@ -167,8 +156,8 @@ describe("Zephyr companion behaviour", () => {
     player.yaw = 0;
     tick(zephyr, player, 0.2);
     const forward = Math.sin(zephyr.yaw), forwardZ = Math.cos(zephyr.yaw);
-    const inLane = { alive: true, pos: new THREE.Vector3(zephyr.pos.x + forward * 4, 0, zephyr.pos.z + forwardZ * 4), radius: 0.6, defense: 0, model: { height: 2 }, damage: vi.fn(() => 12) };
-    const behind = { alive: true, pos: new THREE.Vector3(zephyr.pos.x - forward * 4, 0, zephyr.pos.z - forwardZ * 4), radius: 0.6, defense: 0, model: { height: 2 }, damage: vi.fn(() => 12) };
+    const inLane = { alive: true, pos: new THREE.Vector3(zephyr.pos.x + forward * 4, 0, zephyr.pos.z + forwardZ * 4), radius: 0.6, defense: 0, model: { height: 2 }, species: { temperament: "aggressive" }, damage: vi.fn(() => 12) };
+    const behind = { alive: true, pos: new THREE.Vector3(zephyr.pos.x - forward * 12, 0, zephyr.pos.z - forwardZ * 12), radius: 0.6, defense: 0, model: { height: 2 }, species: { temperament: "aggressive" }, damage: vi.fn(() => 12) };
     monsters.push(inLane, behind);
     zephyr.energy = zephyr.maxEnergy;
     expect(zephyr.useSpecial("gale")).toBeNull();
@@ -181,11 +170,11 @@ describe("Zephyr companion behaviour", () => {
     expect(engine.say).not.toHaveBeenCalled();
   });
 
-  it("Skyfall Talon needs Zephyr to be mounted and flying", () => {
+  it("Skyfall Talon needs the hoverboard lifted off, not the ground", () => {
     const { player, zephyr, engine } = setup();
     engine.data.companion.level = 4;
     zephyr.energy = zephyr.maxEnergy;
-    player.togglePetMount();
+    player.toggleMount();
     expect(zephyr.useSpecial("talon")).toMatch(/needs flight/);
     player.jump();
     tick(zephyr, player, 1.5);

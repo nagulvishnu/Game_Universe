@@ -38,7 +38,7 @@ export interface GameData {
   };
   /** Bio-enhancements: points, unlocked trees and installed tiers. Optional for older saves. */
   enhancements?: EnhancementState;
-  /** Zephyr, the travel companion: level, XP and whether it is summoned. */
+  /** Zephyr, the travel companion: level, XP and whether it has joined the rider. */
   companion: ZephyrState;
   inventory: ItemStack[];
   equipment: Partial<Record<Slot, ItemStack>>;
@@ -64,7 +64,7 @@ export interface GameData {
 
 export const DEFAULT_KEYS: Record<string, string> = {
   forward: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", jump: "Space", sprint: "ShiftLeft", interact: "KeyE", dodge: "KeyQ",
-  crouch: "KeyX", dive: "KeyC", heavy: "KeyF", mount: "KeyR", fly: "KeyG", boat: "KeyB", zephyrSummon: "KeyP", zephyrMount: "KeyV",
+  crouch: "KeyX", dive: "KeyC", heavy: "KeyF", mount: "KeyV",
   inventory: "KeyI", character: "KeyC", map: "KeyM", journal: "KeyJ", status: "Tab", craft: "KeyK", bestiary: "KeyL",
   skill1: "Digit1", skill2: "Digit2", skill3: "Digit3", skill4: "Digit4", potion: "KeyH",
   scope: "KeyZ", zephyr: "KeyN", zephyr1: "Digit5", zephyr2: "Digit6", zephyr3: "Digit7",
@@ -73,13 +73,6 @@ export const DEFAULT_SETTINGS: Settings = { quality: "high", volume: 0.7, music:
 
 export function mergeSettings(raw?: Partial<Settings>): Settings {
   const keys = { ...DEFAULT_KEYS, ...raw?.keys };
-  const fallback: Record<string, string[]> = { zephyrSummon: ["KeyP", "KeyO", "KeyT"], zephyrMount: ["KeyV", "KeyY", "KeyU", "KeyZ"] };
-  for (const [action, candidates] of Object.entries(fallback)) {
-    if (raw?.keys && typeof raw.keys[action] === "string") continue;
-    keys[action] = DEFAULT_KEYS[action];
-    const occupied = (code: string) => Object.entries(keys).some(([other, value]) => other !== action && value === code);
-    if (occupied(keys[action])) keys[action] = candidates.find((code) => !occupied(code)) ?? "";
-  }
   return {
     ...DEFAULT_SETTINGS, ...raw, keys,
     touchControls: raw?.touchControls === "on" || raw?.touchControls === "off" ? raw.touchControls : DEFAULT_SETTINGS.touchControls,
@@ -94,7 +87,7 @@ export function newGame(name = "Adventurer"): GameData {
   const data: GameData = {
     version: SAVE_VERSION, name, createdAt: Date.now(), savedAt: Date.now(), playTime: 0,
     player: { x: START.x, y: 0, z: START.z, yaw: Math.PI, level: 1, xp: 0, points: 0, gold: 120, attributes: { strength: 0, vitality: 0, spirit: 0, agility: 0, fortune: 0 }, hp: 1, mp: 1, sp: 1 },
-    companion: { level: 1, xp: 0, present: true },
+    companion: { level: 1, xp: 0, present: false },
     inventory: [],
     equipment: { weapon: { uid: "start-pulse-pistol", id: "pulse_pistol", qty: 1, durability: 100 } },
     quests: { active: [], done: [], tracked: null },
@@ -421,7 +414,6 @@ export function collectCompleted(data: GameData): { quest: Quest; levels: number
     if (q.id === "m3") removeItem(data, "parcel");
     data.player.gold += q.rewards.gold;
     for (const [id, n] of q.rewards.items ?? []) addItem(data, id, n);
-    if (q.rewards.unlock && !data.world.unlocks.includes(q.rewards.unlock)) data.world.unlocks.push(q.rewards.unlock);
     if (q.rewards.enhancement) unlockEnhancement(data, q.rewards.enhancement);
     if (data.quests.tracked === q.id) data.quests.tracked = data.quests.active[0]?.id ?? null;
     done.push({ quest: q, levels: grantXp(data, q.rewards.xp) });
@@ -440,7 +432,7 @@ export const SKILLS = [
 
 /* ---------- migration ---------- */
 
-/** Old saves have no companion record: Zephyr starts summoned at level 1. */
+/** Old saves have no companion record: Zephyr joins the rider at level 1. */
 function sanitizeCompanion(raw: unknown): ZephyrState {
   const c = (raw && typeof raw === "object" ? raw : {}) as Partial<ZephyrState>;
   const level = Number.isFinite(c.level) ? Math.max(1, Math.min(ZEPHYR_MAX_LEVEL, Math.floor(c.level!))) : 1;

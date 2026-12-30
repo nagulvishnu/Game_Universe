@@ -185,12 +185,12 @@ export class Engine {
     if (!data.world.introSeen) setTimeout(() => this.openStory(0), 800);
   }
 
-  /** Shows one scene of the opening story. The last scene ends the intro and summons Zephyr. */
+  /** Shows one scene of the opening story. The last scene ends the intro and Zephyr joins you. */
   openStory(index: number) {
     if (index >= PROLOGUE_END) {
       this.data.world.introSeen = true;
       this.closeDialogue();
-      this.zephyr.summon();
+      this.zephyr.join();
       useGame.getState().toast("Zephyr is with you", "Your father's robot will follow you now.", "good");
       void this.save();
       return;
@@ -296,14 +296,12 @@ export class Engine {
     if (action === "interact") this.interact();
     if (action === "potion") this.quickPotion();
     if (action === "crouch" && this.player.mount === "none") this.player.crouching = !this.player.crouching;
-    if (action === "horse" || action === "griffin" || action === "boat") this.player.toggleMount(action);
-    if (action === "zephyrSummon") this.player.summonPet();
-    if (action === "zephyrMount") this.player.togglePetMount();
-    if (action === "dive" && this.player.mount === "pet") this.player.landPet();
+    if (action === "mount") this.player.toggleMount();
+    if (action === "dive" && this.player.mount === "hoverboard") this.player.landHover();
     const special = /^zephyr([1-3])$/.exec(action);
     if (special) this.zephyrSpecial(Number(special[1]) - 1);
     if (action.startsWith("skill")) this.player.useSkill(Number(action.slice(5)) - 1);
-    if (action.startsWith("zephyr") || action === "jump" && this.player.mount === "pet") this.publishHud();
+    if (action.startsWith("zephyr") || action === "mount" || action === "jump" && this.player.mount === "hoverboard") this.publishHud();
   }
 
   private lookTouch(dx: number, dy: number) {
@@ -331,7 +329,7 @@ export class Engine {
       }
       const panels: [string, Parameters<typeof store.setPanel>[0]][] = [["inventory", "inventory"], ["character", "character"], ["status", "character"], ["map", "map"], ["journal", "journal"], ["craft", "craft"], ["bestiary", "bestiary"], ["zephyr", "zephyr"]];
       const panel = panels.find(([action]) => keys[action] === e.code);
-      const canDive = this.player.state === "swim" || this.player.mount === "griffin" || (this.player.mount === "pet" && this.player.petFlight !== "ground");
+      const canDive = this.player.state === "swim" || this.player.hovering;
       if (panel && !(e.code === keys.dive && canDive && !store.panel && !store.dialogue) && !e.repeat) {
         this.audio.play("ui");
         store.setPanel(store.panel === panel[1] ? null : panel[1]);
@@ -348,14 +346,10 @@ export class Engine {
       if (is("interact")) this.interact();
       if (is("crouch") && this.player.mount === "none") this.player.crouching = !this.player.crouching;
       if (is("scope")) this.player.toggleScope();
-      if (is("mount")) this.player.toggleMount("horse");
-      if (is("fly")) this.player.toggleMount("griffin");
-      if (is("boat")) this.player.toggleMount("boat");
-      if (is("dive") && this.player.mount === "pet") this.player.landPet();
-      if (is("zephyrSummon")) this.player.summonPet();
-      if (is("zephyrMount")) this.player.togglePetMount();
+      if (is("mount")) this.player.toggleMount();
+      if (is("dive") && this.player.mount === "hoverboard") this.player.landHover();
       [0, 1, 2].forEach((i) => is(`zephyr${i + 1}`) && this.zephyrSpecial(i));
-      if (is("zephyrSummon") || is("zephyrMount") || is("jump") && this.player.mount === "pet") this.publishHud();
+      if (is("mount") || is("jump") && this.player.mount === "hoverboard") this.publishHud();
       if (is("potion")) this.quickPotion();
       [0, 1, 2, 3].forEach((i) => is(`skill${i + 1}`) && this.player.useSkill(i));
     });
@@ -645,7 +639,7 @@ export class Engine {
     if (completed.length) queueMicrotask(() => void this.save());
     for (const { quest, levels } of completed) {
       const r = quest.rewards;
-      const extras = [...(r.items ?? []).map(([id, n]) => `${item(id).name} ×${n}`), r.unlock ? `${r.unlock} unlocked!` : ""].filter(Boolean).join(", ");
+      const extras = (r.items ?? []).map(([id, n]) => `${item(id).name} ×${n}`).join(", ");
       useGame.getState().toast(`Quest complete: ${quest.name}`, `+${r.xp} XP, +${r.gold} gold${extras ? `, ${extras}` : ""}`, "good");
       this.audio.play("quest");
       if (levels) useGame.getState().toast(`Level ${this.data.player.level}!`, "Attribute points earned", "level");
@@ -778,7 +772,7 @@ export class Engine {
   private service(loc: WorldLocation, s: Service) {
     const store = useGame.getState();
     const open = this.data.world.hour >= 7 && this.data.world.hour < 21;
-    const label: Record<Service["type"], string> = { waystone: "Attune to the waystone", merchant: "Browse the market", blacksmith: "Use the forge", inn: "Rest at the inn", guild: "Read the guild board", stable: "Visit the stable", harbor: "Visit the harbour" };
+    const label: Record<Service["type"], string> = { waystone: "Attune to the waystone", merchant: "Browse the market", blacksmith: "Use the forge", inn: "Rest at the inn", guild: "Read the guild board", stable: "Visit the hoverboard hangar", harbor: "Visit the hoverboard dock" };
     return {
       prompt: label[s.type],
       run: () => {
@@ -797,13 +791,10 @@ export class Engine {
         else if (s.type === "blacksmith") store.setPanel("smith");
         else if (s.type === "guild") this.guildBoard(loc);
         else {
-          const kind = s.type === "stable" ? "horse" : "boat";
-          const price = kind === "horse" ? 900 : 700;
-          const owned = this.data.world.unlocks.includes(kind);
           this.openDialogue({
-            name: s.type === "stable" ? "Stable" : "Harbour",
-            text: owned ? `Your ${kind} is well cared for. Press ${kind === "horse" ? "R" : "B"} to use it.` : `A sturdy ${kind} of your own costs ${price} gold.`,
-            options: owned ? [{ label: "Farewell", action: "close" }] : [{ label: `Buy a ${kind} (${price} gold)`, action: `buy:${kind}:${price}` }, { label: "Maybe later", action: "close" }],
+            name: s.type === "stable" ? "Hoverboard Hangar" : "Hoverboard Dock",
+            text: "Your hoverboard is charged and ready. Press V to ride, Space to lift off over water and low ground, and C to land.",
+            options: [{ label: "Farewell", action: "close" }],
           });
         }
       },
@@ -905,14 +896,6 @@ export class Engine {
       this.closeDialogue();
       store.toast("Well rested", `It is now ${String(hour).padStart(2, "0")}:00`, "good");
       return void this.save();
-    }
-    if (kind === "buy") {
-      const price = Number(b);
-      if (data.player.gold < price) { this.say("Not enough gold"); return this.closeDialogue(); }
-      data.player.gold -= price;
-      data.world.unlocks.push(a);
-      store.toast(`${a === "horse" ? "Horse" : "Boat"} unlocked`, `Press ${a === "horse" ? "R" : "B"} to use it`, "good");
-      this.closeDialogue();
     }
   }
 
@@ -1325,10 +1308,10 @@ export class Engine {
       target: target ? { name: target.name, level: target.level, hp: Math.max(0, target.hp), max: target.maxHp } : null,
       skills: rules.SKILLS.map((s) => ({ id: s.id, icon: s.icon, name: s.name, level: s.level, unlocked: data.player.level >= s.level, ready: 1 - (p.cooldowns[s.id] ?? 0) / s.cooldown })),
       mode: p.mount !== "none" ? p.mount : p.state,
-      petMode: p.mount === "pet" ? p.petFlight : null,
-      petBoosting: p.petBoosting,
+      hoverMode: p.mount === "hoverboard" ? p.hoverFlight : null,
+      hoverBoosting: p.hoverBoosting,
       zephyr: {
-        present: data.companion.present, mounted: p.mount === "pet", level: data.companion.level, xp: data.companion.xp, xpNext: this.zephyr.xpNext,
+        present: data.companion.present, level: data.companion.level, xp: data.companion.xp, xpNext: this.zephyr.xpNext,
         hp: this.zephyr.maxHealth, maxHp: this.zephyr.maxHealth, energy: Math.floor(this.zephyr.energy), maxEnergy: Math.floor(this.zephyr.maxEnergy),
         shield: Math.ceil(this.zephyr.shield), attack: this.zephyr.stats.attack, speed: this.zephyr.stats.speed,
         specials: ZEPHYR_SPECIALS.map((s) => ({ id: s.id, name: s.name, icon: s.icon, level: s.level, energy: s.energy, flight: s.requires === "flight", unlocked: data.companion.level >= s.level, ready: 1 - this.zephyr.cooldown(s.id) / s.cooldown })),
@@ -1377,7 +1360,7 @@ export class Engine {
       const ctx = this.context;
       ctx.playerAlive = !this.player.dead;
       ctx.playerCrouching = this.player.crouching;
-      ctx.playerAirborne = this.player.airborne || this.player.mount === "griffin" || (this.player.mount === "pet" && this.player.petFlight !== "ground");
+      ctx.playerAirborne = this.player.airborne || this.player.hovering;
       ctx.noise = this.player.noise;
       ctx.night = !this.indoors() && (data.world.hour >= 19.5 || data.world.hour < 5.5);
       ctx.weather = this.indoors() ? "sunny" : weather;
