@@ -27,10 +27,10 @@ export interface WorldLocation {
   tier?: SettlementTier;
 }
 
-const DEVELOPED = new Set(["Elderreach", "Qasr Solene", "Port Cerulea", "Cinderhold", "Prismfall", "Aetherrest"]);
+const DEVELOPED = new Set(["Relay Haven", "Qasr Solene", "Port Cerulea", "Cinderhold", "Prismfall", "Aetherrest"]);
 
 const CITY_NAMES: [BiomeId, string][] = [
-  ["verdant", "Elderreach"], ["verdant", "Larkspire"], ["frost", "Hrimgard"], ["frost", "Vael Ostra"], ["solara", "Qasr Solene"], ["solara", "Mirage Gate"],
+  ["verdant", "Relay Haven"], ["verdant", "Larkspire"], ["frost", "Hrimgard"], ["frost", "Vael Ostra"], ["solara", "Qasr Solene"], ["solara", "Mirage Gate"],
   ["azure", "Port Cerulea"], ["azure", "Tidewhistle"], ["ember", "Cinderhold"], ["crystal", "Prismfall"], ["celestial", "Aetherrest"], ["ancient", "Last Lantern"],
 ];
 
@@ -141,9 +141,9 @@ function generate(): WorldLocation[] {
   };
 
   // Hand-authored heartland around the starting village.
-  add({ id: "hearthvale", kind: "village", name: "Hearthvale", x: 0, z: 0, radius: 62, tier: "developing", description: "A peaceful village where every adventure begins." });
+  add({ id: "hearthvale", kind: "village", name: "Halvar Station", x: 0, z: 0, radius: 62, tier: "developing", description: "A peaceful village where every adventure begins." });
   add({ id: "mossroot", kind: "dungeon", name: "Mossroot Ruins", x: 360, z: -300, radius: 16, dungeonType: "ruins", description: "Roots have split the old stonework open." });
-  add({ id: "old-elder", kind: "landmark", name: "Grandmother Elderwood", x: 240, z: 520, radius: 20, landmark: "elderwood", description: DESCRIPTIONS.elderwood });
+  add({ id: "old-elder", kind: "landmark", name: "The Old Relay Mast", x: 240, z: 520, radius: 20, landmark: "elderwood", description: DESCRIPTIONS.elderwood });
   add({ id: "silverveil", kind: "landmark", name: "Silverveil Falls", x: -470, z: -420, radius: 30, landmark: "waterfall", description: DESCRIPTIONS.waterfall });
   add({ id: "dawnstones", kind: "landmark", name: "Dawn Stones", x: -210, z: 250, radius: 16, landmark: "stones", description: DESCRIPTIONS.stones });
   add({ id: "kingswatch", kind: "landmark", name: "King's Watchtower", x: 760, z: 180, radius: 14, landmark: "tower", description: DESCRIPTIONS.tower });
@@ -153,12 +153,12 @@ function generate(): WorldLocation[] {
   // the Leviathan's arena is wading-depth water rather than dry ground
   list.find((l) => l.bossId === "tide_engine")!.y = -1.2;
   for (const [biome, name] of CITY_NAMES) {
-    const spot = name === "Elderreach" ? { x: 1850, z: 650 } : find(biome, rng, 4200, 1500, 0.25);
+    const spot = name === "Relay Haven" ? { x: 1850, z: 650 } : find(biome, rng, 4200, 1500, 0.25);
     if (!spot) continue;
     const tier: SettlementTier = DEVELOPED.has(name) ? "developed" : "developing";
     add({ id: `city-${name.toLowerCase().replace(/\W+/g, "-")}`, kind: "city", name, ...spot, radius: tier === "developed" ? 130 : 95, biome, port: biome === "azure", tier, description: tier === "developed" ? `A great city of the ${BIOMES.find((b) => b.id === biome)!.name}.` : `A growing market town in the ${BIOMES.find((b) => b.id === biome)!.name}.` });
   }
-  const used = new Set<string>(["Hearthvale"]);
+  const used = new Set<string>(["Halvar Station"]);
   const uniqueName = (make: () => string) => {
     for (let i = 0; i < 40; i++) {
       const n = make();

@@ -4,7 +4,7 @@ import { tierName } from "../src/game/world/tiers";
 
 describe("settlement tiers", () => {
   it("names developed cities metropolises and the rest towns", () => {
-    const elder = LOCATIONS.find((l) => l.id === "city-elderreach")!;
+    const elder = LOCATIONS.find((l) => l.id === "city-relay-haven")!;
     expect(tierName(elder)).toBe("Metropolis");
     const larkspire = LOCATIONS.find((l) => l.id === "city-larkspire")!;
     expect(tierName(larkspire)).toBe("Town");

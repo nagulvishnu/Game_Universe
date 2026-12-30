@@ -193,3 +193,13 @@ Tiers 1 to 4 map to the four enhancement tiers. Names approved.
 - Their drops are sci-fi items (Warden Maul, Gale Lance, Prism Bow and others). Sandreaver and Slagheart keep their names.
 - Tests check that every area boss has real drops and a real sub-region.
 - **Still fantasy:** NPC names and dialogue, the Hearthvale start village, the main quest story, and most fantasy weapon and armour names.
+
+## 19. Story names (first pass)
+
+- Start village: Hearthvale becomes **Halvar Station**.
+- Elderreach becomes **Relay Haven**. Its id is now `city-relay-haven`.
+- NPCs: Elder Maren becomes **Dispatcher Maren**, Pip the Herbalist becomes **Pip the Medic**, Bram the Smith becomes **Bram the Fabricator**, Old Teague becomes **Dockmaster Teague**.
+- Landmark: Grandmother Elderwood becomes **The Old Relay Mast** (id unchanged).
+- Quest text and item descriptions updated to match. Internal ids are unchanged except the city id above.
+
+**Still fantasy:** other city names (Qasr Solene, Port Cerulea, Cinderhold, Prismfall, Aetherrest, Larkspire, Hrimgard, Vael Ostra, Mirage Gate), most flora and fantasy weapon and armour names, the main story text, the Halvar capital, and the prisons.

@@ -89,7 +89,7 @@ armor("chitin_plate", "Chitin Plate", "armor", "rare", 14, 800, { defense: 26, h
 armor("wyvern_mail", "Wyvern Mail", "armor", "epic", 24, 2200, { defense: 48, health: 160 }, "Scales that turn blade and flame.", 0x5b7fb8);
 armor("star_helm", "Starsilver Circlet", "helmet", "epic", 28, 1500, { defense: 20, mana: 60, luck: 5 }, "Cool and weightless.", 0xcfe0ff);
 armor("sky_boots", "Cloudstep Boots", "boots", "epic", 28, 1600, { defense: 18, speed: 15, stamina: 30 }, "Lined with nimbus fleece.", 0xbfd8ff);
-armor("lucky_charm", "Clover Charm", "accessory", "uncommon", 1, 150, { luck: 6, crit: 3 }, "Grandmother swears by it.");
+armor("lucky_charm", "Clover Charm", "accessory", "uncommon", 1, 150, { luck: 6, crit: 3 }, "Old Halvar swears by it.");
 armor("fang_necklace", "Fang Necklace", "accessory", "uncommon", 4, 220, { attack: 5, critDamage: 12 }, "Proof of a good hunt.");
 armor("elderhorn_crest", "Crest of the Elderhorn", "accessory", "legendary", 6, 1500, { health: 80, stamina: 30, defense: 8 }, "The forest's blessing.");
 armor("rimefang_heart", "Rimefang Heart", "accessory", "legendary", 22, 3500, { attack: 22, defense: 18, health: 100 }, "Beats once a minute.");
@@ -182,7 +182,7 @@ armor("prism_crest", "Prism Crest", "accessory", "epic", 20, 3000, { mana: 90, l
 armor("cloud_plating", "Cloud Plating", "accessory", "legendary", 30, 11000, { speed: 10, health: 110, stamina: 40 }, "Warm as a morning sun.", 0xffd97a);
 armor("overgrowth_seed", "Overgrowth Seed", "accessory", "epic", 34, 4000, { health: 150, defense: 25 }, "It remembers the forest it came from.", 0x6fa85a);
 
-defs.push({ id: "parcel", name: "Sealed Letter", kind: "quest", rarity: "common", value: 0, description: "For the guild in Elderreach." });
+defs.push({ id: "parcel", name: "Sealed Letter", kind: "quest", rarity: "common", value: 0, description: "For the guild in Relay Haven." });
 
 export const ITEMS = new Map(defs.map((d) => [d.id, d]));
 export const item = (id: string): ItemDef => {

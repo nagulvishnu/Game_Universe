@@ -29,7 +29,7 @@ export interface Npc {
 
 /** One named resident per city, each speaking about the sub-region the city sits in. */
 const NAMED_RESIDENTS: Record<string, { name: string; line: string; look: Look }> = {
-  "city-elderreach": { name: "Maerwen Ashgrove", line: "The Heartwood remembers every path we ever cut. Some of them still lead somewhere.", look: { hair: 0xd8d8e0, hairStyle: 2, tunic: 0x4f8a5b, eyes: "#4a9a5a" } },
+  "city-relay-haven": { name: "Maerwen Ashgrove", line: "The Heartwood remembers every path we ever cut. Some of them still lead somewhere.", look: { hair: 0xd8d8e0, hairStyle: 2, tunic: 0x4f8a5b, eyes: "#4a9a5a" } },
   "city-larkspire": { name: "Sela Thornwick", line: "Build high, friend. The bramble takes anything left on the ground.", look: { hair: 0xb5651d, hairStyle: 1, tunic: 0x6b8f3c, eyes: "#8a5a30" } },
   "city-hrimgard": { name: "Bjorn Icebrand", line: "Glacier Reach swallows sound. Keep your voice low and your footing lower.", look: { hair: 0xe8e8f0, tunic: 0x4a5a7a, eyes: "#2b7fd8" } },
   "city-vael-ostra": { name: "Ilse Frostmantle", line: "The lakes sing when the ice cracks. Never cross them at dusk.", look: { hair: 0xd0c8e0, hairStyle: 2, tunic: 0x6a8fb0, eyes: "#7ab0d8" } },
@@ -46,8 +46,8 @@ const NAMED_RESIDENTS: Record<string, { name: string; line: string; look: Look }
 const NAMES = ["Ada", "Bram", "Cael", "Dori", "Edda", "Finn", "Greta", "Hollis", "Isla", "Joren", "Kesta", "Lio", "Mira", "Nils", "Oona", "Perrin", "Runa", "Soren", "Tamsin", "Ulric", "Vera", "Wren", "Ysa", "Zev"];
 const TITLES: Partial<Record<NpcRole, string>> = { merchant: "Merchant", blacksmith: "Blacksmith", inn: "Innkeeper", guild: "Guild Clerk", stable: "Stablehand", harbor: "Harbourmaster", guard: "Guard", citizen: "Villager" };
 
-/** Named Hearthvale characters are the story quest givers. */
-const HEARTH: Partial<Record<ServiceType, [NpcRole, string]>> = { blacksmith: ["smith", "Bram the Smith"] };
+/** Named Halvar Station characters are the story quest givers. */
+const HEARTH: Partial<Record<ServiceType, [NpcRole, string]>> = { blacksmith: ["smith", "Bram the Fabricator"] };
 
 export function createSettlementNpcs(loc: WorldLocation): Npc[] {
   const rng = makeRng(hashString(loc.id) + 99);
@@ -81,9 +81,9 @@ export function createSettlementNpcs(loc: WorldLocation): Npc[] {
     add(special?.[0] ?? s.type, special?.[1] ?? `${pick(NAMES)} the ${TITLES[s.type]}`, behind(s), look(s.type === "blacksmith" ? 0x55555f : undefined));
   }
   if (loc.id === "hearthvale") {
-    add("elder", "Elder Maren", [3.5, 6], { hair: 0xe8e8f0, hairStyle: 2, tunic: 0x6a4a9a, trim: 0xf2c14e, cape: 0x4a2f70, eyes: "#7a4ab0" });
-    add("herbalist", "Pip the Herbalist", [-7, 4], { hair: 0x5fae5a, hairStyle: 1, tunic: 0xd9b45a, eyes: "#4a9a5a" });
-    add("fisher", "Old Teague", [-18, 3], { hair: 0xd0d0d0, tunic: 0x3f6f8a, eyes: "#2b7fd8" });
+    add("elder", "Dispatcher Maren", [3.5, 6], { hair: 0xe8e8f0, hairStyle: 2, tunic: 0x6a4a9a, trim: 0xf2c14e, cape: 0x4a2f70, eyes: "#7a4ab0" });
+    add("herbalist", "Pip the Medic", [-7, 4], { hair: 0x5fae5a, hairStyle: 1, tunic: 0xd9b45a, eyes: "#4a9a5a" });
+    add("fisher", "Dockmaster Teague", [-18, 3], { hair: 0xd0d0d0, tunic: 0x3f6f8a, eyes: "#2b7fd8" });
     add("guard", "Captain Rhea", [6, 26], { hair: 0xc0392b, hairStyle: 1, armor: 0xb9c4d2, helmet: 0xb9c4d2, tunic: 0x9c3b3b, cape: 0x9c3b3b }, "spear");
   }
   const city = loc.kind === "city";

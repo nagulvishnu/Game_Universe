@@ -812,7 +812,7 @@ export class Engine {
 
   private guildBoard(loc: WorldLocation) {
     const data = this.data;
-    // the courier objective ends at the Elderreach guild
+    // the courier objective ends at the Relay Haven guild
     rules.progressQuests(data, "deliver", `${loc.id}:guild`);
     this.checkQuests();
     const level = data.player.level;

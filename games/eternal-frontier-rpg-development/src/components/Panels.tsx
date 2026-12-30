@@ -196,7 +196,7 @@ function Journal() {
     <div className="ef-journal-grid">
       <div className="scroll max-h-[60vh] pr-2">
         <h3 className="title-font mb-2 text-amber-300">Active quests</h3>
-        {!data.quests.active.length && <p className="text-sm text-slate-400">No active quests. Speak with Elder Maren in Hearthvale, or visit a guild board.</p>}
+        {!data.quests.active.length && <p className="text-sm text-slate-400">No active quests. Speak with Dispatcher Maren at Halvar Station, or visit a guild board.</p>}
         {data.quests.active.map((state) => {
           const q = rules.questDef(state.id)!;
           const tracked = data.quests.tracked === q.id;

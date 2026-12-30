@@ -14,7 +14,7 @@ describe("city plans", () => {
     expect(style("city-hrimgard")).toBe("citadel");
     expect(style("city-aetherrest")).toBe("floating");
     expect(style("city-larkspire")).toBe("forest");
-    expect(style("city-elderreach")).toBe("market");
+    expect(style("city-relay-haven")).toBe("market");
   });
 
   it("builds every city without errors", () => {
