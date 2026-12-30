@@ -122,9 +122,8 @@ material("chitin", "Chitin Plate Shard", "common", 11, "Glossy armour segment.")
 material("great_feather", "Great Feather", "uncommon", 18, "Longer than your arm.");
 material("wyvern_scale", "Wyvern Scale", "rare", 70, "Iridescent and hard.");
 material("wyrm_scale", "Wyrm Scale", "rare", 60, "Sand-polished scale.");
-material("sky_fleece", "Sky Fleece", "rare", 55, "Weighs nothing.");
 material("ancient_coin", "Ancient Coin", "uncommon", 35, "Currency of a lost realm.");
-material("living_seed", "Living Seed", "uncommon", 24, "It twitches.");
+material("relay_seed", "Relay Seed", "uncommon", 24, "It twitches.");
 material("hardwood", "Hardwood", "common", 7, "Dense timber.");
 material("ancient_bark", "Ancient Bark", "rare", 48, "From the eldest trees.");
 material("sunleaf", "Sunleaf", "common", 5, "A healing herb of the lowlands.");
@@ -140,7 +139,6 @@ material("sunstone", "Sunstone", "rare", 45, "Holds the day's heat.");
 material("emberite", "Emberite", "rare", 58, "Volcanic metal.");
 material("mana_crystal", "Mana Crystal", "uncommon", 30, "Solidified magic.");
 material("starsilver", "Starsilver", "epic", 120, "Metal that fell from the sky.");
-material("frost_core", "Frost Core", "rare", 52, "The heart of living ice.");
 material("ember_core", "Ember Core", "rare", 62, "The heart of living flame.");
 material("queen_silk", "Silkmother's Thread", "legendary", 600, "Unbreakable.");
 material("dunemaw_tooth", "Dunemaw Tooth", "legendary", 900, "As long as a sword.");
@@ -167,22 +165,22 @@ material("reactor_shard", "Reactor Shard", "legendary", 1700, "A shard of the Re
 material("dawn_emitter", "Dawn Emitter", "legendary", 1800, "Emitter from the Dawn Interceptor.");
 material("gate_key", "Gate Key", "legendary", 2500, "The key that opens the road to the Beastking.");
 
-weapon("thornmaw_maul", "Thornmaw Maul", "greatsword", "epic", 52, 10, 2400, 0x6fae4a, "Carved from the Bramble King's own crown.", { health: 40 });
-weapon("whiteout_lance", "Whiteout Lance", "spear", "legendary", 84, 20, 9000, 0xeaf6ff, "Pierces the storm itself.", { speed: 5, crit: 6 });
+weapon("warden_maul", "Warden Maul", "greatsword", "epic", 52, 10, 2400, 0x6fae4a, "Carved from the Bramble King's own crown.", { health: 40 });
+weapon("gale_lance", "Gale Lance", "spear", "legendary", 84, 20, 9000, 0xeaf6ff, "Pierces the storm itself.", { speed: 5, crit: 6 });
 weapon("sandreaver_kris", "Sandreaver Kris", "dagger", "epic", 46, 18, 3000, 0xe0b070, "Took the Glass Scorpion's barb.", { crit: 16, critDamage: 25 });
-weapon("stormcall_trident", "Stormcall Trident", "spear", "legendary", 80, 22, 9500, 0x9fd8ff, "Thunder rolls down its shaft.", { speed: 4, luck: 6 });
+weapon("storm_trident", "Storm Trident", "spear", "legendary", 80, 22, 9500, 0x9fd8ff, "Thunder rolls down its shaft.", { speed: 4, luck: 6 });
 weapon("slagheart_cleaver", "Slagheart Cleaver", "greatsword", "legendary", 88, 26, 11000, 0xff7a2a, "Still hot from the core.", { critDamage: 25 });
-weapon("starbow_lumina", "Lumina's Starbow", "bow", "legendary", 78, 22, 9000, 0xffe9a8, "Arrows of crystal light.", { crit: 12 });
-weapon("skyrender_blade", "Skyrender", "sword", "legendary", 90, 30, 12000, 0xfff0c0, "Cuts the wind before you move.", { speed: 8, crit: 8 });
-weapon("rootbound_staff", "Rootbound Staff", "staff", "legendary", 74, 34, 9800, 0x8fbf6a, "Its roots still reach for the earth.", { mana: 120 });
-armor("thornheart_pendant", "Thornheart Pendant", "accessory", "epic", 10, 1800, { health: 90, defense: 12 }, "Still growing a little.", 0x7fd45a);
-armor("icewoven_torc", "Icewoven Torc", "accessory", "legendary", 20, 7000, { defense: 20, health: 120, crit: 5 }, "Frost never settles on it.", 0xbfe8ff);
+weapon("prism_bow", "Prism Bow", "bow", "legendary", 78, 22, 9000, 0xffe9a8, "Arrows of crystal light.", { crit: 12 });
+weapon("interceptor_blade", "Interceptor Blade", "sword", "legendary", 90, 30, 12000, 0xfff0c0, "Cuts the wind before you move.", { speed: 8, crit: 8 });
+weapon("overgrowth_staff", "Overgrowth Staff", "staff", "legendary", 74, 34, 9800, 0x8fbf6a, "Its roots still reach for the earth.", { mana: 120 });
+armor("wire_pendant", "Wire Pendant", "accessory", "epic", 10, 1800, { health: 90, defense: 12 }, "Still growing a little.", 0x7fd45a);
+armor("glacier_torc", "Glacier Torc", "accessory", "legendary", 20, 7000, { defense: 20, health: 120, crit: 5 }, "Frost never settles on it.", 0xbfe8ff);
 armor("glasstail_brooch", "Glasstail Brooch", "accessory", "epic", 18, 2800, { attack: 10, luck: 8 }, "Glints like sun on dunes.", 0xf0c878);
-armor("stormeye_pearl", "Stormeye Pearl", "accessory", "epic", 22, 3200, { mana: 80, luck: 8 }, "A pearl that hums before a storm.", 0xc8f0ff);
+armor("storm_eye_core", "Storm Eye Core", "accessory", "epic", 22, 3200, { mana: 80, luck: 8 }, "A pearl that hums before a storm.", 0xc8f0ff);
 armor("slag_core_pendant", "Slag Core Pendant", "accessory", "legendary", 26, 9000, { attack: 14, health: 90, defense: 10 }, "Warm to the touch forever.", 0xff7a2a);
-armor("prism_antler_crown", "Prism Antler Crown", "accessory", "epic", 20, 3000, { mana: 90, luck: 7 }, "Each tine splits the light.", 0xc59bff);
-armor("dawn_feather_cloak", "Dawn Feather Cloak", "accessory", "legendary", 30, 11000, { speed: 10, health: 110, stamina: 40 }, "Warm as a morning sun.", 0xffd97a);
-armor("rootbound_seed", "Rootbound Seed", "accessory", "epic", 34, 4000, { health: 150, defense: 25 }, "It remembers the forest it came from.", 0x6fa85a);
+armor("prism_crest", "Prism Crest", "accessory", "epic", 20, 3000, { mana: 90, luck: 7 }, "Each tine splits the light.", 0xc59bff);
+armor("cloud_plating", "Cloud Plating", "accessory", "legendary", 30, 11000, { speed: 10, health: 110, stamina: 40 }, "Warm as a morning sun.", 0xffd97a);
+armor("overgrowth_seed", "Overgrowth Seed", "accessory", "epic", 34, 4000, { health: 150, defense: 25 }, "It remembers the forest it came from.", 0x6fa85a);
 
 defs.push({ id: "parcel", name: "Sealed Letter", kind: "quest", rarity: "common", value: 0, description: "For the guild in Elderreach." });
 

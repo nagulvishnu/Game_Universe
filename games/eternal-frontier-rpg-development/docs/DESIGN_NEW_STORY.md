@@ -186,3 +186,10 @@ Tiers 1 to 4 map to the four enhancement tiers. Names approved.
 - Fantasy weapon, armour and item names and descriptions. Their stats still work.
 - The old boss accessories (Crest of the Elderhorn, Heart of the Warden and others) are kept but no longer dropped.
 - The Halvar capital city, the prisons, and the scientist rescues.
+
+## 18. Area bosses (first pass)
+
+- The fantasy area bosses are renamed to AI-beast identities. Wire Warden, Gale Interceptor, Prism Stalker, Sky Interceptor, Overgrowth Giant and Storm Engine keep their sub-regions, levels and attack phases.
+- Their drops are sci-fi items (Warden Maul, Gale Lance, Prism Bow and others). Sandreaver and Slagheart keep their names.
+- Tests check that every area boss has real drops and a real sub-region.
+- **Still fantasy:** NPC names and dialogue, the Hearthvale start village, the main quest story, and most fantasy weapon and armour names.

@@ -6,6 +6,8 @@ import { BIOMES } from "../src/game/world/biomes";
 import { BOSS_SITES } from "../src/game/world/locations";
 import { QUESTS } from "../src/game/data/quests";
 import { BOSS_BY_ID, SPECIES_BY_ID } from "../src/game/data/species";
+import { WILD_BOSSES } from "../src/game/data/wildBosses";
+import { SUB_REGION_BY_ID } from "../src/game/world/regions";
 
 describe("Halvar monster roster", () => {
   it("has eleven AI-beast species across seven families, and ten unique state bosses", () => {
@@ -35,6 +37,14 @@ describe("Halvar monster roster", () => {
     for (const q of QUESTS) for (const o of q.objectives) {
       if (o.type === "kill" && o.target !== "any") expect(SPECIES_BY_ID.has(o.target), `${q.id}: ${o.target}`).toBe(true);
       if (o.type === "boss" && o.target !== "any") expect(BOSS_BY_ID.has(o.target), `${q.id}: ${o.target}`).toBe(true);
+    }
+  });
+
+  it("gives each area boss real drops and a real sub-region", () => {
+    expect(WILD_BOSSES.length).toBe(8);
+    for (const b of WILD_BOSSES) {
+      expect(SUB_REGION_BY_ID.has(b.wild.region), b.id).toBe(true);
+      for (const d of b.drops) expect(ITEMS.has(d), `${b.id} -> ${d}`).toBe(true);
     }
   });
 });
