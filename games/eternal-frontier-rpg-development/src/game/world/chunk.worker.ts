@@ -1,4 +1,4 @@
-import "./locations"; // registers the flattened settlement zones inside the worker
+import "./locations"; // registers the flattened zones and water basins inside the worker, matching the main thread
 import { buildChunk, type ChunkRequest } from "./meshdata";
 
 const scope = self as unknown as {

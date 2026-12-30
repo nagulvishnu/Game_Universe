@@ -5,7 +5,40 @@ export const uniforms = {
   wind: { value: 0.4 },
   wet: { value: 0 },
   snow: { value: 0 },
+  seasonTint: { value: new THREE.Color(1, 1, 1) },
 };
+
+/**
+ * Season hook shared by terrain and foliage: tints vertex colours by the current
+ * season and whitens up-facing surfaces by the snow cover amount.
+ */
+function seasonHooks(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }) {
+  shader.uniforms.uSeasonTint = uniforms.seasonTint;
+  shader.uniforms.uSnow = uniforms.snow;
+  shader.vertexShader = "varying float vUp;\n" + shader.vertexShader.replace(
+    "#include <begin_vertex>",
+    `#include <begin_vertex>
+      vec3 seasonNormal = objectNormal;
+      #ifdef USE_INSTANCING
+        seasonNormal = mat3(instanceMatrix) * seasonNormal;
+      #endif
+      vUp = normalize(mat3(modelMatrix) * seasonNormal).y;`,
+  );
+  shader.fragmentShader = "uniform vec3 uSeasonTint;\nuniform float uSnow;\nvarying float vUp;\n" + shader.fragmentShader.replace(
+    "#include <color_fragment>",
+    `#include <color_fragment>
+      diffuseColor.rgb *= uSeasonTint;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), smoothstep(0.45, 0.8, vUp) * clamp(uSnow, 0.0, 1.0));`,
+  );
+}
+
+/** Vertex-coloured toon material that follows the seasons (used for terrain). */
+export function seasonalToon(params: THREE.MeshToonMaterialParameters = {}) {
+  const material = toon(params);
+  material.onBeforeCompile = (shader) => seasonHooks(shader);
+  material.customProgramCacheKey = () => "season";
+  return material;
+}
 
 let gradient: THREE.DataTexture | null = null;
 function gradientMap() {
@@ -38,6 +71,7 @@ export function flat(color: number, emissive = 0): THREE.MeshToonMaterial {
 export function windMaterial(extra: THREE.MeshToonMaterialParameters = {}) {
   const material = toon({ vertexColors: true, ...extra });
   material.onBeforeCompile = (shader) => {
+    seasonHooks(shader);
     shader.uniforms.uTime = uniforms.time;
     shader.uniforms.uWind = uniforms.wind;
     shader.vertexShader = "attribute float sway;\nuniform float uTime;\nuniform float uWind;\n" + shader.vertexShader.replace(

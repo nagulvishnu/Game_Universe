@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { clamp, hash2, makeRng, noise } from "../core/random";
 import { FLORA_COLLIDER, floraGeometry, FLORA_VARIANTS } from "../render/flora";
-import { ball, box, cone, cyl, merge, toon, uniforms, windMaterial } from "../render/geo";
+import { ball, box, cone, cyl, merge, seasonalToon, toon, uniforms, windMaterial } from "../render/geo";
 import { buildArena, buildDungeonEntrance, buildLandmark, buildSettlement, buildSkyIsland, type Collider, type Structure } from "../render/structures";
 import { BIOMES, type FloraKind } from "./biomes";
 import { LOCATIONS, type WorldLocation } from "./locations";
@@ -88,7 +88,7 @@ const waterMaterial = () =>
 
 export class WorldStreamer {
   root = new THREE.Group();
-  private terrainMaterial = toon({ vertexColors: true });
+  private terrainMaterial = seasonalToon({ vertexColors: true });
   private floraMaterial = windMaterial();
   private chunks = new Map<string, Chunk>();
   private wanted = new Map<string, ChunkRequest>();

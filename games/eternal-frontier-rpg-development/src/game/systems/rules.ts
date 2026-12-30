@@ -1,10 +1,11 @@
 /** Pure RPG rules: no rendering, no browser APIs. */
 import { item, ITEMS, RECIPES, type ItemDef, type Slot, type Stats } from "../data/items";
 import { QUEST_BY_ID, QUESTS, type ObjectiveType, type Quest } from "../data/quests";
-import { START } from "../world/locations";
+import { LOCATIONS, START } from "../world/locations";
 import type { TouchPreference } from "../input";
+import { ZEPHYR_MAX_LEVEL, type ZephyrState } from "./zephyr";
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface ItemStack { uid: string; id: string; qty: number; durability?: number; upgrade?: number }
 export type Attribute = "strength" | "vitality" | "spirit" | "agility" | "fortune";
@@ -33,6 +34,8 @@ export interface GameData {
     hp: number; mp: number; sp: number;
     weaponHistory?: never;
   };
+  /** Zephyr, the travel companion: level, XP and whether it is summoned. */
+  companion: ZephyrState;
   inventory: ItemStack[];
   equipment: Partial<Record<Slot, ItemStack>>;
   quests: { active: QuestState[]; done: string[]; tracked: string | null };
@@ -48,20 +51,23 @@ export interface GameData {
     waystones: string[];
     markers: Marker[];
     bestiary: Record<string, { seen: boolean; kills: number }>;
+    /** Day each wild boss was last felled; it returns after WILD_RESPAWN_DAYS. */
+    wildFelled?: Record<string, number>;
   };
 }
 
 export const DEFAULT_KEYS: Record<string, string> = {
   forward: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", jump: "Space", sprint: "ShiftLeft", interact: "KeyE", dodge: "KeyQ",
-  crouch: "KeyX", dive: "KeyC", heavy: "KeyF", mount: "KeyR", fly: "KeyG", boat: "KeyB", pet: "KeyP", petFlight: "KeyV",
+  crouch: "KeyX", dive: "KeyC", heavy: "KeyF", mount: "KeyR", fly: "KeyG", boat: "KeyB", zephyrSummon: "KeyP", zephyrMount: "KeyV",
   inventory: "KeyI", character: "KeyC", map: "KeyM", journal: "KeyJ", status: "Tab", craft: "KeyK", bestiary: "KeyL",
   skill1: "Digit1", skill2: "Digit2", skill3: "Digit3", skill4: "Digit4", potion: "KeyH",
+  zephyr: "KeyN", zephyr1: "Digit5", zephyr2: "Digit6", zephyr3: "Digit7",
 };
 export const DEFAULT_SETTINGS: Settings = { quality: "high", volume: 0.7, music: 0.5, sensitivity: 1, keys: DEFAULT_KEYS, touchControls: "auto", touchSensitivity: 1 };
 
 export function mergeSettings(raw?: Partial<Settings>): Settings {
   const keys = { ...DEFAULT_KEYS, ...raw?.keys };
-  const fallback: Record<string, string[]> = { pet: ["KeyP", "KeyN", "KeyO", "KeyT"], petFlight: ["KeyV", "KeyY", "KeyU", "KeyZ"] };
+  const fallback: Record<string, string[]> = { zephyrSummon: ["KeyP", "KeyO", "KeyT"], zephyrMount: ["KeyV", "KeyY", "KeyU", "KeyZ"] };
   for (const [action, candidates] of Object.entries(fallback)) {
     if (raw?.keys && typeof raw.keys[action] === "string") continue;
     keys[action] = DEFAULT_KEYS[action];
@@ -82,6 +88,7 @@ export function newGame(name = "Adventurer"): GameData {
   const data: GameData = {
     version: SAVE_VERSION, name, createdAt: Date.now(), savedAt: Date.now(), playTime: 0,
     player: { x: START.x, y: 0, z: START.z, yaw: Math.PI, level: 1, xp: 0, points: 0, gold: 120, attributes: { strength: 0, vitality: 0, spirit: 0, agility: 0, fortune: 0 }, hp: 1, mp: 1, sp: 1 },
+    companion: { level: 1, xp: 0, present: true },
     inventory: [],
     equipment: {},
     quests: { active: [], done: [], tracked: null },
@@ -411,6 +418,14 @@ export const SKILLS = [
 
 /* ---------- migration ---------- */
 
+/** Old saves have no companion record: Zephyr starts summoned at level 1. */
+function sanitizeCompanion(raw: unknown): ZephyrState {
+  const c = (raw && typeof raw === "object" ? raw : {}) as Partial<ZephyrState>;
+  const level = Number.isFinite(c.level) ? Math.max(1, Math.min(ZEPHYR_MAX_LEVEL, Math.floor(c.level!))) : 1;
+  const xp = Number.isFinite(c.xp) ? Math.max(0, Math.floor(c.xp!)) : 0;
+  return { level, xp, present: typeof c.present === "boolean" ? c.present : true };
+}
+
 /** Upgrades older or damaged records to the current shape; returns null when unrecoverable. */
 export function migrate(raw: unknown): GameData | null {
   if (!raw || typeof raw !== "object") return null;
@@ -422,11 +437,17 @@ export function migrate(raw: unknown): GameData | null {
     ...base, ...r, version: SAVE_VERSION,
     player: { ...base.player, ...r.player, attributes: { ...base.player.attributes, ...r.player.attributes } },
     world: { ...base.world, ...r.world },
+    companion: sanitizeCompanion(r.companion),
     quests: { ...base.quests, ...r.quests },
     inventory: r.inventory.filter((s) => ITEMS.has(s.id)),
     equipment: r.equipment ?? {},
   };
   for (const key of Object.keys(data.equipment) as Slot[]) if (!ITEMS.has(data.equipment[key]!.id)) delete data.equipment[key];
   if (![data.player.x, data.player.z].every(Number.isFinite)) { data.player.x = START.x; data.player.z = START.z; }
+  // version 3 moved the buildings: a save standing inside a town's footprint is set down on its plaza
+  if ((r.version ?? 1) < 3) {
+    const town = LOCATIONS.find((l) => (l.kind === "city" || l.kind === "village") && Math.hypot(l.x - data.player.x, l.z - data.player.z) < l.radius);
+    if (town) { data.player.x = town.x; data.player.z = town.z; }
+  }
   return data;
 }

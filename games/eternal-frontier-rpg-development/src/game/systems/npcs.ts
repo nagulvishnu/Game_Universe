@@ -23,7 +23,25 @@ export interface Npc {
   patrolIndex: number;
   indoors: boolean;
   talking: number;
+  /** A named resident's own line of dialogue, when they have one. */
+  line?: string;
 }
+
+/** One named resident per city, each speaking about the sub-region the city sits in. */
+const NAMED_RESIDENTS: Record<string, { name: string; line: string; look: Look }> = {
+  "city-elderreach": { name: "Maerwen Ashgrove", line: "The Heartwood remembers every path we ever cut. Some of them still lead somewhere.", look: { hair: 0xd8d8e0, hairStyle: 2, tunic: 0x4f8a5b, eyes: "#4a9a5a" } },
+  "city-larkspire": { name: "Sela Thornwick", line: "Build high, friend. The bramble takes anything left on the ground.", look: { hair: 0xb5651d, hairStyle: 1, tunic: 0x6b8f3c, eyes: "#8a5a30" } },
+  "city-hrimgard": { name: "Bjorn Icebrand", line: "Glacier Reach swallows sound. Keep your voice low and your footing lower.", look: { hair: 0xe8e8f0, tunic: 0x4a5a7a, eyes: "#2b7fd8" } },
+  "city-vael-ostra": { name: "Ilse Frostmantle", line: "The lakes sing when the ice cracks. Never cross them at dusk.", look: { hair: 0xd0c8e0, hairStyle: 2, tunic: 0x6a8fb0, eyes: "#7ab0d8" } },
+  "city-qasr-solene": { name: "Tamir al-Rahn", line: "Drink before you are thirsty. The dunes forget nothing and forgive less.", look: { hair: 0x20202a, tunic: 0xd9a84a, eyes: "#8a5a30" } },
+  "city-mirage-gate": { name: "Yara Sandwell", line: "The road you see at noon is never the road that is there at dusk.", look: { hair: 0x3b2a20, hairStyle: 1, tunic: 0xc9704a, eyes: "#8a5a30" } },
+  "city-port-cerulea": { name: "Captain Oren Tidewell", line: "Our light has guided ships home for a hundred years. Mind the reefs past the bay.", look: { hair: 0x7a6a5a, tunic: 0x2f5f9a, eyes: "#2b7fd8" } },
+  "city-tidewhistle": { name: "Nell Brightwater", line: "Listen for the whistle at the cliffs. It means the storms are close.", look: { hair: 0xe8c36a, hairStyle: 1, tunic: 0x3f9fc4, eyes: "#2b7fd8" } },
+  "city-cinderhold": { name: "Dorn Emberlock", line: "The lava tubes shift every season. Carry water and a good rope.", look: { hair: 0x20202a, tunic: 0x8a3a2e, eyes: "#c0392b" } },
+  "city-prismfall": { name: "Lira Glasswing", line: "The shimmer caverns throw your own light back. Trust the sound more than the sight.", look: { hair: 0xb9b2dd, hairStyle: 2, tunic: 0x6a4fc4, eyes: "#7a4ab0" } },
+  "city-aetherrest": { name: "Caelan Starwright", line: "The fallen stars came to rest on the plateau. Some of them still hum at night.", look: { hair: 0xf2d27a, hairStyle: 2, tunic: 0xe9b84a, eyes: "#8fb7ff" } },
+  "city-last-lantern": { name: "Old Wendel Hart", line: "The elder wilds swallowed the old roads long ago. Follow the lanterns, not the paths.", look: { hair: 0xd0d0d0, tunic: 0x6a5a3c, eyes: "#8a7a5a" } },
+};
 
 const NAMES = ["Ada", "Bram", "Cael", "Dori", "Edda", "Finn", "Greta", "Hollis", "Isla", "Joren", "Kesta", "Lio", "Mira", "Nils", "Oona", "Perrin", "Runa", "Soren", "Tamsin", "Ulric", "Vera", "Wren", "Ysa", "Zev"];
 const TITLES: Partial<Record<NpcRole, string>> = { merchant: "Merchant", blacksmith: "Blacksmith", inn: "Innkeeper", guild: "Guild Clerk", stable: "Stablehand", harbor: "Harbourmaster", guard: "Guard", citizen: "Villager" };
@@ -69,6 +87,11 @@ export function createSettlementNpcs(loc: WorldLocation): Npc[] {
     add("guard", "Captain Rhea", [6, 26], { hair: 0xc0392b, hairStyle: 1, armor: 0xb9c4d2, helmet: 0xb9c4d2, tunic: 0x9c3b3b, cape: 0x9c3b3b }, "spear");
   }
   const city = loc.kind === "city";
+  const named = NAMED_RESIDENTS[loc.id];
+  if (named) {
+    add("citizen", named.name, [(rng() - 0.5) * 16, (rng() - 0.5) * 16], named.look);
+    npcs[npcs.length - 1].line = named.line;
+  }
   for (let i = 0; i < (city ? 9 : 4); i++) add("citizen", pick(NAMES), [(rng() - 0.5) * 30, (rng() - 0.5) * 30], look());
   for (let i = 0; i < (city ? 4 : 1); i++) add("guard", `Guard ${pick(NAMES)}`, [(rng() - 0.5) * 20, 26], { armor: 0xaab4c4, helmet: 0xaab4c4, tunic: 0x35508a, hair: 0x3b2a20 }, "spear");
   return npcs;

@@ -9,7 +9,7 @@
   "entry": "out/index.html",
   "featured": false,
   "tags": ["Anime", "Fantasy", "RPG", "Open World", "3D"],
-  "controls": ["WASD", "Shift", "Space", "Left Click", "Right Click", "Q", "E", "R", "G", "B", "P", "V", "I", "M", "J", "K", "L", "Esc", "Touch"],
+  "controls": ["WASD", "Shift", "Space", "C", "Left Click", "Right Click", "Q", "E", "R", "G", "B", "P", "V", "N", "5-7", "I", "M", "J", "K", "L", "Esc", "Touch"],
   "status": "playable",
   "developer": "Game Universe",
   "releaseDate": "2026-12-26"

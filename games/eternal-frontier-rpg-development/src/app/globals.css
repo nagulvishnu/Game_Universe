@@ -358,4 +358,40 @@ button:disabled { cursor: not-allowed; }
   .ef-hud--touch .ef-dialogue { max-height: 66dvh; }
   .ef-toasts { top: 105px; left: 12px; transform: none; width: min(260px, 44vw); }
 }
+/* Zephyr companion: HUD card, specials and panel */
+.ef-zephyr-bars { display: grid; gap: 3px; margin-top: 4px; }
+.ef-zephyr-bars > div { position: relative; display: grid; grid-template-columns: 18px 1fr; align-items: center; gap: 4px; height: 6px; }
+.ef-zephyr-bars small { color: #9fb7c4; font-size: 8px; font-weight: 800; letter-spacing: .04em; }
+.ef-zbar-track, .ef-zephyr-bars > div { background: rgba(8,14,30,.7); border: 1px solid rgba(143,242,234,.18); border-radius: 999px; overflow: hidden; }
+.ef-zbar { display: block; height: 100%; border-radius: 999px; transition: width .25s ease-out; }
+.ef-zephyr-bars > div > i:not(.ef-zbar-shield) { grid-column: 2; }
+.ef-zbar--hp { background: linear-gradient(90deg, #3ddfd0, #9ff8f0); }
+.ef-zbar--en { background: linear-gradient(90deg, #5aa8ff, #9ee0ff); }
+.ef-zbar--xp { background: linear-gradient(90deg, #f5be66, #ffe8a8); }
+.ef-zephyr-veil { color: #9ff4ff !important; text-shadow: 0 0 6px #7fe6ff; }
+.ef-zbar-track { height: 8px; }
+.ef-zephyr-specials { display: flex; gap: 4px; margin-top: 5px; }
+.ef-zspecial { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 4px; flex: 1; min-width: 0; min-height: 30px; padding: 3px 5px; overflow: hidden; border-radius: 9px; border: 1px solid rgba(143,242,234,.35); background: rgba(10,18,36,.82); color: #e4fbff; cursor: pointer; pointer-events: auto; }
+.ef-zspecial span { font-size: 14px; line-height: 1; grid-row: span 2; }
+.ef-zspecial em { font-style: normal; font-size: 9px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ef-zspecial small { color: #ffe194; font-size: 8px; font-weight: 800; }
+.ef-zspecial:hover:not(:disabled) { border-color: #8ff2ea; box-shadow: 0 0 10px rgba(143,242,234,.45); }
+.ef-zspecial:disabled { opacity: .55; cursor: default; }
+.ef-zspecial--locked { filter: grayscale(.7); }
+.ef-zspecial-cooldown { position: absolute; inset: 0 0 auto; background: rgba(8,9,21,.7); pointer-events: none; }
+.ef-touch-special { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 8px; border-radius: 9px; border: 1px solid rgba(143,242,234,.4); background: rgba(10,18,36,.85); color: #e4fbff; font-size: 11px; font-weight: 750; }
+.ef-touch-special:disabled { opacity: .45; }
+.ef-zephyr-panel { display: grid; gap: 4px; }
+.ef-zephyr-head { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 12px; background: radial-gradient(circle at 20% 30%, rgba(114,220,228,.25), rgba(12,20,40,.6) 70%); border: 1px solid rgba(114,220,228,.35); }
+.ef-zephyr-badge { display: grid; place-items: center; width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e6fdff, #3fb6c8 60%, #1e4f7a); box-shadow: 0 0 18px rgba(114,220,228,.6); color: #06202a; font-size: 22px; font-weight: 900; }
+.ef-zephyr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.ef-zephyr-stats > div { padding: 6px; border-radius: 9px; background: rgba(10,18,36,.6); border: 1px solid rgba(143,242,234,.2); }
+.ef-zephyr-stats small { display: block; color: #9fb7c4; font-size: 10px; }
+.ef-zephyr-stats b { color: #e4fbff; font-size: 14px; }
+.ef-zephyr-abilities { display: grid; gap: 6px; }
+.ef-zephyr-ability { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(10,18,36,.55); border: 1px solid rgba(232,196,120,.25); }
+.ef-zephyr-ability--locked { opacity: .5; }
+.ef-zephyr-ability-icon { font-size: 22px; width: 30px; text-align: center; }
+.ef-zephyr-key { min-width: 44px; text-align: center; padding: 2px 6px; border-radius: 6px; background: rgba(255,225,148,.12); border: 1px solid rgba(255,225,148,.35); color: #ffe194; font-weight: 800; }
+@media (max-width: 760px) { .ef-zephyr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

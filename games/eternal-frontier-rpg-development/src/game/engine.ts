@@ -2,15 +2,20 @@ import * as THREE from "three";
 import { hash2, hashString, makeRng } from "./core/random";
 import { item, ITEMS } from "./data/items";
 import { BOSSES, SPECIES, type Element } from "./data/species";
+import { WILD_BOSSES, WILD_BY_ID, WILD_RESPAWN_DAYS, WILD_SIGHT_RANGE, type WildBoss } from "./data/wildBosses";
+import { subRegionAt, SUB_REGION_BY_ID } from "./world/regions";
 import { Player } from "./entities/player";
+import { Zephyr } from "./entities/zephyr";
 import { cameraDelta, touchControlsEnabled, TOUCH_HELD, zoomDistance, type TouchAction } from "./input";
 import { Effects } from "./render/fx";
 import { uniforms } from "./render/geo";
 import { Environment, weatherFor, type Weather } from "./render/sky";
-import { settlementLayout, type Service } from "./render/structures";
+import { houseDoor, settlementLayout, shopDoor, type Service, type ServiceType } from "./render/structures";
 import { useGame, type Dialogue, type Hud } from "./store";
 import { Audio, type Mood } from "./systems/audio";
+import { ZEPHYR_SPECIALS, type ZephyrSpecialId } from "./systems/zephyr";
 import { DungeonScene, type Gate, type Interactable } from "./systems/dungeonScene";
+import { InteriorScene, type InteriorSpec, type InteriorTarget } from "./systems/interiorScene";
 import { ELEMENT_COLOR, Monster, type MonsterContext, type Projectile, type SpawnOptions } from "./systems/monsters";
 import { createSettlementNpcs, disposeNpc, rumour, updateNpc, type Npc } from "./systems/npcs";
 import * as rules from "./systems/rules";
@@ -19,10 +24,16 @@ import { saveSettings, saveSlot } from "./systems/save";
 import { BIOMES } from "./world/biomes";
 import { DUNGEON_SPECIES, ROOM, RUNE_NAMES } from "./world/dungeon";
 import { LOCATION_BY_ID, LOCATIONS, type WorldLocation } from "./world/locations";
+import { LIGHTHOUSE_DOOR } from "./world/plan";
 import { QUALITY, WorldStreamer } from "./world/streaming";
 import { biomeIndexAt, heightAt, islandsNear, slopeAt, WORLD_HALF } from "./world/terrain";
+import { seasonAt } from "./world/seasons";
 
 const SPAWN_CELL = 72;
+
+/** Names and trim colours for the walk-in shops. */
+const SHOP_NAME: Record<ServiceType, string> = { merchant: "Merchant's Shop", blacksmith: "Blacksmith's Forge", inn: "The Inn", guild: "Guild Hall", stable: "Stables", harbor: "Harbour", waystone: "Waystone" };
+const SHOP_ACCENT: Record<ServiceType, number> = { merchant: 0xe8604c, blacksmith: 0x55606e, inn: 0x4d8fcb, guild: 0x8456b8, stable: 0x9a7240, harbor: 0x2f9c9a, waystone: 0x8ff0ff };
 const DAY_SECONDS = 1200;
 export const FOG_CELL = 500;
 const STARTER: [string, number, number, number][] = [
@@ -38,7 +49,11 @@ export class Engine {
   fx = new Effects();
   audio = new Audio();
   player: Player;
+  zephyr: Zephyr;
   dungeon: DungeonScene | null = null;
+  /** A house, shop or the lighthouse the player is inside. */
+  interior: InteriorScene | null = null;
+  private interiorHost: WorldLocation | null = null;
   monsters: Monster[] = [];
   npcs = new Map<string, Npc[]>();
   data: GameData;
@@ -67,6 +82,7 @@ export class Engine {
   private cleanup: (() => void)[] = [];
   private talking: Npc | null = null;
   private bossNotice = new Set<string>();
+  private wildAnchors = new Map<string, THREE.Vector3>();
   private lookPointers = new Map<number, { x: number; y: number }>();
 
   constructor(private canvas: HTMLCanvasElement, settings: Settings) {
@@ -77,9 +93,11 @@ export class Engine {
     this.streamer = new WorldStreamer(QUALITY[settings.quality]);
     this.streamer.isHarvested = (id) => (this.data.world.harvested[id] ?? 0) > this.data.playTime;
     this.player = new Player(this);
+    this.zephyr = new Zephyr(this);
     this.overworld.add(this.streamer.root, this.env.group);
     this.overworld.fog = this.env.fog;
     this.player.attach(this.overworld);
+    this.zephyr.attach(this.overworld);
     this.overworld.add(this.fx.group);
     this.env.onThunder = () => this.audio.play("thunder");
     this.context = {
@@ -114,7 +132,7 @@ export class Engine {
   }
 
   get scene() {
-    return this.dungeon?.scene ?? this.overworld;
+    return this.dungeon?.scene ?? this.interior?.scene ?? this.overworld;
   }
 
   /** Advance the simulation by fixed steps without drawing (automated play-testing). */
@@ -132,6 +150,7 @@ export class Engine {
     this.clearActors();
     this.data = rules.newGame();
     this.player.setMount("none");
+    this.zephyr.reset();
     this.player.teleport(0, 14);
     this.player.model.root.visible = false;
     this.streamer.update(0, 14, 0, true);
@@ -144,8 +163,10 @@ export class Engine {
     this.menuMode = false;
     this.cleared.clear();
     this.bossNotice.clear();
+    this.wildAnchors.clear();
     const p = data.player;
     this.player.setMount("none");
+    this.zephyr.reset();
     this.player.dead = 0;
     this.player.buffs = {};
     this.player.cooldowns = {};
@@ -211,7 +232,7 @@ export class Engine {
   async save(silent = true) {
     if (this.menuMode) return;
     // saving underground resumes at the dungeon entrance
-    const p = this.dungeon ? this.returnPoint : this.player.pos;
+    const p = this.indoors() ? this.returnPoint : this.player.pos;
     Object.assign(this.data.player, { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw });
     try {
       await saveSlot(useGame.getState().slot, this.data);
@@ -258,10 +279,14 @@ export class Engine {
     if (action === "interact") this.interact();
     if (action === "potion") this.quickPotion();
     if (action === "crouch" && this.player.mount === "none") this.player.crouching = !this.player.crouching;
-    if (action === "horse" || action === "griffin" || action === "boat" || action === "pet") this.player.toggleMount(action);
-    if (action === "petFlight") this.player.togglePetFlight();
+    if (action === "horse" || action === "griffin" || action === "boat") this.player.toggleMount(action);
+    if (action === "zephyrSummon") this.player.summonPet();
+    if (action === "zephyrMount") this.player.togglePetMount();
+    if (action === "dive" && this.player.mount === "pet") this.player.landPet();
+    const special = /^zephyr([1-3])$/.exec(action);
+    if (special) this.zephyrSpecial(Number(special[1]) - 1);
     if (action.startsWith("skill")) this.player.useSkill(Number(action.slice(5)) - 1);
-    if (action === "pet" || action === "petFlight" || action === "jump" && this.player.mount === "pet") this.publishHud();
+    if (action.startsWith("zephyr") || action === "jump" && this.player.mount === "pet") this.publishHud();
   }
 
   private lookTouch(dx: number, dy: number) {
@@ -287,7 +312,7 @@ export class Engine {
         else store.setPanel(store.panel ? null : "pause");
         return;
       }
-      const panels: [string, Parameters<typeof store.setPanel>[0]][] = [["inventory", "inventory"], ["character", "character"], ["status", "character"], ["map", "map"], ["journal", "journal"], ["craft", "craft"], ["bestiary", "bestiary"]];
+      const panels: [string, Parameters<typeof store.setPanel>[0]][] = [["inventory", "inventory"], ["character", "character"], ["status", "character"], ["map", "map"], ["journal", "journal"], ["craft", "craft"], ["bestiary", "bestiary"], ["zephyr", "zephyr"]];
       const panel = panels.find(([action]) => keys[action] === e.code);
       const canDive = this.player.state === "swim" || this.player.mount === "griffin" || (this.player.mount === "pet" && this.player.petFlight !== "ground");
       if (panel && !(e.code === keys.dive && canDive && !store.panel && !store.dialogue) && !e.repeat) {
@@ -308,9 +333,11 @@ export class Engine {
       if (is("mount")) this.player.toggleMount("horse");
       if (is("fly")) this.player.toggleMount("griffin");
       if (is("boat")) this.player.toggleMount("boat");
-      if (is("pet")) this.player.toggleMount("pet");
-      if (is("petFlight")) this.player.togglePetFlight();
-      if (is("pet") || is("petFlight") || is("jump") && this.player.mount === "pet") this.publishHud();
+      if (is("dive") && this.player.mount === "pet") this.player.landPet();
+      if (is("zephyrSummon")) this.player.summonPet();
+      if (is("zephyrMount")) this.player.togglePetMount();
+      [0, 1, 2].forEach((i) => is(`zephyr${i + 1}`) && this.zephyrSpecial(i));
+      if (is("zephyrSummon") || is("zephyrMount") || is("jump") && this.player.mount === "pet") this.publishHud();
       if (is("potion")) this.quickPotion();
       [0, 1, 2, 3].forEach((i) => is(`skill${i + 1}`) && this.player.useSkill(i));
     });
@@ -396,7 +423,13 @@ export class Engine {
     return heightAt(x, z);
   }
 
+  /** True inside a dungeon, house, shop or the lighthouse: no streaming, spawns or sky. */
+  private indoors() {
+    return this.dungeon !== null || this.interior !== null;
+  }
+
   groundAt(x: number, z: number, y: number): number {
+    if (this.interior) return this.interior.floorAt(x, z);
     if (this.dungeon) return 0;
     let h = heightAt(x, z);
     for (const island of islandsNear(x, z, 80)) if (y > island.y - 3 && Math.hypot(x - island.x, z - island.z) < island.r) h = Math.max(h, island.y);
@@ -404,13 +437,14 @@ export class Engine {
   }
 
   depthAt(x: number, z: number) {
-    return this.dungeon ? 0 : -heightAt(x, z);
+    return this.indoors() ? 0 : -heightAt(x, z);
   }
 
   resolve(pos: THREE.Vector3, radius: number): boolean {
     let hit = false;
-    const colliders = this.dungeon ? this.dungeon.colliders : this.streamer.collidersNear(pos.x, pos.z);
-    const base = this.dungeon ? 0 : null;
+    const indoor = this.dungeon ?? this.interior;
+    const colliders = indoor ? indoor.colliders : this.streamer.collidersNear(pos.x, pos.z);
+    const base = indoor ? 0 : null;
     for (const c of colliders) {
       // flying high above clears every obstacle
       if (base === null && pos.y > heightAt(c.x, c.z) + 14) continue;
@@ -434,7 +468,7 @@ export class Engine {
         }
       }
     }
-    if (!this.dungeon) {
+    if (!indoor) {
       pos.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, pos.x));
       pos.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, pos.z));
     }
@@ -442,7 +476,8 @@ export class Engine {
   }
 
   blockedAt(p: THREE.Vector3) {
-    return !!this.dungeon && p.y < 4.6 && this.dungeon.colliders.some((c) => c.hw !== undefined && Math.abs(p.x - c.x) < c.hw! + 0.2 && Math.abs(p.z - c.z) < c.hd! + 0.2);
+    const indoor = this.dungeon ?? this.interior;
+    return !!indoor && p.y < 4.6 && indoor.colliders.some((c) => c.hw !== undefined && Math.abs(p.x - c.x) < c.hw! + 0.2 && Math.abs(p.z - c.z) < c.hd! + 0.2);
   }
 
   /** Creatures and the player occupy space: nobody stands inside anybody else. */
@@ -562,7 +597,8 @@ export class Engine {
     this.award(rules.killXp(m.level, data.player.level, m.boss ? 14 : m.elite === 2 ? 8 : m.elite ? 3 : 1));
     rules.progressQuests(data, "kill", m.species.id);
     if (m.boss) {
-      if (!data.world.bosses.includes(m.boss.id)) data.world.bosses.push(m.boss.id);
+      if (WILD_BY_ID.has(m.boss.id)) (data.world.wildFelled ??= {})[m.boss.id] = data.world.day;
+      else if (!data.world.bosses.includes(m.boss.id)) data.world.bosses.push(m.boss.id);
       rules.progressQuests(data, "boss", m.boss.id, 0);
       useGame.getState().toast("LEGEND FELLED", `${m.boss.name}, ${m.boss.title}`, "level");
       this.audio.play("level");
@@ -574,6 +610,7 @@ export class Engine {
   }
 
   award(xp: number) {
+    this.zephyr.gainXp(xp);
     const levels = rules.grantXp(this.data, xp);
     this.fx.number(this.player.pos.clone().setY(this.player.pos.y + 2.6), `+${xp} XP`, "#8ff0b0");
     if (levels) {
@@ -604,6 +641,21 @@ export class Engine {
     useGame.getState().toast(text, undefined, "warn");
   }
 
+  get isMenu() { return this.menuMode; }
+
+  toast(title: string, text?: string, tone: "info" | "good" | "discover" | "level" | "warn" = "info") {
+    useGame.getState().toast(title, text, tone);
+  }
+
+  /** Fires Zephyr's special in slot `index` (keys 5, 6, 7 by default). */
+  zephyrSpecial(index: number) {
+    const spec = ZEPHYR_SPECIALS[index];
+    if (!spec || this.player.dead || useGame.getState().panel || useGame.getState().dialogue) return;
+    const reason = this.zephyr.useSpecial(spec.id as ZephyrSpecialId);
+    if (reason) this.say(reason);
+    this.publishHud();
+  }
+
   quickPotion() {
     const stack = this.data.inventory.find((s) => s.id === "potion") ?? this.data.inventory.find((s) => s.id === "minor_potion" || s.id === "cooked_meat");
     if (stack) this.consume(stack.uid);
@@ -631,6 +683,15 @@ export class Engine {
   private near(): { prompt: string; run: () => void } | null {
     const p = this.player.pos;
     const flat = (x: number, z: number) => Math.hypot(x - p.x, z - p.z);
+    if (this.interior) {
+      const host = this.interiorHost;
+      const t: InteriorTarget | undefined = this.interior.targets.find((i) => flat(i.x, i.z) < 2.2);
+      if (!t) return null;
+      if (t.kind === "exit") return { prompt: t.label, run: () => this.leaveInterior() };
+      if (t.kind === "counter" && host) return this.service(host, { type: t.service as ServiceType, x: 0, z: 0 });
+      if (t.kind === "look") return { prompt: t.label, run: () => this.openDialogue({ name: this.interior!.spec.name, text: t.text ?? "", options: [{ label: "Close", action: "close" }] }) };
+      return null;
+    }
     if (this.dungeon) {
       const d = this.dungeon;
       const target = d.interactables.find((i) => flat(i.x, i.z) < (i.kind === "exit" ? 2.4 : 2.2) && !(i.kind === "chest" && this.data.world.opened.includes(i.id)));
@@ -643,10 +704,31 @@ export class Engine {
       for (const n of list) if (!n.indoors && flat(n.pos.x, n.pos.z) < 2.8) return { prompt: `Talk to ${n.name}`, run: () => this.talk(n) };
     for (const loc of LOCATIONS) {
       if (Math.abs(loc.x - p.x) > 200 || Math.abs(loc.z - p.z) > 200) continue;
+      if (loc.landmark === "lighthouse" && flat(loc.x + LIGHTHOUSE_DOOR.x, loc.z + LIGHTHOUSE_DOOR.z) < 3.2) {
+        const door: [number, number] = [loc.x + LIGHTHOUSE_DOOR.x, loc.z + LIGHTHOUSE_DOOR.z];
+        return { prompt: "Climb inside the lighthouse", run: () => this.enterInterior(loc, { kind: "lighthouse", name: loc.name, seed: hashString(loc.id), wall: 0xd9d4c8, accent: 0xe8bd55 }, door) };
+      }
       if (loc.kind === "dungeon" && flat(loc.x, loc.z + 1) < 4.5) return { prompt: `Enter ${loc.name}`, run: () => this.enterDungeon(loc) };
       if (loc.kind !== "city" && loc.kind !== "village") continue;
-      for (const s of settlementLayout(loc).services) {
-        if (flat(loc.x + s.x, loc.z + s.z) < (s.type === "waystone" ? 4 : 4.2)) return this.service(loc, s);
+      const layout = settlementLayout(loc);
+      for (const s of layout.services) {
+        if (s.type === "waystone" || s.type === "harbor") {
+          if (flat(loc.x + s.x, loc.z + s.z) < (s.type === "waystone" ? 4 : 4.2)) return this.service(loc, s);
+        } else {
+          // shops are walk-in: the counter is inside
+          const [dx, dz] = shopDoor(s);
+          if (flat(loc.x + dx, loc.z + dz) < 2.4) {
+            const spec: InteriorSpec = { kind: "shop", name: SHOP_NAME[s.type], seed: hashString(loc.id + s.type), wall: 0xd9c49a, accent: SHOP_ACCENT[s.type], service: s.type };
+            return { prompt: `Enter the ${SHOP_NAME[s.type].toLowerCase()}`, run: () => this.enterInterior(loc, spec, [loc.x + dx, loc.z + dz]) };
+          }
+        }
+      }
+      for (let i = 0; i < layout.houses.length; i++) {
+        const [dx, dz] = houseDoor(layout.houses[i]);
+        if (flat(loc.x + dx, loc.z + dz) < 2.2) {
+          const spec: InteriorSpec = { kind: "house", name: `${loc.name} House`, seed: hashString(loc.id) + i, wall: 0xd9c49a, accent: 0x7a5a8a };
+          return { prompt: "Enter the house", run: () => this.enterInterior(loc, spec, [loc.x + dx, loc.z + dz]) };
+        }
       }
     }
     const node = this.streamer.nearestNode(p.x, p.z, 2.4);
@@ -755,7 +837,7 @@ export class Engine {
       guild: "Contracts are posted on the board.",
       citizen: data.world.hour < 11 ? "Lovely morning for it." : data.world.hour > 19 ? "Best be indoors soon." : "Good day, traveller.",
     };
-    let text = greetings[n.role] ?? "Hello there.";
+    let text = n.line ?? greetings[n.role] ?? "Hello there.";
     if (this.context.weather === "rain" || this.context.weather === "storm") text = "Dreadful weather! " + text;
     if (stillOffered.length) text = stillOffered[0].summary;
     else if (activeHere.length && offers.length === 0) text = "How goes the task? Come back when it's done.";
@@ -841,6 +923,42 @@ export class Engine {
       useGame.setState({ screen: "playing" });
       useGame.getState().toast(loc.name, `Level ${layout.level} ${layout.type}`, "discover");
     }, 350);
+  }
+
+  /* ---------- houses, shops and the lighthouse ---------- */
+
+  enterInterior(host: WorldLocation, spec: InteriorSpec, door: [number, number]) {
+    useGame.setState({ screen: "loading" });
+    this.player.setMount("none");
+    this.returnPoint.set(door[0], this.groundAt(door[0], door[1], host.y), door[1]);
+    this.clearActors();
+    this.interiorHost = host;
+    this.interior = new InteriorScene(spec);
+    this.player.attach(this.interior.scene);
+    this.interior.scene.add(this.fx.group);
+    const [ex, ez] = this.interior.entry;
+    this.player.teleport(ex, ez, 0);
+    this.player.camYaw = 0;
+    this.player.camPitch = 0.45;
+    this.player.yaw = Math.PI;
+    setTimeout(() => {
+      useGame.setState({ screen: "playing" });
+      useGame.getState().toast(spec.name, spec.kind === "lighthouse" ? "Climb the ramp to the gallery" : "Step inside", "discover");
+    }, 350);
+  }
+
+  leaveInterior() {
+    if (!this.interior) return;
+    this.clearActors();
+    this.player.attach(this.overworld);
+    this.overworld.add(this.fx.group);
+    this.interior.dispose();
+    this.interior = null;
+    this.interiorHost = null;
+    this.player.teleport(this.returnPoint.x, this.returnPoint.z);
+    this.player.camPitch = 0.28;
+    this.streamer.update(this.returnPoint.x, this.returnPoint.z, this.time, true);
+    void this.save();
   }
 
   leaveDungeon(restore = true) {
@@ -963,7 +1081,7 @@ export class Engine {
     const data = this.data;
     const p = this.player.pos;
     let best = LOCATION_BY_ID.get("hearthvale")!;
-    const from = this.dungeon ? this.returnPoint : p;
+    const from = this.indoors() ? this.returnPoint : p;
     for (const id of data.world.waystones) {
       const l = LOCATION_BY_ID.get(id)!;
       if (Math.hypot(l.x - from.x, l.z - from.z) < Math.hypot(best.x - from.x, best.z - from.z)) best = l;
@@ -983,7 +1101,7 @@ export class Engine {
   /* ---------- simulation ---------- */
 
   private updateSpawns() {
-    if (this.dungeon) return;
+    if (this.indoors()) return;
     const p = this.player.pos;
     const night = this.context.night;
     // retire the distant and the dead
@@ -1012,6 +1130,8 @@ export class Engine {
       }
     }
 
+    this.updateWildBosses(night);
+
     STARTER.forEach(([id, x, z, level], i) => {
       const key = `starter:${i}`;
       if (this.spawned.has(key) || (this.cleared.get(key) ?? 0) > this.data.playTime || Math.hypot(x - p.x, z - p.z) > 140) return;
@@ -1036,7 +1156,8 @@ export class Engine {
         const water = h < -3;
         const starterZone = Math.hypot(x, z) < 450;
         const rare = rng() < 0.07;
-        const options = SPECIES.filter((s) => s.biomes.includes(biome) && !!s.aquatic === water && !!s.rare === rare && (night || s.active !== "night") && (!starterZone || s.level <= 4));
+        const zone = subRegionAt(x, z, biome).id;
+        const options = SPECIES.filter((s) => s.biomes.includes(biome) && (!s.zone || s.zone === zone) && !!s.aquatic === water && !!s.rare === rare && (night || s.active !== "night") && (!starterZone || s.level <= 4));
         if (!options.length || (!water && (h < 1 || slopeAt(x, z) > 0.8))) continue;
         const species = options[Math.floor(rng() * options.length)];
         const pack = species.rare || species.scale > 1.3 ? 1 : species.predator || species.temperament === "passive" ? 2 + Math.floor(rng() * 2) : 1 + Math.floor(rng() * 2);
@@ -1045,8 +1166,52 @@ export class Engine {
       }
   }
 
+  /** Where a wild boss roams: the sub-region seed, nudged to nearby dry land. */
+  private wildAnchor(wb: WildBoss): THREE.Vector3 {
+    const cached = this.wildAnchors.get(wb.id);
+    if (cached) return cached;
+    const region = SUB_REGION_BY_ID.get(wb.wild.region)!;
+    let found = new THREE.Vector3(region.x, 0, region.z);
+    search: for (let r = 0; r <= 500; r += 50) {
+      for (let k = 0; k < (r === 0 ? 1 : 8); k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const x = region.x + Math.cos(a) * r, z = region.z + Math.sin(a) * r;
+        if (heightAt(x, z) >= 1 && slopeAt(x, z) < 0.6) { found = new THREE.Vector3(x, 0, z); break search; }
+      }
+    }
+    this.wildAnchors.set(wb.id, found);
+    return found;
+  }
+
+  /** Wild bosses roam their sub-region once the player is close and their conditions hold. */
+  private updateWildBosses(night: boolean) {
+    const p = this.player.pos;
+    const day = this.data.world.day;
+    const season = seasonAt(day, this.data.world.hour).id;
+    for (const wb of WILD_BOSSES) {
+      if (this.monsters.some((m) => m.species.id === wb.id)) continue;
+      const anchor = this.wildAnchor(wb);
+      if (Math.hypot(anchor.x - p.x, anchor.z - p.z) > WILD_SIGHT_RANGE) continue;
+      const felled = this.data.world.wildFelled?.[wb.id];
+      if (felled !== undefined && day - felled < WILD_RESPAWN_DAYS) continue;
+      const w = wb.wild.when;
+      const ready = this.data.player.level >= w.minLevel
+        && (!w.hours || (w.hours === "night" ? night : !night))
+        && (!w.weather || w.weather.includes(this.env.weather))
+        && (!w.season || w.season.includes(season));
+      if (ready) {
+        this.spawn(wb.id, anchor.x, anchor.z, { home: anchor, leash: 150, level: wb.level });
+        const place = SUB_REGION_BY_ID.get(wb.wild.region)?.name ?? "the wilds";
+        useGame.getState().toast("Something stirs", `${wb.title} is roaming ${place}`, "discover");
+      } else if (!this.bossNotice.has(wb.id)) {
+        this.bossNotice.add(wb.id);
+        useGame.getState().toast("Something restless", w.text, "discover");
+      }
+    }
+  }
+
   private updateSettlements() {
-    if (this.dungeon) return;
+    if (this.indoors()) return;
     const p = this.player.pos;
     for (const loc of LOCATIONS) {
       if (loc.kind !== "city" && loc.kind !== "village") continue;
@@ -1064,7 +1229,7 @@ export class Engine {
   }
 
   private discover() {
-    if (this.dungeon) return;
+    if (this.indoors()) return;
     const p = this.player.pos;
     const w = this.data.world;
     const fx = Math.floor(p.x / FOG_CELL), fz = Math.floor(p.z / FOG_CELL);
@@ -1120,14 +1285,14 @@ export class Engine {
     const q = active ? rules.questDef(active.id) : null;
     const boss = this.monsters.find((m) => m.alive && (m.boss || m.elite === 2) && m.engaged);
     const target = p.target?.alive && !p.target.boss && p.target.elite < 2 && p.target.pos.distanceTo(pos) < 30 ? p.target : null;
-    const place = this.dungeon ? this.dungeon.loc.name : LOCATIONS.find((l) => Math.abs(l.x - pos.x) < 200 && Math.hypot(l.x - pos.x, l.z - pos.z) < l.radius + 40)?.name ?? "The wilds";
+    const place = this.interior ? this.interior.spec.name : this.dungeon ? this.dungeon.loc.name : LOCATIONS.find((l) => Math.abs(l.x - pos.x) < 200 && Math.hypot(l.x - pos.x, l.z - pos.z) < l.radius + 40)?.name ?? "The wilds";
     const h = data.world.hour;
     const hud: Hud = {
       hp: Math.ceil(data.player.hp), maxHp: d.health, mp: Math.floor(data.player.mp), maxMp: d.mana, sp: Math.floor(data.player.sp), maxSp: d.stamina,
       level: data.player.level, xp: data.player.xp, xpNext: rules.xpToNext(data.player.level), gold: data.player.gold,
       heading: ((((-p.camYaw * 180) / Math.PI) % 360) + 360) % 360,
-      region: this.dungeon ? "Underground" : BIOMES[biomeIndexAt(pos.x, pos.z)].name,
-      place, time: `Day ${data.world.day + 1} · ${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`,
+      region: this.interior ? "Indoors" : this.dungeon ? "Underground" : `${subRegionAt(pos.x, pos.z, BIOMES[biomeIndexAt(pos.x, pos.z)].id).name} · ${BIOMES[biomeIndexAt(pos.x, pos.z)].name}`,
+      place, time: `${seasonAt(data.world.day, h).name} ${seasonAt(data.world.day, h).dayInSeason} · ${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`,
       weather: this.env.weather,
       prompt: p.dead || useGame.getState().dialogue ? "" : this.near()?.prompt ?? "",
       quest: q && active ? { name: q.name, objectives: q.objectives.map((o, i) => ({ text: `${o.text}${o.count > 1 ? ` (${active.progress[i]}/${o.count})` : ""}`, done: active.progress[i] >= o.count })) } : null,
@@ -1138,6 +1303,12 @@ export class Engine {
       mode: p.mount !== "none" ? p.mount : p.state,
       petMode: p.mount === "pet" ? p.petFlight : null,
       petBoosting: p.petBoosting,
+      zephyr: {
+        present: data.companion.present, mounted: p.mount === "pet", level: data.companion.level, xp: data.companion.xp, xpNext: this.zephyr.xpNext,
+        hp: this.zephyr.maxHealth, maxHp: this.zephyr.maxHealth, energy: Math.floor(this.zephyr.energy), maxEnergy: Math.floor(this.zephyr.maxEnergy),
+        shield: Math.ceil(this.zephyr.shield), attack: this.zephyr.stats.attack, speed: this.zephyr.stats.speed,
+        specials: ZEPHYR_SPECIALS.map((s) => ({ id: s.id, name: s.name, icon: s.icon, level: s.level, energy: s.energy, flight: s.requires === "flight", unlocked: data.companion.level >= s.level, ready: 1 - this.zephyr.cooldown(s.id) / s.cooldown })),
+      },
       underground: !!this.dungeon,
       weapon: data.equipment.weapon ? item(data.equipment.weapon.id).name : "Unarmed",
       potions: data.inventory.filter((s) => s.id === "potion" || s.id === "minor_potion" || s.id === "cooked_meat").reduce((n, s) => n + s.qty, 0),
@@ -1183,9 +1354,10 @@ export class Engine {
       ctx.playerCrouching = this.player.crouching;
       ctx.playerAirborne = this.player.airborne || this.player.mount === "griffin" || (this.player.mount === "pet" && this.player.petFlight !== "ground");
       ctx.noise = this.player.noise;
-      ctx.night = !this.dungeon && (data.world.hour >= 19.5 || data.world.hour < 5.5);
-      ctx.weather = this.dungeon ? "sunny" : weather;
+      ctx.night = !this.indoors() && (data.world.hour >= 19.5 || data.world.hour < 5.5);
+      ctx.weather = this.indoors() ? "sunny" : weather;
       this.player.update(dt);
+      this.zephyr.update(dt);
       for (const m of this.monsters) {
         const d = Math.hypot(m.pos.x - pos.x, m.pos.z - pos.z);
         m.model.root.visible = d < 150;
@@ -1212,16 +1384,16 @@ export class Engine {
       if (this.saveTick > 20 && !this.player.dead && !this.inCombat) { this.saveTick = 0; void this.save(); }
     }
     this.player.updateCamera(this.camera, dt);
-    if (!this.dungeon) {
+    if (!this.indoors()) {
       this.streamer.update(pos.x, pos.z, this.time);
-      this.env.update(dt, data.world.hour, weather, BIOMES[biome].id, this.camera.position, pos);
+      this.env.update(dt, data.world.hour, weather, BIOMES[biome].id, this.camera.position, pos, data.world.day);
       this.streamer.setSky(this.env.horizon, 0.3 + this.env.daylight * 0.7);
     } else uniforms.time.value = this.time;
     const boss = this.monsters.some((m) => m.engaged && m.alive && (m.boss || m.elite === 2));
-    const town = !this.dungeon && this.npcs.size > 0 && [...this.npcs.values()].some((l) => l[0] && Math.hypot(l[0].loc.x - pos.x, l[0].loc.z - pos.z) < l[0].loc.radius);
-    const mood: Mood = boss ? "boss" : this.inCombat ? "combat" : this.dungeon ? "dungeon" : town ? "town" : this.context.night ? "night" : "explore";
+    const town = !this.indoors() && this.npcs.size > 0 && [...this.npcs.values()].some((l) => l[0] && Math.hypot(l[0].loc.x - pos.x, l[0].loc.z - pos.z) < l[0].loc.radius);
+    const mood: Mood = boss ? "boss" : this.inCombat ? "combat" : this.dungeon ? "dungeon" : this.interior ? "town" : town ? "town" : this.context.night ? "night" : "explore";
     const rain = weather === "rain" ? 0.7 : weather === "storm" ? 1 : 0;
-    this.audio.update(mood, uniforms.wind.value, rain, pos.y < 3 && !this.dungeon ? 1 - Math.max(0, pos.y) / 3 : 0, !this.context.night && !rain && biome === 0, this.context.night && biome !== 1);
+    this.audio.update(mood, uniforms.wind.value, rain, pos.y < 3 && !this.indoors() ? 1 - Math.max(0, pos.y) / 3 : 0, !this.context.night && !rain && biome === 0, this.context.night && biome !== 1);
     if (!this.headless) this.renderer.render(this.scene, this.camera);
     this.hudTick -= dt;
     if (this.hudTick <= 0) { this.hudTick = 0.1; this.publishHud(); }

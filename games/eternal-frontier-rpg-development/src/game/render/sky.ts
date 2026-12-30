@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { clamp, hash2, lerp, smoothstep } from "../core/random";
 import { BIOMES, type BiomeId } from "../world/biomes";
+import { seasonState, seasonalWeatherTable, snowCoverFor, type SeasonState } from "../world/seasons";
 import { dot, uniforms } from "./geo";
 import { windowMaterial } from "./structures";
 
@@ -17,16 +18,31 @@ const TABLE: Record<BiomeId, [Weather, number][]> = {
   ancient: [["fog", 0.3], ["cloudy", 0.2], ["rain", 0.2], ["storm", 0.12], ["sunny", 0.18]],
 };
 
-/** Weather changes every four in-game hours, deterministically per region. */
+/** Each region's own haze colour, how strongly it shows, and how far its fog reaches. */
+export const REGION_LOOK: Record<BiomeId, { haze: number; amount: number; fogScale: number }> = {
+  verdant: { haze: 0xcfe9d0, amount: 0.12, fogScale: 1 },
+  frost: { haze: 0xdfeeff, amount: 0.3, fogScale: 0.75 },
+  solara: { haze: 0xf2d9a0, amount: 0.22, fogScale: 1.15 },
+  azure: { haze: 0xbfeaf5, amount: 0.1, fogScale: 1.3 },
+  ember: { haze: 0x8a5a48, amount: 0.3, fogScale: 0.8 },
+  crystal: { haze: 0xb7a2ff, amount: 0.25, fogScale: 0.9 },
+  celestial: { haze: 0xf5fff0, amount: 0.15, fogScale: 1.4 },
+  ancient: { haze: 0x7f9a6a, amount: 0.25, fogScale: 0.8 },
+};
+
+/** Weather changes every four in-game hours, deterministically per region and season. */
 export function weatherFor(biome: number, day: number, hour: number): Weather {
   const slot = Math.floor((day * 24 + hour) / 4);
-  let roll = hash2(slot, biome, 911);
   if (slot < 3) return "sunny";
-  for (const [w, p] of TABLE[BIOMES[biome].id]) {
+  const id = BIOMES[biome].id;
+  const table = seasonalWeatherTable(TABLE[id], id, seasonState(day, hour).id);
+  const total = table.reduce((sum, [, p]) => sum + p, 0);
+  let roll = hash2(slot, biome, 911) * total;
+  for (const [w, p] of table) {
     roll -= p;
     if (roll <= 0) return w;
   }
-  return TABLE[BIOMES[biome].id][0][0];
+  return table[0][0];
 }
 
 const KEYS = [
@@ -121,8 +137,12 @@ export class Environment {
     this.group.add(this.sky, this.sun, this.sun.target, this.hemi, this.rain, this.snowPoints, this.fireflies);
   }
 
-  update(dt: number, hour: number, weather: Weather, biome: BiomeId, camera: THREE.Vector3, focus: THREE.Vector3) {
+  update(dt: number, hour: number, weather: Weather, biome: BiomeId, camera: THREE.Vector3, focus: THREE.Vector3, day = 0) {
     this.weather = weather;
+    const season: SeasonState = seasonState(day, hour);
+    const k0 = 1 - Math.pow(0.2, dt);
+    uniforms.seasonTint.value.setRGB(season.tint[0], season.tint[1], season.tint[2]);
+    uniforms.snow.value = lerp(uniforms.snow.value, snowCoverFor(biome, season, weather === "snow"), k0 * 0.5);
     let i = 0;
     while (KEYS[i + 1].h < hour) i++;
     const a = KEYS[i], b = KEYS[i + 1];
@@ -140,6 +160,8 @@ export class Environment {
     const night = 1 - smoothstep(4.8, 7, hour) * (1 - smoothstep(18, 20.2, hour));
     this.daylight = 1 - night;
     if (biome === "ember") { u.top.value.lerp(new THREE.Color(0x4a2a35), 0.55); u.bottom.value.lerp(new THREE.Color(0xd9764a), 0.45 * this.daylight); }
+    const region = REGION_LOOK[biome];
+    u.bottom.value.lerp(new THREE.Color(region.haze), region.amount * (0.35 + 0.65 * this.daylight));
     const grey = new THREE.Color(0x76808f).multiplyScalar(0.25 + 0.75 * this.daylight);
     u.top.value.lerp(grey, this.gloom);
     u.bottom.value.lerp(grey, this.gloom + this.mist * 0.3);
@@ -166,7 +188,7 @@ export class Environment {
     this.horizon.copy(u.bottom.value);
     this.fog.color.copy(u.bottom.value);
     this.fog.near = lerp(350, 25, this.mist);
-    this.fog.far = lerp(8500, 320, this.mist);
+    this.fog.far = lerp(8500, 320, this.mist) * region.fogScale;
     this.sky.position.copy(camera);
     windowMaterial.color.setHex(0x6c88a8).lerp(new THREE.Color(0xffd27a), night);
 

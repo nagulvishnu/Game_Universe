@@ -25,6 +25,29 @@ export function registerFlatZones(list: FlatZone[]) {
   }
 }
 
+/**
+ * A pond or lake: a bowl that dips below sea level inside its shore. The sea
+ * plane then fills the bowl, so water stays flat and shares the one water mesh.
+ */
+export interface Basin { x: number; z: number; r: number }
+const BASIN_DEPTH = 2.4;
+const basins = new Map<string, Basin[]>();
+
+export function registerBasins(list: Basin[]) {
+  basins.clear();
+  for (const b of list) {
+    const reach = b.r * 1.4;
+    for (let cx = Math.floor((b.x - reach) / ZONE_CELL); cx <= Math.floor((b.x + reach) / ZONE_CELL); cx++) {
+      for (let cz = Math.floor((b.z - reach) / ZONE_CELL); cz <= Math.floor((b.z + reach) / ZONE_CELL); cz++) {
+        const key = `${cx},${cz}`;
+        const bucket = basins.get(key);
+        if (bucket) bucket.push(b);
+        else basins.set(key, [b]);
+      }
+    }
+  }
+}
+
 const weightBuf = new Float64Array(BIOMES.length);
 
 /** Smooth biome weights (natural, noise-warped borders). Returns a shared buffer. */
@@ -106,11 +129,21 @@ export function rawHeight(x: number, z: number): number {
 
 export function heightAt(x: number, z: number): number {
   let h = rawHeight(x, z);
-  const bucket = zones.get(`${Math.floor(x / ZONE_CELL)},${Math.floor(z / ZONE_CELL)}`);
+  const key = `${Math.floor(x / ZONE_CELL)},${Math.floor(z / ZONE_CELL)}`;
+  const bucket = zones.get(key);
   if (bucket) {
     for (const zone of bucket) {
       const d = Math.hypot(x - zone.x, z - zone.z);
       if (d < zone.r * 2.2) h = lerp(zone.y, h, smoothstep(zone.r, zone.r * 2.2, d));
+    }
+  }
+  const pools = basins.get(key);
+  if (pools) {
+    for (const b of pools) {
+      const d = Math.hypot(x - b.x, z - b.z);
+      if (d >= b.r * 1.3) continue;
+      const bowl = -BASIN_DEPTH * (1 - Math.min(1, (d / b.r) ** 2));
+      h = Math.min(h, lerp(bowl, h, smoothstep(b.r * 0.9, b.r * 1.3, d)));
     }
   }
   return h;

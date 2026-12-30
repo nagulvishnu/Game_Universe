@@ -4,6 +4,7 @@ import { FOG_CELL } from "@/game/engine";
 import { useGame } from "@/game/store";
 import { BIOMES } from "@/game/world/biomes";
 import { LOCATIONS, type WorldLocation } from "@/game/world/locations";
+import { tierName } from "@/game/world/tiers";
 import { colorAt, rawHeight, WORLD_HALF } from "@/game/world/terrain";
 
 const W = 760, H = 500, SAMPLE = 4;
@@ -199,7 +200,7 @@ export function WorldMap() {
       <div className="mt-2 min-h-10 text-xs text-slate-300">
         {hover ? (
           <>
-            <b className="text-amber-200">{hover.name}</b> — {hover.description} ({(Math.hypot(hover.x - engine.player.pos.x, hover.z - engine.player.pos.z) / 1000).toFixed(2)} km away)
+            <b className="text-amber-200">{hover.name}</b> — {tierName(hover) ? `${tierName(hover)}. ` : ""}{hover.description} ({(Math.hypot(hover.x - engine.player.pos.x, hover.z - engine.player.pos.z) / 1000).toFixed(2)} km away)
           </>
         ) : "Drag to pan, scroll or pinch to zoom, click or tap to place a marker. Unexplored land stays hidden."}
       </div>
