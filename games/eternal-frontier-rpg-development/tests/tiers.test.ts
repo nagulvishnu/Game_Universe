@@ -6,7 +6,7 @@ describe("settlement tiers", () => {
   it("names developed cities metropolises and the rest towns", () => {
     const elder = LOCATIONS.find((l) => l.id === "city-relay-haven")!;
     expect(tierName(elder)).toBe("Metropolis");
-    const larkspire = LOCATIONS.find((l) => l.id === "city-larkspire")!;
+    const larkspire = LOCATIONS.find((l) => l.id === "city-greenmoor-depot")!;
     expect(tierName(larkspire)).toBe("Town");
   });
 

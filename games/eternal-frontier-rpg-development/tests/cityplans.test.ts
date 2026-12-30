@@ -8,12 +8,12 @@ const CITIES = LOCATIONS.filter((l) => l.kind === "city");
 describe("city plans", () => {
   it("gives the named cities their unique plans", () => {
     const style = (id: string) => settlementLayout(LOCATIONS.find((l) => l.id === id)!).style;
-    expect(style("city-port-cerulea")).toBe("harbour");
-    expect(style("city-tidewhistle")).toBe("harbour");
-    expect(style("city-qasr-solene")).toBe("oasis");
-    expect(style("city-hrimgard")).toBe("citadel");
-    expect(style("city-aetherrest")).toBe("floating");
-    expect(style("city-larkspire")).toBe("forest");
+    expect(style("city-port-helix")).toBe("harbour");
+    expect(style("city-tidewatch")).toBe("harbour");
+    expect(style("city-solene-dome")).toBe("oasis");
+    expect(style("city-icerail-station")).toBe("citadel");
+    expect(style("city-skyrest-platform")).toBe("floating");
+    expect(style("city-greenmoor-depot")).toBe("forest");
     expect(style("city-relay-haven")).toBe("market");
   });
 

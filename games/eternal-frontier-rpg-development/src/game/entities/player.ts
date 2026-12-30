@@ -366,7 +366,7 @@ export class Player {
     if (engine.dungeon) return engine.say("You cannot do that underground");
     if (this.mount === "pet" && this.petFlight !== "ground" && this.pos.y - Math.max(ground, 0) > PET_FLIGHT.dismountClearance) return engine.say("Land Zephyr first (hold C), then dismount with V");
     if (!engine.data.world.unlocks.includes(kind)) {
-      return engine.say({ horse: "A horse is earned by completing 'Roots of the Past'", boat: "Dockmaster Teague at Halvar Station may lend you a boat", griffin: "The skies open after 'Legends Stir'" }[kind]);
+      return engine.say({ horse: "A horse is earned by completing 'Signal in the Ruins'", boat: "Dockmaster Teague at Halvar Station may lend you a boat", griffin: "The skies open after 'Legends Stir'" }[kind]);
     }
     const depth = -engine.groundAt(this.pos.x, this.pos.z, this.pos.y);
     if (kind === "boat" && depth < 0.8) return engine.say("Wade into deeper water to launch the boat");

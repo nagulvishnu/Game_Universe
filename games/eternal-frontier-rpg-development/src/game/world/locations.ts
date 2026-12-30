@@ -27,17 +27,17 @@ export interface WorldLocation {
   tier?: SettlementTier;
 }
 
-const DEVELOPED = new Set(["Relay Haven", "Qasr Solene", "Port Cerulea", "Cinderhold", "Prismfall", "Aetherrest"]);
+const DEVELOPED = new Set(["Relay Haven", "Solene Dome", "Port Helix", "Cinder Foundry", "Prism Works", "Skyrest Platform"]);
 
 const CITY_NAMES: [BiomeId, string][] = [
-  ["verdant", "Relay Haven"], ["verdant", "Larkspire"], ["frost", "Hrimgard"], ["frost", "Vael Ostra"], ["solara", "Qasr Solene"], ["solara", "Mirage Gate"],
-  ["azure", "Port Cerulea"], ["azure", "Tidewhistle"], ["ember", "Cinderhold"], ["crystal", "Prismfall"], ["celestial", "Aetherrest"], ["ancient", "Last Lantern"],
+  ["verdant", "Relay Haven"], ["verdant", "Greenmoor Depot"], ["frost", "Icerail Station"], ["frost", "Northwatch Array"], ["solara", "Solene Dome"], ["solara", "Mirage Checkpoint"],
+  ["azure", "Port Helix"], ["azure", "Tidewatch"], ["ember", "Cinder Foundry"], ["crystal", "Prism Works"], ["celestial", "Skyrest Platform"], ["ancient", "Last Beacon"],
 ];
 
-const PRE = ["Alder", "Bram", "Cress", "Dusk", "Elm", "Fen", "Glim", "Hollow", "Iver", "Juniper", "Kettle", "Lumen", "Moss", "North", "Oak", "Pine", "Quill", "Raven", "Sorrel", "Thistle", "Umber", "Vesper", "Willow", "Yarrow"];
-const SUF = ["wick", "stead", "brook", "ford", "haven", "mere", "crest", "moor", "field", "watch"];
+const PRE = ["Ash", "Bolt", "Cinder", "Dune", "Echo", "Flint", "Grid", "Hex", "Iron", "Jet", "Kilo", "Lattice", "Mesa", "Node", "Orbit", "Pylon", "Quartz", "Rail", "Steel", "Tower", "Umber", "Vector", "Wire", "Zenith"];
+const SUF = ["sector", "station", "depot", "outpost", "yard", "bay", "ridge", "works", "ward", "relay"];
 const DUNGEON_WORD: Record<DungeonType, string> = {
-  ruins: "Ruins", labyrinth: "Labyrinth", castle: "Keep", nest: "Nest", cave: "Caverns", temple: "Temple", arcane: "Sanctum", sunken: "Sunken Vault",
+  ruins: "Ruins", labyrinth: "Maze Tunnels", castle: "Bunker", nest: "Hive", cave: "Shafts", temple: "Core Lab", arcane: "Signal Vault", sunken: "Flooded Vault",
 };
 const DUNGEON_ADJ = ["Forgotten", "Weeping", "Silent", "Shattered", "Moonlit", "Buried", "Howling", "Verdant", "Ashen", "Starless", "Gilded", "Sleeping", "Thorned", "Hollow"];
 const BIOME_DUNGEONS: Record<BiomeId, DungeonType[]> = {
@@ -142,10 +142,10 @@ function generate(): WorldLocation[] {
 
   // Hand-authored heartland around the starting village.
   add({ id: "hearthvale", kind: "village", name: "Halvar Station", x: 0, z: 0, radius: 62, tier: "developing", description: "A peaceful village where every adventure begins." });
-  add({ id: "mossroot", kind: "dungeon", name: "Mossroot Ruins", x: 360, z: -300, radius: 16, dungeonType: "ruins", description: "Roots have split the old stonework open." });
+  add({ id: "mossroot", kind: "dungeon", name: "Mossroot Bunker", x: 360, z: -300, radius: 16, dungeonType: "ruins", description: "Roots have split the old stonework open." });
   add({ id: "old-elder", kind: "landmark", name: "The Old Relay Mast", x: 240, z: 520, radius: 20, landmark: "elderwood", description: DESCRIPTIONS.elderwood });
-  add({ id: "silverveil", kind: "landmark", name: "Silverveil Falls", x: -470, z: -420, radius: 30, landmark: "waterfall", description: DESCRIPTIONS.waterfall });
-  add({ id: "dawnstones", kind: "landmark", name: "Dawn Stones", x: -210, z: 250, radius: 16, landmark: "stones", description: DESCRIPTIONS.stones });
+  add({ id: "silverveil", kind: "landmark", name: "Silverveil Dam", x: -470, z: -420, radius: 30, landmark: "waterfall", description: DESCRIPTIONS.waterfall });
+  add({ id: "dawnstones", kind: "landmark", name: "Dawn Monoliths", x: -210, z: 250, radius: 16, landmark: "stones", description: DESCRIPTIONS.stones });
   add({ id: "kingswatch", kind: "landmark", name: "King's Watchtower", x: 760, z: 180, radius: 14, landmark: "tower", description: DESCRIPTIONS.tower });
   for (const site of BOSS_SITES) {
     add({ id: `lair-${site.bossId}`, kind: "boss", name: site.name, x: site.x, z: site.z, radius: 40, bossId: site.bossId, biome: site.biome, description: "Something powerful dwells here." });

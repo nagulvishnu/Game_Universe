@@ -203,3 +203,12 @@ Tiers 1 to 4 map to the four enhancement tiers. Names approved.
 - Quest text and item descriptions updated to match. Internal ids are unchanged except the city id above.
 
 **Still fantasy:** other city names (Qasr Solene, Port Cerulea, Cinderhold, Prismfall, Aetherrest, Larkspire, Hrimgard, Vael Ostra, Mirage Gate), most flora and fantasy weapon and armour names, the main story text, the Halvar capital, and the prisons.
+
+## 20. City names and story text (first pass)
+
+- The 11 fantasy city names are replaced: Greenmoor Depot, Icerail Station, Northwatch Array, Solene Dome, Mirage Checkpoint, Port Helix, Tidewatch, Cinder Foundry, Prism Works, Skyrest Platform, Last Beacon. Their ids and NPC keys follow the names.
+- Landmarks: Mossroot Bunker, Silverveil Dam, Dawn Monoliths.
+- Dungeon labels (Maze Tunnels, Bunker, Hive, Shafts, Core Lab, Signal Vault, Flooded Vault) and village name parts are now sci-fi.
+- All 20 quests use new names and text. Ids, targets and rewards are unchanged.
+- The 12 named residents have new lines.
+- **Still fantasy:** the mount names (horse, griffin, boat), flora names (sunleaf, hardwood) and some item names.

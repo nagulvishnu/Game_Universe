@@ -158,7 +158,7 @@ describe("Zephyr travel companion", () => {
   it("preserves existing mounts and their unlock gates", () => {
     const { player, engine } = setup();
     player.toggleMount("horse"); expect(player.mount).toBe("none");
-    expect(engine.say).toHaveBeenCalledWith(expect.stringMatching(/Roots of the Past/));
+    expect(engine.say).toHaveBeenCalledWith(expect.stringMatching(/Signal in the Ruins/));
     engine.data.world.unlocks.push("horse", "griffin", "boat");
     player.toggleMount("horse"); expect(player.mount).toBe("horse");
     player.toggleMount("pet"); expect(player.mount).toBe("pet");

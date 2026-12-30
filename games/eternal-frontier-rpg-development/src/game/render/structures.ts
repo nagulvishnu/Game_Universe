@@ -15,12 +15,12 @@ export type LayoutStyle = "market" | "harbour" | "oasis" | "citadel" | "floating
 
 /** Named cities that get a unique plan. Positions stay the same, so existing saves still load. */
 const CITY_STYLE: Record<string, LayoutStyle> = {
-  "city-port-cerulea": "harbour",
-  "city-tidewhistle": "harbour",
-  "city-qasr-solene": "oasis",
-  "city-hrimgard": "citadel",
-  "city-aetherrest": "floating",
-  "city-larkspire": "forest",
+  "city-port-helix": "harbour",
+  "city-tidewatch": "harbour",
+  "city-solene-dome": "oasis",
+  "city-icerail-station": "citadel",
+  "city-skyrest-platform": "floating",
+  "city-greenmoor-depot": "forest",
 };
 export interface Layout { houses: House[]; services: Service[]; farms: FarmPlot[]; tier: "developed" | "developing"; style: LayoutStyle }
 
