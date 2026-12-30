@@ -55,9 +55,9 @@ function faceTexture(eyes: string): THREE.Texture | null {
   return tex;
 }
 
-export function weaponModel(type: WeaponType, color: number): THREE.Group {
+export function weaponModel(type: WeaponType, color: number, energy = false): THREE.Group {
   const g = new THREE.Group();
-  const grip = flat(0x4a3024), gold = flat(0xe8bd55), blade = flat(color, 0.18);
+  const grip = flat(0x4a3024), gold = flat(0xe8bd55), blade = flat(color, energy ? 0.9 : 0.18);
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, z: number, y = 0) => mesh(geo, m, [0, y, z], g);
   const zcyl = (r: number, len: number, seg = 6) => cyl(r, r, len, seg).rotateX(Math.PI / 2);
   if (type === "sword" || type === "greatsword" || type === "dagger") {
@@ -76,6 +76,31 @@ export function weaponModel(type: WeaponType, color: number): THREE.Group {
     add(new THREE.TorusGeometry(0.6, 0.028, 5, 20, Math.PI * 0.8).rotateZ(Math.PI * 0.6).rotateY(Math.PI / 2), flat(0x8a5c34), 0.22);
     add(box(0.008, 1.14, 0.008), flat(0xf4efe0), 0.04);
     add(ball(0.05, 0), blade, -0.38);
+  } else if (type === "katana") {
+    const len = 1.1, w = 0.09;
+    add(zcyl(0.028, 0.3), grip, 0);
+    add(box(0.12, 0.05, 0.05), gold, 0.15);
+    add(box(w, 0.02, len), blade, 0.18 + len / 2);
+    add(cone(w / 1.6, w * 2, 3).rotateX(Math.PI / 2).scale(1, 0.2, 1), blade, 0.18 + len + w * 0.8);
+  } else if (type === "hammer") {
+    add(zcyl(0.04, 1.0), grip, 0.4);
+    add(box(0.22, 0.2, 0.4), blade, 1.0);
+    add(box(0.12, 0.12, 0.18), gold, 1.0);
+  } else if (type === "pistol") {
+    add(box(0.12, 0.16, 0.22), blade, 0.1);
+    add(box(0.1, 0.22, 0.1), grip, 0.02, -0.14);
+    add(box(0.06, 0.05, 0.22), gold, 0.3);
+  } else if (type === "rifle") {
+    add(box(0.12, 0.16, 0.9), blade, 0.45);
+    add(box(0.08, 0.08, 0.4), grip, 0.95, 0.02);
+    add(box(0.12, 0.2, 0.3), grip, -0.12, -0.02);
+    add(box(0.04, 0.04, 0.5), gold, 1.2);
+  } else if (type === "sniper") {
+    add(box(0.08, 0.12, 1.5), blade, 0.75);
+    add(box(0.12, 0.2, 0.4), grip, -0.3, -0.02);
+    add(box(0.1, 0.22, 0.12), grip, 0.15, -0.14);
+    add(zcyl(0.06, 0.45, 8), flat(0x1c2630), 0.55, 0.14);
+    add(zcyl(0.075, 0.05, 8), gold, 0.33, 0.14);
   } else {
     add(zcyl(0.03, 1.45), grip, 0.25);
     add(new THREE.TorusGeometry(0.14, 0.025, 5, 14).rotateY(Math.PI / 2), gold, 1.02);
@@ -182,12 +207,12 @@ export class Humanoid {
     if (outline) addOutlines(this.body);
   }
 
-  setWeapon(type: WeaponType | null, color = 0xdfe7f5) {
+  setWeapon(type: WeaponType | null, color = 0xdfe7f5, energy = false) {
     if (this.weapon) this.joints.hand.remove(this.weapon);
     this.weapon = null;
     if (!type) return;
-    this.weapon = weaponModel(type, color);
-    this.tip = { sword: 1.2, greatsword: 1.75, dagger: 0.7, spear: 1.75, bow: 0.4, staff: 1.1 }[type];
+    this.weapon = weaponModel(type, color, energy);
+    this.tip = { sword: 1.2, greatsword: 1.75, dagger: 0.7, spear: 1.75, bow: 0.4, staff: 1.1, katana: 1.2, hammer: 1.1, pistol: 0.35, rifle: 1.2, sniper: 1.5 }[type];
     this.joints.hand.add(this.weapon);
   }
 
@@ -227,7 +252,7 @@ export type Locomotion =
 export function locomotionPose(state: Locomotion, t: number, phase: number, weapon: WeaponType | null): Pose {
   const s = Math.sin(phase), c = Math.cos(phase);
   const breathe = Math.sin(t * 2) * 0.02;
-  const guard: Pose = weapon === "bow" ? { armL: [-0.15, 0, 0.14] } : weapon === "greatsword" || weapon === "spear" || weapon === "staff" ? { armR: [-0.35, 0, -0.18], foreR: [-0.75, 0, 0] } : weapon ? { armR: [-0.05, 0, -0.2], foreR: [-0.25, 0, 0] } : {};
+  const guard: Pose = weapon === "bow" ? { armL: [-0.15, 0, 0.14] } : weapon === "greatsword" || weapon === "spear" || weapon === "staff" || weapon === "hammer" || weapon === "rifle" || weapon === "sniper" ? { armR: [-0.35, 0, -0.18], foreR: [-0.75, 0, 0] } : weapon ? { armR: [-0.05, 0, -0.2], foreR: [-0.25, 0, 0] } : {};
   switch (state) {
     case "idle":
       return { torso: [breathe, 0, 0], head: [-breathe, Math.sin(t * 0.4) * 0.15, 0], armL: [0.05, 0, 0.12], armR: [0.05, 0, -0.12], foreL: [-0.15, 0, 0], foreR: [-0.15, 0, 0], legL: [0, 0, 0.04], legR: [0, 0, -0.04], ...guard };
@@ -310,6 +335,11 @@ export const COMBOS: Record<WeaponType | "none", { swings: Swing[]; heavy: Swing
   spear: { swings: [thrust, thrust, spin], heavy: overhead },
   bow: { swings: [draw], heavy: draw },
   staff: { swings: [channel, slashL], heavy: overhead },
+  katana: { swings: [slashR, slashL], heavy: thrust },
+  hammer: { swings: [overhead], heavy: overhead },
+  pistol: { swings: [draw], heavy: draw },
+  rifle: { swings: [draw], heavy: draw },
+  sniper: { swings: [draw], heavy: draw },
   none: { swings: [thrust], heavy: overhead },
 };
 

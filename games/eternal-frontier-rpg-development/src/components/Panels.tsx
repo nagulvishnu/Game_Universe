@@ -2,10 +2,13 @@
 import { useState } from "react";
 import { item, ITEMS, RARITY_COLOR, RECIPES, type Slot } from "@/game/data/items";
 import { BOSSES, SPECIES } from "@/game/data/species";
+import { WILD_BOSSES } from "@/game/data/wildBosses";
 import { QUESTS } from "@/game/data/quests";
 import { keyLabel } from "@/game/input";
 import { useGame, type PanelId } from "@/game/store";
 import * as rules from "@/game/systems/rules";
+import { tierCost, tierOf, MAX_TIER } from "@/game/systems/enhance";
+import { ENHANCEMENT_TREES } from "@/game/data/enhancements";
 import type { ItemStack, Settings } from "@/game/systems/rules";
 import { BIOMES } from "@/game/world/biomes";
 import { LOCATION_BY_ID, LOCATIONS } from "@/game/world/locations";
@@ -139,6 +142,33 @@ function Character() {
         ))}
       </div>
       <div>
+        <h3 className="title-font mb-2 text-amber-300">Bio-enhancements <span className="text-sm text-emerald-300">{data.enhancements?.points ?? 0} points</span></h3>
+        {ENHANCEMENT_TREES.map((t) => {
+          const enh = data.enhancements;
+          const tier = tierOf(enh, t.id);
+          const unlocked = !!enh?.unlocked.includes(t.id);
+          const next = tier < MAX_TIER ? t.tiers[tier] : null;
+          const cost = tierCost(tier);
+          return (
+            <div key={t.id} className={`mb-2 text-sm ${unlocked ? "" : "opacity-50"}`}>
+              <div className="flex items-center justify-between gap-2">
+                <b>{t.name}</b>
+                <span className="text-xs text-slate-400">{tier}/{MAX_TIER}</span>
+              </div>
+              <div className="text-xs text-slate-400">{t.summary}</div>
+              {!unlocked ? (
+                <div className="text-xs text-slate-300">Locked. Rescue the captured scientist on continent {t.continent}.</div>
+              ) : next ? (
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+                  <span>Next: {next.name}. {next.description}</span>
+                  <button className="btn btn-gold" disabled={(enh?.points ?? 0) < cost} onClick={() => engine.action((g) => rules.installEnhancement(g, t.id))}>Install ({cost})</button>
+                </div>
+              ) : <div className="text-xs text-emerald-300">Fully installed.</div>}
+            </div>
+          );
+        })}
+      </div>
+      <div>
         <h3 className="title-font mb-2 text-amber-300">Skills</h3>
         {rules.SKILLS.map((s, i) => (
           <div key={s.id} className={`mb-2 text-sm ${data.player.level < s.level ? "opacity-45" : ""}`}>
@@ -147,8 +177,8 @@ function Character() {
           </div>
         ))}
         <h3 className="title-font mb-1 mt-3 text-amber-300">Travel unlocked</h3>
-        <div className="text-sm">Zephyr (pet): always available · run and fly</div>
-        <div className="text-xs text-slate-400">{data.world.unlocks.join(", ") || "Other mounts are earned through quests or services."}</div>
+        <div className="text-sm">Zephyr, your companion: it joins you after the opening story, follows you everywhere, and fights beside you.</div>
+        <div className="text-xs text-slate-400">Hoverboard: your mount. Ride it with the mount key, lift off to hover over water and low ground, and land to step down.</div>
         <h3 className="title-font mb-1 mt-3 text-amber-300">Equipment bonuses</h3>
         {SLOTS.map((s) => data.equipment[s] && (
           <div key={s} className="text-xs"><ItemName stack={data.equipment[s]!} />: {Object.entries(rules.itemStats(data.equipment[s]!)).map(([k, v]) => `+${v} ${label(k)}`).join(", ")}</div>
@@ -166,7 +196,7 @@ function Journal() {
     <div className="ef-journal-grid">
       <div className="scroll max-h-[60vh] pr-2">
         <h3 className="title-font mb-2 text-amber-300">Active quests</h3>
-        {!data.quests.active.length && <p className="text-sm text-slate-400">No active quests. Speak with Elder Maren in Hearthvale, or visit a guild board.</p>}
+        {!data.quests.active.length && <p className="text-sm text-slate-400">No active quests. Speak with Dispatcher Maren at Halvar Station, or visit a guild board.</p>}
         {data.quests.active.map((state) => {
           const q = rules.questDef(state.id)!;
           const tracked = data.quests.tracked === q.id;
@@ -180,7 +210,7 @@ function Journal() {
               {q.objectives.map((o, i) => (
                 <div key={o.text} className={`text-xs ${state.progress[i] >= o.count ? "text-emerald-300" : ""}`}>◆ {o.text} ({state.progress[i]}/{o.count})</div>
               ))}
-              <div className="mt-1 text-[11px] text-slate-400">Reward: {q.rewards.xp} XP, {q.rewards.gold} gold{q.rewards.unlock ? `, unlocks ${q.rewards.unlock}` : ""}</div>
+              <div className="mt-1 text-[11px] text-slate-400">Reward: {q.rewards.xp} XP, {q.rewards.gold} gold</div>
             </div>
           );
         })}
@@ -226,8 +256,8 @@ function Shop({ smith }: { smith: boolean }) {
   const [tab, setTab] = useState(smith ? "upgrade" : "buy");
   const level = data.player.level;
   const stock = smith
-    ? ["traveler_sword", "iron_greatsword", "ash_spear", "hunter_bow", "leather_cap", "leather_gloves", ...(level >= 6 ? ["iron_helm", "iron_mail", "iron_gauntlets", "iron_greaves"] : []), "iron_ore"]
-    : ["minor_potion", "ether", "stamina_tonic", "cooked_meat", "lucky_charm", "leather_vest", "leather_boots", "apprentice_staff", "twin_fang", ...(level >= 8 ? ["potion", "warding_brew"] : [])];
+    ? ["traveler_sword", "iron_greatsword", "ash_spear", "hunter_bow", "katana_steel", "forge_hammer", "combat_spear", "pulse_pistol", "leather_cap", "leather_gloves", ...(level >= 6 ? ["iron_helm", "iron_mail", "iron_gauntlets", "iron_greaves", "pulse_rifle"] : []), ...(level >= 8 ? ["laser_sword", "shock_knife"] : []), ...(level >= 12 ? ["sniper_rifle"] : []), ...(level >= 14 ? ["laser_katana", "energy_hammer", "plasma_spear", "arc_rifle", "plasma_greatblade"] : []), ...(level >= 3 ? ["field_vest"] : []), ...(level >= 8 ? ["recoil_pistol"] : []), ...(level >= 10 ? ["reactive_plate"] : []), ...(level >= 16 ? ["plasma_blade", "ion_revolver"] : []), ...(level >= 18 ? ["exo_frame"] : []), ...(level >= 20 ? ["shock_cleaver"] : []), ...(level >= 26 ? ["aegis_suit"] : []), ...(level >= 30 ? ["null_caster", "plasma_lance"] : []), ...(level >= 36 ? ["void_edge"] : []), ...(level >= 40 ? ["singularity_rail"] : []), "iron_ore"]
+    : ["minor_potion", "ether", "stamina_tonic", "cooked_meat", "lucky_charm", "leather_vest", "leather_boots", "apprentice_staff", "twin_fang", "stim", ...(level >= 6 ? ["med_injector"] : []), ...(level >= 8 ? ["potion", "warding_brew", "adrenal_serum", "shock_grenade"] : []), ...(level >= 12 ? ["neural_booster"] : []), ...(level >= 14 ? ["emp_charge"] : []), ...(level >= 20 ? ["nanite_core"] : [])];
   const tabs = smith ? ["upgrade", "forge", "buy", "sell"] : ["buy", "sell"];
   const gear = [...Object.values(data.equipment), ...data.inventory].filter((s): s is ItemStack => !!s && !!item(s.id).slot && item(s.id).slot !== "accessory");
   return (
@@ -274,7 +304,7 @@ function Shop({ smith }: { smith: boolean }) {
 function Bestiary() {
   const engine = useEngine();
   const book = engine.data.world.bestiary;
-  const all = [...SPECIES, ...BOSSES];
+  const all = [...SPECIES, ...BOSSES, ...WILD_BOSSES];
   const seen = all.filter((s) => book[s.id]?.seen).length;
   return (
     <div>
@@ -331,7 +361,7 @@ export function SettingsView() {
           </label>
         ))}
         <p className="text-xs text-slate-400">Mouse: left click to attack, right click to block/parry, wheel to zoom. Touch: drag to look, pinch to zoom.</p>
-        <p className="text-xs text-slate-400">Your pet is available from the start. Hold Sprint to boost on ground or in flight; while flying, use Jump to rise and Dive to descend.</p>
+        <p className="text-xs text-slate-400">Zephyr joins you after the opening story and fights beside you. Press {keyLabel(settings.keys.mount)} to ride or step off the hoverboard, Jump to lift off, Dive to land, and hold Sprint to boost.</p>
       </div>
       <div>
         <div className="mb-1 flex items-center justify-between text-sm text-amber-300">
@@ -358,7 +388,7 @@ export function SettingsView() {
                 setBinding(null);
               }}
             >
-              <span className="capitalize">{action === "pet" ? "Summon pet" : action === "petFlight" ? "Pet flight" : action}</span>
+              <span className="capitalize">{ACTION_LABELS[action] ?? action}</span>
               <span>{binding === action ? "press a key" : keyLabel(code)}</span>
             </button>
           ))}
@@ -367,6 +397,74 @@ export function SettingsView() {
     </div>
   );
 }
+
+const ACTION_LABELS: Record<string, string> = {
+  mount: "Ride / step off the hoverboard", zephyr: "Zephyr panel",
+  zephyr1: "Zephyr special 1", zephyr2: "Zephyr special 2", zephyr3: "Zephyr special 3",
+  scope: "Aim sniper scope",
+};
+
+function ZephyrPanel() {
+  const hud = useGame((s) => s.hud);
+  const settings = useGame((s) => s.settings);
+  if (!hud) return null;
+  const z = hud.zephyr;
+  const bar = (value: number, max: number) => Math.max(0, Math.min(100, max > 0 ? (value / max) * 100 : 0));
+  const status = "With you: it follows, guards and fights beside you";
+  const rows: [string, string][] = [
+    ["Health", `${z.maxHp}`], ["Attack", `${z.attack}`], ["Breeze energy", `${z.maxEnergy}`],
+  ];
+  const controls: [string, string][] = [
+        [keyLabel(settings.keys.mount), "Ride or step off the hoverboard (land first)"],
+    [keyLabel(settings.keys.jump), "Lift off and hover while riding"],
+    [keyLabel(settings.keys.dive), "Descend and land"],
+    [keyLabel(settings.keys.sprint), "Boost on ground or in flight"],
+    [`${keyLabel(settings.keys.zephyr1)}–${keyLabel(settings.keys.zephyr3)}`, "Zephyr specials"],
+  ];
+  return (
+    <div className="ef-zephyr-panel" data-testid="zephyr-panel">
+      <div className="ef-zephyr-head">
+        <div className="ef-zephyr-badge">{z.level}</div>
+        <div className="min-w-0 flex-1">
+          <div className="title-font text-lg text-cyan-200">Zephyr · level {z.level}</div>
+          <div className="text-xs text-slate-300">{status}</div>
+          <div className="ef-zbar-track mt-2"><i className="ef-zbar ef-zbar--xp" style={{ width: `${bar(z.xp, z.xpNext)}%` }} /></div>
+          <div className="mt-1 text-xs text-slate-400">XP {z.xp} / {z.xpNext} · earns a share of everything you win</div>
+        </div>
+      </div>
+      <div className="ef-zephyr-stats">
+        {rows.map(([label, value]) => <div key={label}><small>{label}</small><b>{value}</b></div>)}
+      </div>
+      <h3 className="title-font mb-1 mt-3 text-amber-300">Special attacks</h3>
+      <div className="ef-zephyr-abilities">
+        {z.specials.map((sp, i) => {
+          const state = !sp.unlocked ? `Unlocks at level ${sp.level}` : sp.ready < 1 ? "Recharging" : z.energy < sp.energy ? "Needs more breeze energy" : sp.flight ? "Ready · needs flight" : "Ready";
+          return (
+            <div key={sp.id} className={`ef-zephyr-ability ${sp.unlocked ? "" : "ef-zephyr-ability--locked"}`}>
+              <span className="ef-zephyr-ability-icon">{sp.icon}</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2"><b>{sp.name}</b><kbd>{keyLabel(settings.keys[`zephyr${i + 1}`])}</kbd></div>
+                <div className="text-xs text-slate-300">{ZEPHYR_DESCRIPTIONS[sp.id]}</div>
+                <div className="text-[11px] text-slate-400">{state} · {sp.energy} energy{sp.flight ? " · flight only" : ""} · Lv {sp.level}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <h3 className="title-font mb-1 mt-3 text-amber-300">Controls</h3>
+      <div className="grid grid-cols-1 gap-1 text-xs">
+        {controls.map(([key, text]) => <div key={text} className="flex items-center justify-between gap-2"><kbd className="ef-zephyr-key">{key}</kbd><span className="text-slate-300">{text}</span></div>)}
+      </div>
+    </div>
+  );
+}
+
+const ZEPHYR_DESCRIPTIONS: Record<string, string> = {
+  gale: "Lunge forward and strike everything in its path.",
+  talon: "Dive from the sky onto the ground ahead.",
+  gust: "A ring of wind that batters and flings nearby foes.",
+  veil: "A prismatic shield that absorbs damage aimed at you.",
+};
 
 function Travel() {
   const engine = useEngine();
@@ -430,7 +528,7 @@ function SaveTo() {
 
 const TITLES: Record<PanelId, string> = {
   inventory: "Inventory", character: "Character", map: "World Map", journal: "Quest Journal", craft: "Field Crafting", shop: "Market", smith: "Blacksmith",
-  bestiary: "Bestiary", settings: "Settings", travel: "Waystone Travel", pause: "Paused", saves: "Save Management",
+  bestiary: "Bestiary", settings: "Settings", travel: "Waystone Travel", pause: "Paused", saves: "Save Management", zephyr: "Zephyr",
 };
 
 export function Panels() {
@@ -449,6 +547,7 @@ export function Panels() {
         {panel === "shop" && <Shop smith={false} />}
         {panel === "smith" && <Shop smith />}
         {panel === "bestiary" && <Bestiary />}
+        {panel === "zephyr" && <ZephyrPanel />}
         {panel === "settings" && <SettingsView />}
         {panel === "travel" && <Travel />}
         {panel === "pause" && <Pause />}

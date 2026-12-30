@@ -43,22 +43,22 @@ describe("inventory and crafting", () => {
   });
   it("equips, swaps and enforces level requirements", () => {
     const g = R.newGame();
-    const spear = g.inventory.find((s) => s.id === "ash_spear")!;
+    const spear = g.inventory.find((s) => s.id === "combat_spear")!;
     expect(R.equip(g, spear.uid)).toMatch(/level/);
     g.player.level = 5;
     expect(R.equip(g, spear.uid)).toBeNull();
-    expect(g.equipment.weapon!.id).toBe("ash_spear");
-    expect(R.countItem(g, "traveler_sword")).toBe(1);
+    expect(g.equipment.weapon!.id).toBe("combat_spear");
+    expect(R.countItem(g, "pulse_pistol")).toBe(1);
   });
   it("crafts only with materials and the right station", () => {
     const g = R.newGame();
     expect(R.craft(g, "r_twin_fang", false)).toMatch(/forge/);
     expect(R.craft(g, "r_twin_fang", true)).toMatch(/materials/);
-    R.addItem(g, "wolf_fang", 4);
+    R.addItem(g, "circuit_board", 4);
     R.addItem(g, "iron_ore", 2);
     expect(R.craft(g, "r_twin_fang", true)).toBeNull();
-    expect(R.countItem(g, "twin_fang")).toBe(2);
-    expect(R.countItem(g, "wolf_fang")).toBe(0);
+    expect(R.countItem(g, "twin_fang")).toBe(1);
+    expect(R.countItem(g, "circuit_board")).toBe(0);
   });
   it("upgrades, wears and repairs gear", () => {
     const g = R.newGame();

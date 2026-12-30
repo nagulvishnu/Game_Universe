@@ -1,6 +1,6 @@
 import type { ReactNode, SVGProps } from "react";
 
-export type IconName = "compass" | "play" | "new" | "save" | "settings" | "back" | "inventory" | "character" | "map" | "journal" | "craft" | "bestiary" | "pause" | "attack" | "heavy" | "block" | "dodge" | "jump" | "interact" | "potion" | "sprint" | "crouch" | "dive" | "horse" | "griffin" | "boat" | "pet" | "more" | "close" | "chevron" | "coin" | "sun" | "moon" | "lock";
+export type IconName = "hoverboard" | "compass" | "play" | "new" | "save" | "settings" | "back" | "inventory" | "character" | "map" | "journal" | "craft" | "bestiary" | "pause" | "attack" | "heavy" | "block" | "dodge" | "jump" | "interact" | "potion" | "sprint" | "crouch" | "dive" | "horse" | "griffin" | "boat" | "pet" | "more" | "close" | "chevron" | "coin" | "sun" | "moon" | "lock";
 
 const paths: Record<IconName, ReactNode> = {
   compass: <><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3Z"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2"/></>,
@@ -28,6 +28,7 @@ const paths: Record<IconName, ReactNode> = {
   dive: <><path d="M12 3v12m-5-5 5 5 5-5M4 17c2-2 4 2 6 0s4 2 6 0 4 2 4 2M4 21c2-2 4 2 6 0s4 2 6 0 4 2 4 2"/></>,
   horse: <><path d="M7 21v-6l-3-2 1-4 4-3 1-3 2 2 3 1 2 3 3 2-1 3-4-1-2 3v5M8 10h1m3 3 2 3m-7 1h3"/></>,
   griffin: <><path d="M3 13c4 0 5-3 6-6 2 2 3 3 6 3 3 0 4-3 6-4-1 6-4 10-9 12-5-2-8-6-9-5Z"/><path d="M12 18v3m-3 0h6M6 9 3 5m15 4 3-4"/></>,
+  hoverboard: <><path d="M2.5 16.5h19c1.2 0 1.6 1.2.7 1.9L19 20H5l-3.2-1.6c-.9-.7-.5-1.9.7-1.9Z"/><path d="M7 11.5v5m10-5v5M8.5 8.5h7"/></>,
   boat: <><path d="M3 15h18l-3 5H6l-3-5Zm9-11v11m0-11 6 8h-6M12 4 6 12h6M3 22c2-2 4 2 6 0s4 2 6 0 4 2 6 0"/></>,
   pet: <><path d="M4 3l5 4h6l5-4-1 9-3 6-4 3-4-3-3-6-1-9Z"/><path d="m5 12 4 1 3 4 3-4 4-1M9 10h.01M15 10h.01m-4 7h2"/></>,
   more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,

@@ -19,9 +19,9 @@ export interface DungeonLayout {
 }
 
 export const DUNGEON_SPECIES: Record<DungeonType, string[]> = {
-  ruins: ["grave_bones", "widow_weaver", "moss_golem"], labyrinth: ["tomb_guard", "cave_lurker", "grave_bones"], castle: ["grave_bones", "dread_knight", "tomb_guard"],
-  nest: ["widow_weaver", "sting_wasp", "sand_skitter"], cave: ["cave_lurker", "shard_crawler", "snow_wisp"], temple: ["tomb_guard", "sand_skitter", "sun_djinn"],
-  arcane: ["arcane_wisp", "prism_golem", "halo_sentinel"], sunken: ["drowned_sailor", "shell_crab", "snow_wisp"],
+  ruins: ["recon_scout", "crawler", "walker"], labyrinth: ["crawler", "tunnel_stinger", "recon_scout"], castle: ["walker", "shield_bearer", "crawler"],
+  nest: ["tunnel_stinger", "nano_swarm", "siege_crab"], cave: ["crawler", "tunnel_stinger", "patrol_drone"], temple: ["shield_bearer", "siege_crab", "patrol_drone"],
+  arcane: ["patrol_drone", "walker", "bulwark_titan"], sunken: ["siege_crab", "nano_swarm", "patrol_drone"],
 };
 
 export const RUNE_NAMES = ["Sun", "Moon", "Star", "Leaf"];

@@ -1,5 +1,5 @@
 export type TouchPreference = "auto" | "on" | "off";
-export type TouchAction = "attack" | "heavy" | "block" | "dodge" | "jump" | "interact" | "potion" | "sprint" | "crouch" | "dive" | "horse" | "griffin" | "boat" | "pet" | "petFlight" | "skill1" | "skill2" | "skill3" | "skill4";
+export type TouchAction = "attack" | "heavy" | "block" | "dodge" | "jump" | "interact" | "potion" | "sprint" | "crouch" | "dive" | "mount" | "zephyr1" | "zephyr2" | "zephyr3" | "skill1" | "skill2" | "skill3" | "skill4";
 
 export const TOUCH_HELD = new Set<TouchAction>(["attack", "block", "sprint", "jump", "dive"]);
 

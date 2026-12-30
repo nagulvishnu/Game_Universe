@@ -3,6 +3,7 @@ import { BOSS_BY_ID, SPECIES_BY_ID, type Boss, type BossAttack, type Element, ty
 import { buildCreature, type CreatureModel, type CreatureState } from "../entities/creature";
 import type { Effects } from "../render/fx";
 import { disposeTree } from "../render/geo";
+import { WILD_BY_ID } from "../data/wildBosses";
 
 export type AiState = "idle" | "roam" | "patrol" | "feed" | "sleep" | "investigate" | "hunt" | "chase" | "attack" | "flee" | "return" | "stagger" | "dead";
 
@@ -75,7 +76,7 @@ export class Monster {
   private novaHit = false;
 
   constructor(speciesId: string, x: number, z: number, y: number, options: SpawnOptions = {}) {
-    this.boss = BOSS_BY_ID.get(speciesId) ?? null;
+    this.boss = BOSS_BY_ID.get(speciesId) ?? WILD_BY_ID.get(speciesId) ?? null;
     this.species = this.boss ?? SPECIES_BY_ID.get(speciesId)!;
     const s = this.species;
     this.elite = options.elite ?? 0;

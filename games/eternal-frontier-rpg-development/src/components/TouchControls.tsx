@@ -121,14 +121,13 @@ export function TouchControls({ engine, hud }: { engine: Engine | null; hud: Hud
         <Action engine={engine} action="dodge" icon="dodge" label="Dodge" className="ef-touch-dodge" />
         <Action engine={engine} action="attack" icon="attack" label="Attack" className="ef-touch-attack" />
         <Action engine={engine} action="heavy" icon="heavy" label="Heavy" className="ef-touch-heavy" />
-        <Action engine={engine} action="jump" icon="jump" label={hud.petMode === "ground" ? "Take off" : hud.petMode || hud.mode === "griffin" || hud.mode === "swim" ? "Rise" : "Jump"} className="ef-touch-jump" disabled={hud.mode === "horse" || hud.mode === "boat"} />
+        <Action engine={engine} action="jump" icon="jump" label={hud.hoverMode === "ground" ? "Lift off" : hud.hoverMode ? "Rise" : hud.mode === "swim" ? "Rise" : "Jump"} className="ef-touch-jump" />
         <Action engine={engine} action="block" icon="block" label="Block" className="ef-touch-block" />
       </div>
       <div className="ef-touch-tools">
-        <button type="button" className={`ef-touch-tool ${sprint ? "ef-touch-tool--on" : ""}`} aria-label="Sprint" aria-pressed={sprint} title={hud.petMode ? "Tap to toggle pet boost (Shift)" : "Tap to toggle sprint"} data-testid="touch-sprint" onClick={toggleSprint}><UiIcon name="sprint" size={19} /><span>Sprint</span></button>
+        <button type="button" className={`ef-touch-tool ${sprint ? "ef-touch-tool--on" : ""}`} aria-label="Sprint" aria-pressed={sprint} title={hud.hoverMode ? "Tap to toggle hover boost (Shift)" : "Tap to toggle sprint"} data-testid="touch-sprint" onClick={toggleSprint}><UiIcon name="sprint" size={19} /><span>Sprint</span></button>
         <Action engine={engine} action="potion" icon="potion" label="Potion" className="ef-touch-tool" badge={hud.potions} />
-        <Action engine={engine} action="pet" icon="pet" label="Pet" className="ef-touch-tool" disabled={hud.underground || hud.dead} pressed={!!hud.petMode} ariaLabel={hud.petMode ? "Dismount Pet" : "Summon Pet"} title={hud.underground ? "Unavailable underground" : hud.petMode ? "Dismount your pet" : "Summon Zephyr, your travel pet"} />
-        <Action engine={engine} action="petFlight" icon="griffin" label={hud.petMode === "flying" ? "Land" : "Fly"} className="ef-touch-tool" disabled={hud.underground || hud.dead} pressed={hud.petMode === "flying"} ariaLabel={hud.petMode === "flying" ? "Land Pet" : "Fly with Pet"} title={hud.underground ? "Unavailable underground" : hud.petMode === "flying" ? "Land your pet" : "Fly with your pet"} />
+        <Action engine={engine} action="mount" icon="hoverboard" label={hud.mode === "hoverboard" ? "Step off" : "Ride"} className="ef-touch-tool" disabled={hud.underground || hud.dead} pressed={hud.mode === "hoverboard"} ariaLabel={hud.mode === "hoverboard" ? "Step off the hoverboard" : "Ride the hoverboard"} title={hud.underground ? "Unavailable underground" : "Hoverboard"} />
         <button type="button" className={`ef-touch-tool ${more ? "ef-touch-tool--on" : ""}`} aria-label="More actions" aria-expanded={more} title="More actions" data-testid="touch-more" onClick={() => setMore((v) => !v)}><UiIcon name={more ? "close" : "more"} size={19} /><span>{more ? "Close" : "More"}</span></button>
       </div>
       {more && (
@@ -137,9 +136,13 @@ export function TouchControls({ engine, hud }: { engine: Engine | null; hud: Hud
           <div>
             <Action engine={engine} action="crouch" icon="crouch" label="Crouch" />
             <Action engine={engine} action="dive" icon="dive" label="Dive" />
-            <Action engine={engine} action="horse" icon="horse" label="Horse" />
-            <Action engine={engine} action="griffin" icon="griffin" label="Griffin" />
-            <Action engine={engine} action="boat" icon="boat" label="Boat" />
+          </div>
+          <p>Zephyr specials</p>
+          <div>
+            {hud.zephyr.specials.slice(0, 3).map((sp, i) => {
+              const ready = sp.unlocked && hud.zephyr.present && sp.ready >= 1 && hud.zephyr.energy >= sp.energy && (!sp.flight || hud.mode === "hoverboard" && hud.hoverMode === "flying");
+              return <button key={sp.id} type="button" className="ef-touch-special" disabled={!ready} aria-label={sp.name} title={sp.unlocked ? sp.name : `${sp.name} (Zephyr level ${sp.level})`} data-testid={`touch-zephyr-${i + 1}`} onClick={() => engine?.touchAction(`zephyr${i + 1}` as TouchAction)}><span>{sp.icon}</span>{sp.name}</button>;
+            })}
           </div>
         </div>
       )}
