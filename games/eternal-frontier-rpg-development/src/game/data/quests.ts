@@ -11,7 +11,8 @@ export interface Quest {
   summary: string;
   objectives: Objective[];
   requires?: string;
-  rewards: { xp: number; gold: number; items?: [string, number][]; unlock?: "horse" | "boat" | "griffin" };
+  /** enhancement: unlocks a bio-enhancement tree (used by scientist rescues). */
+  rewards: { xp: number; gold: number; items?: [string, number][]; unlock?: "horse" | "boat" | "griffin"; enhancement?: "strength" | "reflexes" | "senses" | "shields" | "hacking" };
 }
 
 const o = (type: ObjectiveType, target: string, count: number, text: string): Objective => ({ type, target, count, text });

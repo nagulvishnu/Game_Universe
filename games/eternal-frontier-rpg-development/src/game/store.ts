@@ -21,6 +21,7 @@ export interface Hud {
   level: number; xp: number; xpNext: number; gold: number;
   heading: number; region: string; place: string; time: string; weather: string;
   prompt: string;
+  scoped: boolean;
   quest: { name: string; objectives: { text: string; done: boolean }[] } | null;
   compass: { bearing: number; label: string; distance: number; kind: string }[];
   boss: { name: string; title: string; hp: number; max: number; phase: number } | null;

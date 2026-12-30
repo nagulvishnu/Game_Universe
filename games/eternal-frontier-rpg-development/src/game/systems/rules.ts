@@ -4,8 +4,10 @@ import { QUEST_BY_ID, QUESTS, type ObjectiveType, type Quest } from "../data/que
 import { LOCATIONS, START } from "../world/locations";
 import type { TouchPreference } from "../input";
 import { ZEPHYR_MAX_LEVEL, type ZephyrState } from "./zephyr";
+import { ENHANCE_POINTS_PER_LEVEL, emptyEnhancements, enhancementBonus, installTier, unlockTree, type EnhancementState } from "./enhance";
+import type { EnhancementStat } from "../data/enhancements";
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface ItemStack { uid: string; id: string; qty: number; durability?: number; upgrade?: number }
 export type Attribute = "strength" | "vitality" | "spirit" | "agility" | "fortune";
@@ -34,6 +36,8 @@ export interface GameData {
     hp: number; mp: number; sp: number;
     weaponHistory?: never;
   };
+  /** Bio-enhancements: points, unlocked trees and installed tiers. Optional for older saves. */
+  enhancements?: EnhancementState;
   /** Zephyr, the travel companion: level, XP and whether it is summoned. */
   companion: ZephyrState;
   inventory: ItemStack[];
@@ -53,6 +57,8 @@ export interface GameData {
     bestiary: Record<string, { seen: boolean; kills: number }>;
     /** Day each wild boss was last felled; it returns after WILD_RESPAWN_DAYS. */
     wildFelled?: Record<string, number>;
+    /** Set once the opening story has been shown. */
+    introSeen?: boolean;
   };
 }
 
@@ -61,7 +67,7 @@ export const DEFAULT_KEYS: Record<string, string> = {
   crouch: "KeyX", dive: "KeyC", heavy: "KeyF", mount: "KeyR", fly: "KeyG", boat: "KeyB", zephyrSummon: "KeyP", zephyrMount: "KeyV",
   inventory: "KeyI", character: "KeyC", map: "KeyM", journal: "KeyJ", status: "Tab", craft: "KeyK", bestiary: "KeyL",
   skill1: "Digit1", skill2: "Digit2", skill3: "Digit3", skill4: "Digit4", potion: "KeyH",
-  zephyr: "KeyN", zephyr1: "Digit5", zephyr2: "Digit6", zephyr3: "Digit7",
+  scope: "KeyZ", zephyr: "KeyN", zephyr1: "Digit5", zephyr2: "Digit6", zephyr3: "Digit7",
 };
 export const DEFAULT_SETTINGS: Settings = { quality: "high", volume: 0.7, music: 0.5, sensitivity: 1, keys: DEFAULT_KEYS, touchControls: "auto", touchSensitivity: 1 };
 
@@ -90,14 +96,14 @@ export function newGame(name = "Adventurer"): GameData {
     player: { x: START.x, y: 0, z: START.z, yaw: Math.PI, level: 1, xp: 0, points: 0, gold: 120, attributes: { strength: 0, vitality: 0, spirit: 0, agility: 0, fortune: 0 }, hp: 1, mp: 1, sp: 1 },
     companion: { level: 1, xp: 0, present: true },
     inventory: [],
-    equipment: {},
+    equipment: { weapon: { uid: "start-pulse-pistol", id: "pulse_pistol", qty: 1, durability: 100 } },
     quests: { active: [], done: [], tracked: null },
     world: { hour: 8, day: 0, discovered: ["hearthvale"], explored: [], bosses: [], dungeons: [], opened: [], harvested: {}, unlocks: [], waystones: ["hearthvale"], markers: [], bestiary: {} },
   };
-  for (const [slot, id] of [["weapon", "traveler_sword"], ["armor", "leather_vest"], ["boots", "leather_boots"]] as const) {
+  for (const [slot, id] of [["armor", "leather_vest"], ["boots", "leather_boots"]] as const) {
     data.equipment[slot] = { uid: newUid(), id, qty: 1, durability: 100, upgrade: 0 };
   }
-  for (const [id, qty] of [["iron_greatsword", 1], ["twin_fang", 1], ["ash_spear", 1], ["hunter_bow", 1], ["apprentice_staff", 1], ["minor_potion", 4], ["ether", 2], ["stamina_tonic", 1]] as const) {
+  for (const [id, qty] of [["katana_steel", 1], ["combat_spear", 1], ["forge_hammer", 1], ["minor_potion", 4], ["ether", 2], ["stamina_tonic", 1]] as const) {
     addItem(data, id, qty);
   }
   const d = derived(data);
@@ -118,7 +124,7 @@ export function itemStats(stack: ItemStack): Stats {
   return out;
 }
 
-export function derived(data: Pick<GameData, "player" | "equipment">): Derived {
+export function derived(data: Pick<GameData, "player" | "equipment"> & { enhancements?: EnhancementState }): Derived {
   const { level, attributes: a } = data.player;
   const d: Derived = {
     health: 100 + (level - 1) * 16 + a.vitality * 14,
@@ -135,6 +141,7 @@ export function derived(data: Pick<GameData, "player" | "equipment">): Derived {
     if (!stack) continue;
     for (const [k, v] of Object.entries(itemStats(stack))) d[k as keyof Derived] += v;
   }
+  for (const [k, v] of Object.entries(enhancementBonus(data.enhancements))) d[k as keyof Derived] += v;
   return d;
 }
 
@@ -149,6 +156,8 @@ export function grantXp(data: GameData, amount: number): number {
     data.player.xp -= xpToNext(data.player.level);
     data.player.level++;
     data.player.points += POINTS_PER_LEVEL;
+    data.enhancements = data.enhancements ?? emptyEnhancements();
+    data.enhancements.points += ENHANCE_POINTS_PER_LEVEL;
     gained++;
   }
   if (gained) {
@@ -165,6 +174,18 @@ export function killXp(monsterLevel: number, playerLevel: number, bonus = 1) {
   const gap = playerLevel - monsterLevel;
   const falloff = gap <= 2 ? 1 : Math.max(0.1, 1 - (gap - 2) * 0.12);
   return Math.round((14 + monsterLevel * 9) * falloff * bonus);
+}
+
+/** Installs the next tier of a bio-enhancement. Returns an error message or null. */
+export function installEnhancement(data: GameData, id: EnhancementStat): string | null {
+  data.enhancements = data.enhancements ?? emptyEnhancements();
+  return installTier(data.enhancements, id);
+}
+
+/** Unlocks a bio-enhancement tree once its scientist is rescued. */
+export function unlockEnhancement(data: GameData, id: EnhancementStat): boolean {
+  data.enhancements = data.enhancements ?? emptyEnhancements();
+  return unlockTree(data.enhancements, id);
 }
 
 export function spendPoint(data: GameData, attr: Attribute): boolean {
@@ -401,6 +422,7 @@ export function collectCompleted(data: GameData): { quest: Quest; levels: number
     data.player.gold += q.rewards.gold;
     for (const [id, n] of q.rewards.items ?? []) addItem(data, id, n);
     if (q.rewards.unlock && !data.world.unlocks.includes(q.rewards.unlock)) data.world.unlocks.push(q.rewards.unlock);
+    if (q.rewards.enhancement) unlockEnhancement(data, q.rewards.enhancement);
     if (data.quests.tracked === q.id) data.quests.tracked = data.quests.active[0]?.id ?? null;
     done.push({ quest: q, levels: grantXp(data, q.rewards.xp) });
   }
@@ -445,6 +467,8 @@ export function migrate(raw: unknown): GameData | null {
   for (const key of Object.keys(data.equipment) as Slot[]) if (!ITEMS.has(data.equipment[key]!.id)) delete data.equipment[key];
   if (![data.player.x, data.player.z].every(Number.isFinite)) { data.player.x = START.x; data.player.z = START.z; }
   // version 3 moved the buildings: a save standing inside a town's footprint is set down on its plaza
+  // version 4 added the opening story: saves that already have progress skip it
+  if ((r.version ?? 1) < 4 && (r.playTime ?? 0) > 0) data.world.introSeen = true;
   if ((r.version ?? 1) < 3) {
     const town = LOCATIONS.find((l) => (l.kind === "city" || l.kind === "village") && Math.hypot(l.x - data.player.x, l.z - data.player.z) < l.radius);
     if (town) { data.player.x = town.x; data.player.z = town.z; }

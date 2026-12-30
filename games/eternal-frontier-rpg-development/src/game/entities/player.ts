@@ -13,6 +13,11 @@ import { attackPose, COMBOS, Humanoid, locomotionPose, type Locomotion, type Loo
 
 export type Mount = "none" | "horse" | "griffin" | "boat" | "pet";
 
+/** Ranged weapons fire projectiles instead of striking in melee. */
+const isRanged = (w: WeaponType | null | undefined) => w === "bow" || w === "staff" || w === "pistol" || w === "rifle" || w === "sniper";
+/** Projectile speed for each ranged weapon. */
+const PROJECTILE_SPEED: Partial<Record<WeaponType, number>> = { bow: 42, staff: 26, pistol: 56, rifle: 64, sniper: 96 };
+
 const WEAPONS: Record<WeaponType, { duration: number; mult: number; reach: number; arc: number; stamina: number; poise: number; knock: number; heavy: number }> = {
   sword: { duration: 0.48, mult: 1, reach: 2.4, arc: 0.3, stamina: 9, poise: 14, knock: 4, heavy: 2.4 },
   greatsword: { duration: 0.85, mult: 1.25, reach: 3.1, arc: 0.05, stamina: 18, poise: 34, knock: 8, heavy: 2.6 },
@@ -20,6 +25,11 @@ const WEAPONS: Record<WeaponType, { duration: number; mult: number; reach: numbe
   spear: { duration: 0.55, mult: 1.05, reach: 3.4, arc: 0.72, stamina: 11, poise: 18, knock: 5, heavy: 2.2 },
   bow: { duration: 0.65, mult: 0.95, reach: 40, arc: 0.9, stamina: 10, poise: 8, knock: 2, heavy: 2.2 },
   staff: { duration: 0.6, mult: 1.1, reach: 34, arc: 0.9, stamina: 5, poise: 12, knock: 3, heavy: 2.5 },
+  katana: { duration: 0.4, mult: 1.15, reach: 2.6, arc: 0.4, stamina: 8, poise: 10, knock: 3, heavy: 2.5 },
+  hammer: { duration: 1.0, mult: 1.35, reach: 2.6, arc: 0.12, stamina: 20, poise: 40, knock: 10, heavy: 2.7 },
+  pistol: { duration: 0.3, mult: 0.9, reach: 45, arc: 0.2, stamina: 4, poise: 4, knock: 1.5, heavy: 1.8 },
+  rifle: { duration: 0.45, mult: 1.2, reach: 60, arc: 0.1, stamina: 7, poise: 6, knock: 2, heavy: 2.0 },
+  sniper: { duration: 0.8, mult: 2.6, reach: 70, arc: 0.05, stamina: 10, poise: 8, knock: 2.5, heavy: 1.6 },
 };
 
 interface Attack { index: number; heavy: boolean; time: number; duration: number; resolved: boolean; queued: boolean }
@@ -60,6 +70,7 @@ export class Player {
   private busyAnim: Locomotion = "interact";
   private blockStarted = -10;
   private blocking = false;
+  scoped = false;
   private combo = 0;
   private comboWindow = 0;
   private dot = { time: 0, damage: 0, tick: 0 };
@@ -92,6 +103,12 @@ export class Player {
     return d;
   }
 
+  toggleScope() {
+    if (this.weapon !== "sniper" || this.mount !== "none") return;
+    this.scoped = !this.scoped;
+    this.engine.audio.play("ui");
+  }
+
   private pressed(action: string) {
     const code = this.engine.settings.keys[action];
     return this.keys.has(code) || (code === "ShiftLeft" && this.keys.has("ShiftRight")) || this.touchHeld.has(action as TouchAction);
@@ -116,7 +133,7 @@ export class Player {
     const key = w ? `${w.id}` : "";
     if (key === this.weaponKey) return;
     this.weaponKey = key;
-    this.model.setWeapon(def?.weapon ?? null, def?.color);
+    this.model.setWeapon(def?.weapon ?? null, def?.color, !!def?.energy);
     this.attack = null;
     this.combo = 0;
   }
@@ -179,11 +196,11 @@ export class Player {
     this.attack = { index, heavy, time: 0, duration: spec.duration * (heavy ? 1.7 : index === chain - 1 && chain > 1 ? 1.3 : 1), resolved: false, queued: false };
     this.crouching = false;
     // turn to the nearest foe in front of the camera, otherwise where the camera looks
-    const reach = weapon === "bow" || weapon === "staff" ? 30 : spec.reach + 2.5;
+    const reach = isRanged(weapon) ? 30 : spec.reach + 2.5;
     const target = this.engine.bestTarget(this.pos, this.camYaw, reach);
     this.target = target;
     this.yaw = target ? Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z) : this.camYaw + Math.PI;
-    this.engine.audio.play(weapon === "bow" || weapon === "staff" ? "ui" : "swing", weapon === "greatsword" ? 0.6 : weapon === "dagger" ? 1.5 : 1);
+    this.engine.audio.play(isRanged(weapon) ? "ui" : "swing", weapon === "greatsword" ? 0.6 : weapon === "dagger" ? 1.5 : 1);
     this.noise = 24;
   }
 
@@ -259,14 +276,14 @@ export class Player {
     const finisher = a.heavy || (chain > 1 && a.index === chain - 1);
     const mult = spec.mult * (a.heavy ? spec.heavy : finisher ? 1.6 : 1);
     const forward = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
-    if (weapon === "bow" || weapon === "staff") {
+    if (isRanged(weapon)) {
       const from = this.pos.clone().setY(this.pos.y + 1.35).addScaledVector(forward, 0.7);
       let dir = forward.clone();
       if (this.target?.alive) dir = this.target.pos.clone().setY(this.target.pos.y + this.target.model.height * 0.55).sub(from).normalize();
       else dir.y = clamp(-(this.camPitch - 0.25), -0.5, 0.6);
-      const shots = a.heavy ? 3 : 1;
+      const shots = weapon === "sniper" ? 1 : a.heavy ? 3 : 1;
       for (let i = 0; i < shots; i++)
-        this.engine.shoot(from, dir.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, (i - (shots - 1) / 2) * 0.12), weapon === "bow" ? 42 : 26, this.stats.attack * spec.mult * (a.heavy ? 1.2 : 1), weapon === "bow" ? "physical" : "arcane", true);
+        this.engine.shoot(from, dir.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, (i - (shots - 1) / 2) * 0.12), PROJECTILE_SPEED[weapon] ?? 26, this.stats.attack * spec.mult * (a.heavy ? 1.2 : 1) * (this.scoped ? 1.5 : 1), weapon === "bow" ? "physical" : "arcane", true);
       this.engine.audio.play(weapon === "bow" ? "arrow" : "magic");
       wear(this.engine.data.equipment.weapon, 0.15);
       return;
@@ -493,7 +510,8 @@ export class Player {
     if (!block) this.blockStarted = -10;
     else if (this.blocking && this.blockStarted < 0) this.blockStarted = this.clock;
 
-    let sprint = this.pressed("sprint") && moving && (this.mount === "pet" || data.sp > 1) && !this.crouching && !this.blocking;
+    if (this.scoped && this.weapon !== "sniper") this.scoped = false;
+    let sprint = this.pressed("sprint") && !this.scoped && moving && (this.mount === "pet" || data.sp > 1) && !this.crouching && !this.blocking;
     let speed = (this.crouching ? 2.4 : sprint ? 9.6 : 6) * (stats.speed / 100) * (this.slow > 0 ? 0.6 : 1);
     if (this.mount === "horse") speed = sprint ? 19 : 12.5;
     if (this.mount === "boat") speed = sprint ? 17 : 11;
@@ -505,7 +523,8 @@ export class Player {
     if (swimming) speed = sprint ? 5.2 : 3.4;
     speed *= Math.min(1, move.length());
     if (this.blocking) speed = 2.2;
-    if (this.attack) speed = this.weapon === "bow" || this.weapon === "staff" ? 2 : 1;
+    if (this.attack) speed = isRanged(this.weapon) ? 2 : 1;
+    if (this.scoped) speed = Math.min(speed, 2.4);
     if (this.busy > 0 || this.hurt > 0) speed = 0;
     this.petBoosting = this.mount === "pet" && sprint && !this.attack && this.busy <= 0 && this.hurt <= 0;
 
@@ -685,13 +704,13 @@ export class Player {
       const { pose, rate } = attackPose(a.heavy ? combos.heavy : combos.swings[a.index % combos.swings.length], t);
       // legs keep walking underneath ranged attacks
       this.model.apply(pose, dt, rate);
-      if (t > 0.38 && t < 0.66 && weapon !== "bow") {
+      if (t > 0.38 && t < 0.66 && !isRanged(weapon)) {
         this.model.weaponPoints(this.tmpA, this.tmpB);
         engine.fx.addTrail(this.tmpA, this.tmpB);
       }
       if (!a.resolved && t >= 0.48) {
         a.resolved = true;
-        if (!a.heavy && (weapon === "spear" || weapon === "sword" || weapon === "dagger")) { this.vel.x += Math.sin(this.yaw) * 5; this.vel.z += Math.cos(this.yaw) * 5; }
+        if (!a.heavy && (weapon === "spear" || weapon === "sword" || weapon === "katana" || weapon === "dagger")) { this.vel.x += Math.sin(this.yaw) * 5; this.vel.z += Math.cos(this.yaw) * 5; }
         this.resolveAttack(weapon);
       }
       if (t >= 1 || (a.queued && t > 0.72)) {
@@ -759,7 +778,7 @@ export class Player {
       camera.position.y += (Math.random() - 0.5) * this.shake;
     }
     camera.lookAt(focus);
-    const fov = 60 + (this.state === "sprint" || (this.mount !== "none" && Math.hypot(this.vel.x, this.vel.z) > 14) ? 7 : 0) + (this.petBoosting ? 3 : 0);
+    const fov = this.scoped ? 24 : 60 + (this.state === "sprint" || (this.mount !== "none" && Math.hypot(this.vel.x, this.vel.z) > 14) ? 7 : 0) + (this.petBoosting ? 3 : 0);
     if (Math.abs(camera.fov - fov) > 0.1) {
       camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
       camera.updateProjectionMatrix();

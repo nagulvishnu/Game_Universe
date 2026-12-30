@@ -7,6 +7,8 @@ import { QUESTS } from "@/game/data/quests";
 import { keyLabel } from "@/game/input";
 import { useGame, type PanelId } from "@/game/store";
 import * as rules from "@/game/systems/rules";
+import { tierCost, tierOf, MAX_TIER } from "@/game/systems/enhance";
+import { ENHANCEMENT_TREES } from "@/game/data/enhancements";
 import type { ItemStack, Settings } from "@/game/systems/rules";
 import { BIOMES } from "@/game/world/biomes";
 import { LOCATION_BY_ID, LOCATIONS } from "@/game/world/locations";
@@ -140,6 +142,33 @@ function Character() {
         ))}
       </div>
       <div>
+        <h3 className="title-font mb-2 text-amber-300">Bio-enhancements <span className="text-sm text-emerald-300">{data.enhancements?.points ?? 0} points</span></h3>
+        {ENHANCEMENT_TREES.map((t) => {
+          const enh = data.enhancements;
+          const tier = tierOf(enh, t.id);
+          const unlocked = !!enh?.unlocked.includes(t.id);
+          const next = tier < MAX_TIER ? t.tiers[tier] : null;
+          const cost = tierCost(tier);
+          return (
+            <div key={t.id} className={`mb-2 text-sm ${unlocked ? "" : "opacity-50"}`}>
+              <div className="flex items-center justify-between gap-2">
+                <b>{t.name}</b>
+                <span className="text-xs text-slate-400">{tier}/{MAX_TIER}</span>
+              </div>
+              <div className="text-xs text-slate-400">{t.summary}</div>
+              {!unlocked ? (
+                <div className="text-xs text-slate-300">Locked. Rescue the captured scientist on continent {t.continent}.</div>
+              ) : next ? (
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+                  <span>Next: {next.name}. {next.description}</span>
+                  <button className="btn btn-gold" disabled={(enh?.points ?? 0) < cost} onClick={() => engine.action((g) => rules.installEnhancement(g, t.id))}>Install ({cost})</button>
+                </div>
+              ) : <div className="text-xs text-emerald-300">Fully installed.</div>}
+            </div>
+          );
+        })}
+      </div>
+      <div>
         <h3 className="title-font mb-2 text-amber-300">Skills</h3>
         {rules.SKILLS.map((s, i) => (
           <div key={s.id} className={`mb-2 text-sm ${data.player.level < s.level ? "opacity-45" : ""}`}>
@@ -227,8 +256,8 @@ function Shop({ smith }: { smith: boolean }) {
   const [tab, setTab] = useState(smith ? "upgrade" : "buy");
   const level = data.player.level;
   const stock = smith
-    ? ["traveler_sword", "iron_greatsword", "ash_spear", "hunter_bow", "leather_cap", "leather_gloves", ...(level >= 6 ? ["iron_helm", "iron_mail", "iron_gauntlets", "iron_greaves"] : []), "iron_ore"]
-    : ["minor_potion", "ether", "stamina_tonic", "cooked_meat", "lucky_charm", "leather_vest", "leather_boots", "apprentice_staff", "twin_fang", ...(level >= 8 ? ["potion", "warding_brew"] : [])];
+    ? ["traveler_sword", "iron_greatsword", "ash_spear", "hunter_bow", "katana_steel", "forge_hammer", "combat_spear", "pulse_pistol", "leather_cap", "leather_gloves", ...(level >= 6 ? ["iron_helm", "iron_mail", "iron_gauntlets", "iron_greaves", "pulse_rifle"] : []), ...(level >= 8 ? ["laser_sword", "shock_knife"] : []), ...(level >= 12 ? ["sniper_rifle"] : []), ...(level >= 14 ? ["laser_katana", "energy_hammer", "plasma_spear", "arc_rifle", "plasma_greatblade"] : []), ...(level >= 3 ? ["field_vest"] : []), ...(level >= 8 ? ["recoil_pistol"] : []), ...(level >= 10 ? ["reactive_plate"] : []), ...(level >= 16 ? ["plasma_blade", "ion_revolver"] : []), ...(level >= 18 ? ["exo_frame"] : []), ...(level >= 20 ? ["shock_cleaver"] : []), ...(level >= 26 ? ["aegis_suit"] : []), ...(level >= 30 ? ["null_caster", "plasma_lance"] : []), ...(level >= 36 ? ["void_edge"] : []), ...(level >= 40 ? ["singularity_rail"] : []), "iron_ore"]
+    : ["minor_potion", "ether", "stamina_tonic", "cooked_meat", "lucky_charm", "leather_vest", "leather_boots", "apprentice_staff", "twin_fang", "stim", ...(level >= 6 ? ["med_injector"] : []), ...(level >= 8 ? ["potion", "warding_brew", "adrenal_serum", "shock_grenade"] : []), ...(level >= 12 ? ["neural_booster"] : []), ...(level >= 14 ? ["emp_charge"] : []), ...(level >= 20 ? ["nanite_core"] : [])];
   const tabs = smith ? ["upgrade", "forge", "buy", "sell"] : ["buy", "sell"];
   const gear = [...Object.values(data.equipment), ...data.inventory].filter((s): s is ItemStack => !!s && !!item(s.id).slot && item(s.id).slot !== "accessory");
   return (
@@ -372,6 +401,7 @@ export function SettingsView() {
 const ACTION_LABELS: Record<string, string> = {
   zephyrSummon: "Summon / send away Zephyr", zephyrMount: "Mount / dismount Zephyr", zephyr: "Zephyr panel",
   zephyr1: "Zephyr special 1", zephyr2: "Zephyr special 2", zephyr3: "Zephyr special 3",
+  scope: "Aim sniper scope",
 };
 
 function ZephyrPanel() {

@@ -58,6 +58,7 @@ export function Hud() {
   return (
     <div className={`ef-hud ${touch || automatic ? "ef-hud--touch" : ""} ${dialogue ? "ef-hud--dialogue" : ""}`} data-testid="hud">
       {hud.underwater && <div className="ef-underwater" />}
+      {hud.scoped && <div className="ef-scope" aria-hidden><span className="ef-scope-ring" /></div>}
       {hud.hp < hud.maxHp * 0.25 && <div className="ef-danger" />}
 
       <section className="ef-vitals" aria-label="Player status">

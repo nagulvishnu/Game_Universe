@@ -1,4 +1,4 @@
-export type WeaponType = "sword" | "greatsword" | "dagger" | "spear" | "bow" | "staff";
+export type WeaponType = "sword" | "greatsword" | "dagger" | "spear" | "bow" | "staff" | "katana" | "hammer" | "pistol" | "rifle" | "sniper";
 export type Slot = "weapon" | "helmet" | "armor" | "gloves" | "boots" | "accessory";
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
 export type ItemKind = "weapon" | "armor" | "consumable" | "material" | "quest";
@@ -14,11 +14,13 @@ export interface ItemDef {
   description: string;
   slot?: Slot;
   weapon?: WeaponType;
+  /** Advanced tech: an energy blade or charged weapon that glows. */
+  energy?: boolean;
   stats?: Stats;
   color?: number;
   level?: number;
   durability?: number;
-  effect?: { heal?: number; mana?: number; stamina?: number; buff?: "attack" | "defense" | "speed"; seconds?: number };
+  effect?: { heal?: number; mana?: number; stamina?: number; buff?: "attack" | "defense" | "speed"; seconds?: number; blast?: { damage: number; radius: number } };
 }
 
 export const RARITY_COLOR: Record<Rarity, string> = { common: "#d6d3c4", uncommon: "#7ee08a", rare: "#69b7ff", epic: "#c48bff", legendary: "#ffb84d" };
@@ -26,6 +28,7 @@ export const RARITY_COLOR: Record<Rarity, string> = { common: "#d6d3c4", uncommo
 const defs: ItemDef[] = [];
 const weapon = (id: string, name: string, type: WeaponType, rarity: Rarity, attack: number, level: number, value: number, color: number, description: string, stats: Stats = {}) =>
   defs.push({ id, name, kind: "weapon", slot: "weapon", weapon: type, rarity, value, level, color, description, stats: { attack, ...stats }, durability: 100 });
+const tech = (...args: Parameters<typeof weapon>) => { weapon(...args); defs[defs.length - 1].energy = true; };
 const armor = (id: string, name: string, slot: Slot, rarity: Rarity, level: number, value: number, stats: Stats, description: string, color = 0x9aa7b8) =>
   defs.push({ id, name, kind: "armor", slot, rarity, level, value, stats, description, color, durability: slot === "accessory" ? undefined : 100 });
 const material = (id: string, name: string, rarity: Rarity, value: number, description: string) => defs.push({ id, name, kind: "material", rarity, value, description });
@@ -46,6 +49,28 @@ weapon("silk_bow", "Silkstring Longbow", "bow", "epic", 33, 14, 1100, 0xf2c8ff, 
 weapon("crystal_staff", "Prismatic Staff", "staff", "epic", 48, 26, 1900, 0xc59bff, "Every colour, all at once.", { mana: 70 });
 weapon("star_sword", "Starfall Edge", "sword", "epic", 58, 32, 2600, 0xfff0a8, "Starsilver that hums at night.", { crit: 8, luck: 6 });
 weapon("sovereign_blade", "Sovereign's Regret", "greatsword", "legendary", 70, 18, 4000, 0xb08aff, "The Night Sovereign's own blade.", { critDamage: 35, health: 60 });
+// near-future weapons: steel and energy versions of the classic arms
+weapon("katana_steel", "Katana", "katana", "common", 12, 1, 70, 0xd9dfe8, "A curved blade, folded by hand. Fast and precise.", { crit: 6, speed: 2 });
+tech("laser_katana", "Laser Katana", "katana", "rare", 30, 12, 900, 0x7ff2ff, "A blade of stabilised light that cuts through armour plating.", { crit: 10, critDamage: 15 });
+tech("laser_sword", "Laser Sword", "sword", "rare", 28, 10, 800, 0x6affd0, "Hums with a cold green light.", { crit: 5 });
+weapon("forge_hammer", "Forge Hammer", "hammer", "common", 16, 2, 85, 0x9aa3ad, "A heavy head on a short handle. Slow to swing, hard to stop.");
+tech("energy_hammer", "Energy Hammer", "hammer", "epic", 46, 20, 2000, 0xff9a3c, "Charges on each swing and detonates on impact.", { critDamage: 25 });
+weapon("combat_spear", "Combat Spear", "spear", "common", 12, 2, 75, 0xc7ced8, "Reinforced alloy shaft with a diamond tip.");
+tech("plasma_spear", "Plasma Spear", "spear", "rare", 36, 14, 1000, 0xff7ad9, "A plasma tip that burns through shields.", { crit: 6 });
+weapon("pulse_pistol", "Compact Pistol", "pistol", "common", 9, 1, 60, 0xb8c2cf, "A compact sidearm with a fast, accurate pulse.", { crit: 3 });
+weapon("pulse_rifle", "Pulse Carbine", "rifle", "uncommon", 18, 6, 320, 0x9fb3c8, "Accurate at range and reliable in the dust.");
+tech("arc_rifle", "Arc Rifle", "rifle", "epic", 40, 22, 2400, 0x7fd0ff, "Fires a chain of electric arcs.", { crit: 8 });
+weapon("sniper_rifle", "Sniper Rifle", "sniper", "rare", 30, 12, 3200, 0x3a4a5a, "Long-range rifle with a 6x scope. Press Z to aim.", { crit: 12 });
+weapon("recoil_pistol", "Recoil Pistol", "pistol", "uncommon", 13, 8, 180, 0xc9a06a, "Hard kick, heavy hit, worth the bruise.", { crit: 5 });
+tech("ion_revolver", "Ion Revolver", "pistol", "rare", 24, 16, 1100, 0x6ad8ff, "Six ion rounds that short out armour.", { crit: 7 });
+tech("null_caster", "Null Caster", "pistol", "epic", 38, 30, 2600, 0xb07bff, "Fires a field that cancels shields on contact.", { crit: 9 });
+tech("plasma_blade", "Plasma Blade", "sword", "rare", 26, 16, 950, 0xff8a5c, "A plasma edge that burns through plating.", { crit: 6 });
+tech("shock_cleaver", "Shock Cleaver", "greatsword", "epic", 44, 20, 2200, 0x9fe8ff, "A wide blade that discharges on every hit.", { critDamage: 20 });
+tech("void_edge", "Void Edge", "sword", "legendary", 60, 36, 6000, 0x3a1f5c, "A blade of folded dark. Little light escapes it.", { crit: 12, critDamage: 25 });
+tech("plasma_lance", "Plasma Lance", "rifle", "epic", 42, 30, 2700, 0xff6ad8, "A focused beam that pierces several targets.", { crit: 8 });
+tech("singularity_rail", "Singularity Rail", "rifle", "legendary", 66, 40, 7000, 0x2b2f6e, "A gravity rail that bends its shot toward the target.", { crit: 14, critDamage: 30 });
+tech("plasma_greatblade", "Plasma Greatblade", "greatsword", "epic", 56, 24, 2800, 0xff6a3c, "Two metres of superheated edge.");
+tech("shock_knife", "Monofilament Knife", "dagger", "uncommon", 12, 5, 220, 0x7fe0ff, "Hums and numbs whatever it touches.");
 weapon("dawn_spear", "Plume of First Light", "spear", "legendary", 92, 38, 7000, 0xffd97a, "A spear that remembers sunrise.", { speed: 6, luck: 10 });
 
 armor("leather_cap", "Leather Cap", "helmet", "common", 1, 25, { defense: 2 }, "Better than hair.", 0x8a5c38);
@@ -54,6 +79,10 @@ armor("leather_gloves", "Leather Gloves", "gloves", "common", 1, 25, { defense: 
 armor("leather_boots", "Trail Boots", "boots", "common", 1, 30, { defense: 2, speed: 4 }, "Broken in and ready.", 0x6b432c);
 armor("iron_helm", "Iron Helm", "helmet", "uncommon", 7, 180, { defense: 7, health: 20 }, "A solid city-forged helm.");
 armor("iron_mail", "Iron Mail", "armor", "uncommon", 7, 340, { defense: 14, health: 45 }, "Heavy links, light worries.");
+armor("field_vest", "Field Vest", "armor", "uncommon", 3, 180, { defense: 8, health: 25 }, "Lightweight exo-weave with a hardened core.", 0x5b7f9a);
+armor("reactive_plate", "Reactive Plate", "armor", "rare", 10, 620, { defense: 20, health: 70 }, "Plates that stiffen on impact.", 0x6d7f94);
+armor("exo_frame", "Exo-frame", "armor", "epic", 18, 1500, { defense: 30, health: 110, speed: 4 }, "A powered frame that carries the load for you.", 0x7aa8c8);
+armor("aegis_suit", "Aegis Suit", "armor", "legendary", 26, 4200, { defense: 46, health: 170, crit: 3 }, "Full-body armour with a recharging shield layer.", 0xe0c25a);
 armor("iron_gauntlets", "Iron Gauntlets", "gloves", "uncommon", 7, 160, { defense: 6, attack: 3 }, "For punching problems.");
 armor("iron_greaves", "Iron Greaves", "boots", "uncommon", 7, 170, { defense: 6, stamina: 15 }, "Steady footing.");
 armor("chitin_plate", "Chitin Plate", "armor", "rare", 14, 800, { defense: 26, health: 70, stamina: 20 }, "Light desert armour.", 0xc88a48);
@@ -73,6 +102,13 @@ consumable("stamina_tonic", "Stamina Tonic", "common", 30, { stamina: 100 }, "Re
 consumable("cooked_meat", "Hunter's Skewer", "common", 20, { heal: 45, buff: "attack", seconds: 90 }, "Heals and sharpens attack for 90s.");
 consumable("warding_brew", "Ironbark Brew", "uncommon", 70, { buff: "defense", seconds: 120 }, "Raises defense for 120s.");
 consumable("swift_salad", "Skypetal Salad", "uncommon", 90, { heal: 80, buff: "speed", seconds: 120 }, "Heals and quickens your stride.");
+consumable("med_injector", "Med-injector", "uncommon", 90, { heal: 90 }, "Restores 90 health in one shot.");
+consumable("shock_grenade", "Shock Grenade", "uncommon", 120, { blast: { damage: 40, radius: 6 } }, "Detonates on use, hurting every beast nearby.");
+consumable("emp_charge", "EMP Charge", "rare", 260, { blast: { damage: 60, radius: 9 } }, "A wide pulse that scrambles machines and burns nearby beasts.");
+consumable("stim", "Stim", "common", 50, { buff: "attack", seconds: 60 }, "A combat stimulant. Attack up for 60s.");
+consumable("adrenal_serum", "Adrenal Serum", "uncommon", 110, { stamina: 60, buff: "speed", seconds: 90 }, "Restores stamina and quickens you for 90s.");
+consumable("neural_booster", "Neural Booster", "rare", 200, { mana: 150 }, "Sharpens focus and restores 150 mana.");
+consumable("nanite_core", "Nanite Core", "epic", 420, { heal: 400, buff: "defense", seconds: 120 }, "Nanites rebuild tissue and harden the skin for 120s.");
 
 material("soft_pelt", "Soft Pelt", "common", 6, "Supple and warm.");
 material("thick_hide", "Thick Hide", "uncommon", 16, "Tough leather stock.");

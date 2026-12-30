@@ -3,6 +3,7 @@ import { hash2, hashString, makeRng } from "./core/random";
 import { item, ITEMS } from "./data/items";
 import { BOSSES, SPECIES, type Element } from "./data/species";
 import { WILD_BOSSES, WILD_BY_ID, WILD_RESPAWN_DAYS, WILD_SIGHT_RANGE, type WildBoss } from "./data/wildBosses";
+import { halvarLabel } from "./world/halvar";
 import { subRegionAt, SUB_REGION_BY_ID } from "./world/regions";
 import { Player } from "./entities/player";
 import { Zephyr } from "./entities/zephyr";
@@ -28,6 +29,7 @@ import { LIGHTHOUSE_DOOR } from "./world/plan";
 import { QUALITY, WorldStreamer } from "./world/streaming";
 import { biomeIndexAt, heightAt, islandsNear, slopeAt, WORLD_HALF } from "./world/terrain";
 import { seasonAt } from "./world/seasons";
+import { PROLOGUE, PROLOGUE_END } from "./data/story";
 
 const SPAWN_CELL = 72;
 
@@ -180,6 +182,21 @@ export class Engine {
     if (p.hp <= 0) p.hp = rules.derived(data).health;
     rules.syncQuestProgress(data);
     useGame.getState().bump();
+    if (!data.world.introSeen) setTimeout(() => this.openStory(0), 800);
+  }
+
+  /** Shows one scene of the opening story. The last scene ends the intro and summons Zephyr. */
+  openStory(index: number) {
+    if (index >= PROLOGUE_END) {
+      this.data.world.introSeen = true;
+      this.closeDialogue();
+      this.zephyr.summon();
+      useGame.getState().toast("Zephyr is with you", "Your father's robot will follow you now.", "good");
+      void this.save();
+      return;
+    }
+    const scene = PROLOGUE[index];
+    this.openDialogue({ name: scene.speaker, text: scene.text, options: [{ label: index === PROLOGUE_END - 1 ? "Begin" : "Continue", action: `story:${index + 1}` }] });
   }
 
   private clearActors() {
@@ -330,6 +347,7 @@ export class Engine {
       if (is("heavy")) this.player.startAttack(true);
       if (is("interact")) this.interact();
       if (is("crouch") && this.player.mount === "none") this.player.crouching = !this.player.crouching;
+      if (is("scope")) this.player.toggleScope();
       if (is("mount")) this.player.toggleMount("horse");
       if (is("fly")) this.player.toggleMount("griffin");
       if (is("boat")) this.player.toggleMount("boat");
@@ -672,6 +690,11 @@ export class Engine {
     p.mp = Math.min(d.mana, p.mp + (effect.mana ?? 0));
     p.sp = Math.min(d.stamina, p.sp + (effect.stamina ?? 0));
     if (effect.buff) this.player.buffs[effect.buff] = effect.seconds ?? 60;
+    if (effect.blast) {
+      const b = effect.blast;
+      for (const m of this.monsters) if (m.alive && m.pos.distanceTo(this.player.pos) <= b.radius) m.damage(b.damage, this.player.pos, this.context, 0, 2);
+      this.fx.shockwave(this.player.pos.clone(), b.radius, 0.8, 0xffb36b);
+    }
     rules.removeItem(this.data, stack.id, 1);
     this.audio.play("heal");
     this.fx.burst(this.player.pos.clone().setY(this.player.pos.y + 1), 0x9dffb0, 30, 2, -3, 0.9);
@@ -855,6 +878,7 @@ export class Engine {
     const store = useGame.getState();
     this.audio.play("ui");
     if (kind === "close") return this.closeDialogue();
+    if (kind === "story") return this.openStory(Number(a));
     if (kind === "panel") return store.setPanel(a as "shop" | "smith");
     if (kind === "accept") {
       const id = action.slice(7);
@@ -1291,7 +1315,7 @@ export class Engine {
       hp: Math.ceil(data.player.hp), maxHp: d.health, mp: Math.floor(data.player.mp), maxMp: d.mana, sp: Math.floor(data.player.sp), maxSp: d.stamina,
       level: data.player.level, xp: data.player.xp, xpNext: rules.xpToNext(data.player.level), gold: data.player.gold,
       heading: ((((-p.camYaw * 180) / Math.PI) % 360) + 360) % 360,
-      region: this.interior ? "Indoors" : this.dungeon ? "Underground" : `${subRegionAt(pos.x, pos.z, BIOMES[biomeIndexAt(pos.x, pos.z)].id).name} · ${BIOMES[biomeIndexAt(pos.x, pos.z)].name}`,
+      region: this.interior ? "Indoors" : this.dungeon ? "Underground" : `${halvarLabel(pos.x, pos.z)} · ${subRegionAt(pos.x, pos.z, BIOMES[biomeIndexAt(pos.x, pos.z)].id).name} · ${BIOMES[biomeIndexAt(pos.x, pos.z)].name}`,
       place, time: `${seasonAt(data.world.day, h).name} ${seasonAt(data.world.day, h).dayInSeason} · ${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`,
       weather: this.env.weather,
       prompt: p.dead || useGame.getState().dialogue ? "" : this.near()?.prompt ?? "",
@@ -1313,6 +1337,7 @@ export class Engine {
       weapon: data.equipment.weapon ? item(data.equipment.weapon.id).name : "Unarmed",
       potions: data.inventory.filter((s) => s.id === "potion" || s.id === "minor_potion" || s.id === "cooked_meat").reduce((n, s) => n + s.qty, 0),
       dead: p.dead > 0,
+      scoped: p.scoped,
       underwater: p.underwater,
       fps: Math.round(this.fps),
     };

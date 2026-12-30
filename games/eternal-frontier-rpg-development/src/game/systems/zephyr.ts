@@ -43,13 +43,13 @@ export interface ZephyrSpecial {
 }
 
 export const ZEPHYR_SPECIALS: readonly ZephyrSpecial[] = [
-  { id: "gale", name: "Gale Dash", icon: "💨", level: 1, energy: 22, cooldown: 6, requires: "any", mult: 1.4, description: "Lunge forward and strike everything in its path." },
-  { id: "talon", name: "Skyfall Talon", icon: "🦅", level: 4, energy: 30, cooldown: 9, requires: "flight", mult: 2.4, description: "Dive from the sky onto the ground ahead. Needs flight." },
-  { id: "gust", name: "Tailwind Gust", icon: "🌀", level: 7, energy: 38, cooldown: 11, requires: "any", mult: 1, description: "A ring of wind that batters and flings nearby foes." },
-  { id: "veil", name: "Prism Veil", icon: "🔷", level: 10, energy: 50, cooldown: 24, requires: "any", mult: 0, description: "A prismatic shield that absorbs damage aimed at you." },
+  { id: "gale", name: "Thruster Dash", icon: "💨", level: 1, energy: 22, cooldown: 6, requires: "any", mult: 1.4, description: "Fire its thrusters and ram everything in its path." },
+  { id: "talon", name: "Orbital Strike", icon: "🎯", level: 4, energy: 30, cooldown: 9, requires: "flight", mult: 2.4, description: "Dive from the sky and hit the ground ahead with a plasma drop. Needs flight." },
+  { id: "gust", name: "Pulse Shockwave", icon: "🌀", level: 7, energy: 38, cooldown: 11, requires: "any", mult: 1, description: "A ring of sonic force that batters and flings nearby foes." },
+  { id: "veil", name: "Shield Matrix", icon: "🔷", level: 10, energy: 50, cooldown: 24, requires: "any", mult: 0, description: "An energy shield matrix that absorbs damage aimed at you." },
 ];
 
-/** Shield strength granted by Prism Veil, scaled from Zephyr's health. */
+/** Shield strength granted by Shield Matrix, scaled from Zephyr's health. */
 export const veilShield = (level: number) => Math.round(zephyrStats(level).health * 0.6);
 
 /** Adds XP to Zephyr and returns how many levels were gained. */
