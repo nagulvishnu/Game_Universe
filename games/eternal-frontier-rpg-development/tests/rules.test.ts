@@ -54,11 +54,11 @@ describe("inventory and crafting", () => {
     const g = R.newGame();
     expect(R.craft(g, "r_twin_fang", false)).toMatch(/forge/);
     expect(R.craft(g, "r_twin_fang", true)).toMatch(/materials/);
-    R.addItem(g, "wolf_fang", 4);
+    R.addItem(g, "circuit_board", 4);
     R.addItem(g, "iron_ore", 2);
     expect(R.craft(g, "r_twin_fang", true)).toBeNull();
     expect(R.countItem(g, "twin_fang")).toBe(1);
-    expect(R.countItem(g, "wolf_fang")).toBe(0);
+    expect(R.countItem(g, "circuit_board")).toBe(0);
   });
   it("upgrades, wears and repairs gear", () => {
     const g = R.newGame();

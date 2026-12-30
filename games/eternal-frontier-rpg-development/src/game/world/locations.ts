@@ -59,16 +59,16 @@ const DESCRIPTIONS: Record<LandmarkType, string> = {
 };
 
 export const BOSS_SITES: { bossId: string; biome: BiomeId; x: number; z: number; name: string }[] = [
-  { bossId: "elderhorn", biome: "verdant", x: -900, z: 720, name: "The Antlered Glade" },
-  { bossId: "silkqueen", biome: "verdant", x: 2900, z: -1900, name: "Silkmother's Hollow" },
-  { bossId: "rimefang", biome: "frost", x: 2200, z: -10400, name: "Rimefang Summit" },
-  { bossId: "dunemaw", biome: "solara", x: 10600, z: 7900, name: "The Devouring Flats" },
-  { bossId: "leviathan", biome: "azure", x: -11300, z: 3900, name: "Leviathan Shallows" },
-  { bossId: "pyraxis", biome: "ember", x: 17200, z: -2600, name: "Pyraxis Caldera" },
-  { bossId: "prismcolossus", biome: "crystal", x: -3600, z: 12100, name: "The Resonant Hall" },
-  { bossId: "seraphroc", biome: "celestial", x: 12900, z: -13500, name: "Roost of the Dawn" },
-  { bossId: "nightsovereign", biome: "verdant", x: -2600, z: -2300, name: "The Moonless Barrow" },
-  { bossId: "worldwarden", biome: "ancient", x: -15600, z: -14800, name: "Warden's Threshold" },
+  { bossId: "stagbreaker", biome: "verdant", x: -900, z: 720, name: "Relay Glade" },
+  { bossId: "weavermother", biome: "verdant", x: 2900, z: -1900, name: "Weaver's Hollow" },
+  { bossId: "cryo_wyrm", biome: "frost", x: 2200, z: -10400, name: "Cryo Summit" },
+  { bossId: "harvester", biome: "solara", x: 10600, z: 7900, name: "The Harvest Flats" },
+  { bossId: "tide_engine", biome: "azure", x: -11300, z: 3900, name: "Tidal Works" },
+  { bossId: "reactor_tyrant", biome: "ember", x: 17200, z: -2600, name: "Reactor Caldera" },
+  { bossId: "prism_sentinel", biome: "crystal", x: -3600, z: 12100, name: "The Prism Hall" },
+  { bossId: "dawn_interceptor", biome: "celestial", x: 12900, z: -13500, name: "Dawn Relay" },
+  { bossId: "dusk_protocol", biome: "verdant", x: -2600, z: -2300, name: "Protocol Vault" },
+  { bossId: "oru_teth", biome: "ancient", x: -15600, z: -14800, name: "Gate of Halvar" },
 ];
 
 export const START = { x: 3.4, z: 16 };
@@ -151,7 +151,7 @@ function generate(): WorldLocation[] {
     add({ id: `lair-${site.bossId}`, kind: "boss", name: site.name, x: site.x, z: site.z, radius: 40, bossId: site.bossId, biome: site.biome, description: "Something powerful dwells here." });
   }
   // the Leviathan's arena is wading-depth water rather than dry ground
-  list.find((l) => l.bossId === "leviathan")!.y = -1.2;
+  list.find((l) => l.bossId === "tide_engine")!.y = -1.2;
   for (const [biome, name] of CITY_NAMES) {
     const spot = name === "Elderreach" ? { x: 1850, z: 650 } : find(biome, rng, 4200, 1500, 0.25);
     if (!spot) continue;

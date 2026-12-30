@@ -39,7 +39,7 @@ const SHOP_ACCENT: Record<ServiceType, number> = { merchant: 0xe8604c, blacksmit
 const DAY_SECONDS = 1200;
 export const FOG_CELL = 500;
 const STARTER: [string, number, number, number][] = [
-  ["meadow_hare", 40, 108, 1], ["meadow_hare", -30, 120, 1], ["forest_wolf", -108, 92, 2], ["forest_wolf", -114, 100, 2], ["briar_boar", 118, 70, 3], ["glade_stag", 80, 150, 3], ["sting_wasp", -70, 150, 2], ["meadow_hare", 110, -40, 1],
+  ["recon_scout", 40, 108, 1], ["recon_scout", -30, 120, 1], ["ridge_hunter", -108, 92, 2], ["ridge_hunter", -114, 100, 2], ["siege_crab", 118, 70, 3], ["nano_swarm", 80, 150, 3], ["tunnel_stinger", -70, 150, 2], ["recon_scout", 110, -40, 1],
 ];
 
 export class Engine {

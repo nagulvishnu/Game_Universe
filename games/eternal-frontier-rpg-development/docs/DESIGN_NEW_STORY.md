@@ -171,3 +171,18 @@ Tiers 1 to 4 map to the four enhancement tiers. Names approved.
 - **Phase B (other continents):** not started. Continents 2 to 7 need a larger map or a sea-route layout. The current world is the fantasy map, with the start and locations laid out for it. Continent 1 as a playable slice needs the terrain and locations rebuilt around the new geography. That is the next big decision.
 - **State names:** states are numbered only (State 1 is the capital). The 70 state boss names are not written yet.
 
+
+## 17. Halvar: monster layer (first pass)
+
+- **Species:** the 117 fantasy species are replaced by 11 AI-beast species in seven families (drone, scout, crawler, swarm, walker, hunter, shield bearer). They roam all eight biomes, which now carry Halvar environment names (ids unchanged).
+- **State bosses:** the ten Halvar state bosses replace the old bosses, one per state, with their own names, titles, lore and attack phases. Boss sites on the map use the new ids and names.
+- **Dungeons and quests:** dungeon monster lists, the starter spawns and the quest kill and boss targets use the new ids. Quest text for those objectives is updated.
+- **Drops:** new materials for every new species and boss drop. Recipes that used fantasy ingredients were remapped to sci-fi equivalents, so no recipe was lost.
+- **Tests:** `tests/roster.test.ts` checks that every biome has a species, every drop exists, every dungeon species exists, every boss site has a boss, and every quest target exists.
+
+**Still fantasy (next passes):**
+- The 8 area bosses in `wildBosses.ts` (Thornmaw, Whiteout and others) and their unique weapons and ornaments.
+- NPC names and dialogue (Elder Maren, Pip, Bram and others), the Hearthvale start village, and the main quest story text.
+- Fantasy weapon, armour and item names and descriptions. Their stats still work.
+- The old boss accessories (Crest of the Elderhorn, Heart of the Warden and others) are kept but no longer dropped.
+- The Halvar capital city, the prisons, and the scientist rescues.

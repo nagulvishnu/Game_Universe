@@ -148,6 +148,24 @@ material("leviathan_scale", "Leviathan Scale", "legendary", 900, "A shield's wor
 material("prism_core", "Prism Core", "legendary", 1400, "It is still singing.");
 material("pyraxis_fang", "Pyraxis Fang", "legendary", 2000, "Never cools.");
 material("dawn_plume", "Dawn Plume", "legendary", 2400, "Morning, held in your hand.");
+material("scrap_plate", "Scrap Plate", "common", 12, "Salvaged hull plating from the old cities.");
+material("power_cell", "Power Cell", "uncommon", 40, "A charged cell that still holds a little light.");
+material("circuit_board", "Circuit Board", "common", 18, "Etched boards from a dead patrol unit.");
+material("nano_fluid", "Nano Fluid", "uncommon", 36, "Grey liquid full of working machines too small to see.");
+material("servo_core", "Servo Core", "uncommon", 55, "The joint motor of a heavy walker.");
+material("hunter_hide", "Hunter Hide", "uncommon", 48, "Synthetic hide, stitched from wolf frames.");
+material("shield_emitter", "Shield Emitter", "rare", 150, "Projects the field that guards a shield bearer.");
+material("ion_core", "Ion Core", "rare", 180, "A small battery that holds a full charge for years.");
+material("engine_crest", "Engine Crest", "epic", 800, "The relay badge of Stagbreaker's engine.");
+material("weave_core", "Weave Core", "epic", 800, "The spinning core that wires every snare.");
+material("protocol_chip", "Protocol Chip", "epic", 900, "A guard chip that runs only after dark.");
+material("cryo_core", "Cryo Core", "epic", 900, "Cold-cycle heart of the Cryo Wyrm.");
+material("harvester_blade", "Harvester Blade", "epic", 1000, "A cutter from the Devouring Harvester.");
+material("tide_plate", "Tide Plate", "epic", 1000, "Armour plate from the Tide Engine.");
+material("prism_lens", "Prism Lens", "legendary", 1500, "The lens that split light for the Prism Sentinel.");
+material("reactor_shard", "Reactor Shard", "legendary", 1700, "A shard of the Reactor Tyrant's core.");
+material("dawn_emitter", "Dawn Emitter", "legendary", 1800, "Emitter from the Dawn Interceptor.");
+material("gate_key", "Gate Key", "legendary", 2500, "The key that opens the road to the Beastking.");
 
 weapon("thornmaw_maul", "Thornmaw Maul", "greatsword", "epic", 52, 10, 2400, 0x6fae4a, "Carved from the Bramble King's own crown.", { health: 40 });
 weapon("whiteout_lance", "Whiteout Lance", "spear", "legendary", 84, 20, 9000, 0xeaf6ff, "Pierces the storm itself.", { speed: 5, crit: 6 });
@@ -181,28 +199,28 @@ const r = (out: string, needs: [string, number][], station: Recipe["station"] = 
 export const RECIPES: Recipe[] = [
   r("minor_potion", [["sunleaf", 2]], "kit", 2),
   r("cooked_meat", [["raw_meat", 1]], "kit"),
-  r("potion", [["sunleaf", 3], ["living_seed", 1]], "kit"),
+  r("potion", [["sunleaf", 3], ["nano_fluid", 1]], "kit"),
   r("ether", [["mana_crystal", 1], ["sunleaf", 1]], "kit", 2),
   r("stamina_tonic", [["sandroot", 2]], "kit", 2),
-  r("warding_brew", [["hardwood", 2], ["venom_sac", 1]], "kit"),
+  r("warding_brew", [["hardwood", 2], ["nano_fluid", 1]], "kit"),
   r("swift_salad", [["skypetal", 2], ["sunleaf", 2]], "kit"),
-  r("twin_fang", [["wolf_fang", 4], ["iron_ore", 2]]),
+  r("twin_fang", [["circuit_board", 4], ["iron_ore", 2]]),
   r("iron_greatsword", [["iron_ore", 8], ["hardwood", 2]]),
-  r("silver_sword", [["silver_ore", 6], ["iron_ore", 4], ["frost_fang", 2]], "forge", 1, 150),
-  r("frost_greatsword", [["frost_core", 4], ["silver_ore", 6]], "forge", 1, 250),
-  r("wyvern_spear", [["wyvern_scale", 4], ["hardwood", 4], ["silver_ore", 3]], "forge", 1, 250),
-  r("silk_bow", [["queen_silk", 1], ["hardwood", 6], ["spider_silk", 8]], "forge", 1, 300),
-  r("ember_daggers", [["ember_core", 5], ["emberite", 4]], "forge", 1, 500),
-  r("crystal_staff", [["prism_core", 1], ["mana_crystal", 8]], "forge", 1, 600),
-  r("star_sword", [["starsilver", 6], ["dunemaw_tooth", 1]], "forge", 1, 900),
-  r("dawn_spear", [["dawn_plume", 1], ["starsilver", 10], ["pyraxis_fang", 1]], "forge", 1, 2000),
-  r("iron_helm", [["iron_ore", 5], ["soft_pelt", 2]]),
-  r("iron_mail", [["iron_ore", 10], ["soft_pelt", 3]]),
-  r("iron_gauntlets", [["iron_ore", 4], ["soft_pelt", 2]]),
-  r("iron_greaves", [["iron_ore", 4], ["thick_hide", 1]]),
-  r("chitin_plate", [["chitin", 10], ["thick_hide", 4]], "forge", 1, 200),
-  r("wyvern_mail", [["wyvern_scale", 8], ["leviathan_scale", 1]], "forge", 1, 800),
+  r("silver_sword", [["silver_ore", 6], ["iron_ore", 4], ["circuit_board", 2]], "forge", 1, 150),
+  r("frost_greatsword", [["cryo_core", 4], ["silver_ore", 6]], "forge", 1, 250),
+  r("wyvern_spear", [["tide_plate", 4], ["hardwood", 4], ["silver_ore", 3]], "forge", 1, 250),
+  r("silk_bow", [["weave_core", 1], ["hardwood", 6], ["hunter_hide", 8]], "forge", 1, 300),
+  r("ember_daggers", [["power_cell", 5], ["emberite", 4]], "forge", 1, 500),
+  r("crystal_staff", [["prism_lens", 1], ["mana_crystal", 8]], "forge", 1, 600),
+  r("star_sword", [["starsilver", 6], ["harvester_blade", 1]], "forge", 1, 900),
+  r("dawn_spear", [["dawn_emitter", 1], ["starsilver", 10], ["reactor_shard", 1]], "forge", 1, 2000),
+  r("iron_helm", [["iron_ore", 5], ["hunter_hide", 2]]),
+  r("iron_mail", [["iron_ore", 10], ["hunter_hide", 3]]),
+  r("iron_gauntlets", [["iron_ore", 4], ["hunter_hide", 2]]),
+  r("iron_greaves", [["iron_ore", 4], ["hunter_hide", 1]]),
+  r("chitin_plate", [["scrap_plate", 10], ["hunter_hide", 4]], "forge", 1, 200),
+  r("wyvern_mail", [["tide_plate", 8], ["tide_plate", 1]], "forge", 1, 800),
   r("star_helm", [["starsilver", 4], ["mana_crystal", 4]], "forge", 1, 400),
-  r("sky_boots", [["sky_fleece", 4], ["great_feather", 6]], "forge", 1, 400),
-  r("fang_necklace", [["wolf_fang", 6], ["spider_silk", 2]]),
+  r("sky_boots", [["hunter_hide", 4], ["scrap_plate", 6]], "forge", 1, 400),
+  r("fang_necklace", [["circuit_board", 6], ["hunter_hide", 2]]),
 ];
